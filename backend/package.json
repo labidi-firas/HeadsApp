@@ -1,0 +1,48 @@
+{
+  "name": "headsapp-backend",
+  "version": "1.0.0",
+  "description": "Backend pour système de vérification de prise en charge - HeadsApp",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:studio": "prisma studio",
+    "prisma:seed": "node prisma/seed.js"
+  },
+  "keywords": [
+    "headsapp",
+    "medical",
+    "authentication",
+    "prisma"
+  ],
+  "author": "HeadsApp Team",
+  "license": "MIT",
+  "dependencies": {
+    "@prisma/client": "^5.9.0",
+    "bcrypt": "^6.0.0",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "crypto": "^1.0.1",
+    "csurf": "^1.11.0",
+    "dotenv": "^16.4.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^8.2.1",
+    "express-session": "^1.18.0",
+    "express-validator": "^7.0.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "nodemailer": "^6.9.8",
+    "passport": "^0.7.0",
+    "passport-facebook": "^3.0.0",
+    "passport-google-oauth20": "^2.0.0"
+  },
+  "devDependencies": {
+    "mongodb": "^7.1.0",
+    "nodemon": "^3.0.3",
+    "prisma": "^5.9.0"
+  }
+}

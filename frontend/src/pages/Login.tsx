@@ -1,0 +1,378 @@
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Shield, Loader2, Eye, EyeOff, AlertCircle, Check, XCircle } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+
+interface FieldErrors {
+  email?: string;
+  password?: string;
+}
+
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const { login, user } = useAuth();
+  const navigate = useNavigate();
+
+  const validateField = (name: string, value: string): string | undefined => {
+    switch (name) {
+      case 'email':
+        if (!value.trim()) return 'L\'email est requis';
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(value)) return 'Format d\'email invalide';
+        break;
+      
+      case 'password':
+        if (!value) return 'Le mot de passe est requis';
+        if (value.length < 6) return 'Le mot de passe doit contenir au moins 6 caractères';
+        break;
+    }
+    return undefined;
+  };
+
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setEmail(value);
+    setError('');
+    
+    if (touched.email) {
+      const fieldError = validateField('email', value);
+      setFieldErrors(prev => ({
+        ...prev,
+        email: fieldError
+      }));
+    }
+  };
+
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setPassword(value);
+    setError('');
+    
+    if (touched.password) {
+      const fieldError = validateField('password', value);
+      setFieldErrors(prev => ({
+        ...prev,
+        password: fieldError
+      }));
+    }
+  };
+
+  const handleBlur = (fieldName: string, value: string) => {
+    setTouched(prev => ({ ...prev, [fieldName]: true }));
+    
+    const fieldError = validateField(fieldName, value);
+    setFieldErrors(prev => ({
+      ...prev,
+      [fieldName]: fieldError
+    }));
+  };
+
+  const validateForm = (): boolean => {
+    const errors: FieldErrors = {};
+    let isValid = true;
+
+    const emailError = validateField('email', email);
+    if (emailError) {
+      errors.email = emailError;
+      isValid = false;
+    }
+
+    const passwordError = validateField('password', password);
+    if (passwordError) {
+      errors.password = passwordError;
+      isValid = false;
+    }
+
+    setFieldErrors(errors);
+    setTouched({ email: true, password: true });
+
+    return isValid;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (!validateForm()) {
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      await login(email, password);
+      
+      // Get user from localStorage to check role
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        const user = JSON.parse(storedUser);
+        
+        // Role-based redirection
+        switch (user.role) {
+          case 'PARTICIPANT':
+            navigate('/participant/events');
+            break;
+          case 'LABORATOIRE':
+            navigate('/dashboard'); // Laboratory users go to /dashboard
+            break;
+          case 'ADMINISTRATEUR':
+            navigate('/admin/dashboard');
+            break;
+          default:
+            navigate('/dashboard');
+        }
+      } else {
+        navigate('/dashboard');
+      }
+    } catch (err: any) {
+      const errorMessage = err.response?.data?.message || err.message || 'Failed to sign in';
+      
+      // Handle specific error messages
+      if (errorMessage === 'EMAIL_NOT_VERIFIED' || errorMessage.includes('Email not verified')) {
+        setError('Please verify your email before logging in. Check your inbox for the verification code.');
+      } else if (errorMessage === 'ACCOUNT_LOCKED' || errorMessage.includes('Account temporarily locked')) {
+        setError(errorMessage.replace('ACCOUNT_LOCKED', 'Your account has been temporarily locked due to multiple failed login attempts. Please try again later or reset your password.'));
+      } else if (errorMessage.includes('INVALID_PASSWORD') && errorMessage.includes('ATTEMPTS_LEFT')) {
+        // Extract attempts left from message like "INVALID_PASSWORD_2_ATTEMPTS_LEFT"
+        const attemptsMatch = errorMessage.match(/(\d+)_ATTEMPTS_LEFT/);
+        const attemptsLeft = attemptsMatch ? attemptsMatch[1] : '0';
+        setError(`Invalid password. You have ${attemptsLeft} attempt${attemptsLeft !== '1' ? 's' : ''} left before your account is locked. A security alert has been sent to your email.`);
+      } else if (errorMessage === 'INVALID_PASSWORD') {
+        setError('Invalid password. Please try again or use "Forgot password" to reset it.');
+      } else {
+        setError(errorMessage);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-[#1e3a5f]">
+      {/* Centered Card Container */}
+      <div className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl overflow-hidden flex">
+        {/* Left Panel - Blue Gradient */}
+        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#4A90E2] via-[#357ABD] to-[#2563EB] relative overflow-hidden">
+          {/* Decorative circles */}
+          <div className="absolute top-20 right-20 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-20 left-20 w-96 h-96 bg-white/5 rounded-full blur-3xl"></div>
+          
+          <div className="relative z-10 flex flex-col justify-between p-8 w-full">
+            {/* Logo Section */}
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
+                <Shield className="w-6 h-6 text-[#4A90E2]" />
+              </div>
+              <span className="text-white text-xl font-bold">VeriLab</span>
+            </div>
+
+            {/* Main Content */}
+            <div className="space-y-6">
+              <div>
+                <p className="text-blue-100 text-xs font-medium tracking-wider uppercase mb-2">HEALTHCARE PLATFORM</p>
+                <h1 className="text-white text-3xl font-bold leading-tight mb-3">
+                  Secure Medical<br />Records
+                </h1>
+              </div>
+
+              {/* Screenshot Preview */}
+              <div className="bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-sm rounded-xl p-4 border border-white/20">
+                <div className="bg-white rounded-lg p-3 shadow-xl">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-6 h-6 bg-blue-100 rounded-lg flex items-center justify-center">
+                      <Shield className="w-4 h-4 text-blue-600" />
+                    </div>
+                    <span className="text-xs font-semibold text-gray-700">VeriLab Dashboard</span>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="h-1.5 bg-gray-200 rounded w-3/4"></div>
+                    <div className="h-1.5 bg-gray-200 rounded w-1/2"></div>
+                    <div className="h-1.5 bg-blue-500 rounded w-2/3"></div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Feature Description */}
+              <div className="space-y-3">
+                <p className="text-blue-50 text-sm leading-relaxed">
+                  Access your medical declarations and reports with enterprise-grade security
+                </p>
+                
+                <div className="flex items-center gap-2 text-blue-50">
+                  <div className="w-5 h-5 bg-green-400 rounded-full flex items-center justify-center">
+                    <Check className="w-3 h-3 text-white" strokeWidth={3} />
+                  </div>
+                  <span className="text-xs">All systems operational</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="text-blue-100 text-xs">
+               2025 HeadsApp - All rights reserved
+            </div>
+          </div>
+        </div>
+
+        {/* Right Panel - White */}
+        <div className="flex-1 lg:w-1/2 flex items-center justify-center p-8 bg-white">
+          <div className="w-full max-w-sm">
+            {/* Mobile Logo */}
+            <div className="lg:hidden flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                <Shield className="w-6 h-6 text-white" />
+              </div>
+              <span className="text-gray-900 text-xl font-bold">VeriLab</span>
+            </div>
+
+            {/* Welcome Header */}
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-1">Welcome</h2>
+              <p className="text-gray-500 text-sm">Access your account securely</p>
+            </div>
+
+            {/* Login Form */}
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <Alert variant="destructive" className="animate-in fade-in duration-300">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                  Email address
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="name@company.com"
+                  value={email}
+                  onChange={handleEmailChange}
+                  onBlur={() => handleBlur('email', email)}
+                  required
+                  disabled={isLoading}
+                  className={`h-10 px-3 border-gray-300 focus:border-blue-500 focus:ring-blue-500 ${fieldErrors.email && touched.email ? 'border-red-500 focus:ring-red-500' : ''}`}
+                />
+                {fieldErrors.email && touched.email && (
+                  <div className="flex items-center gap-1 text-red-500 text-xs mt-1">
+                    <XCircle className="w-3 h-3" />
+                    <span>{fieldErrors.email}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-sm font-medium text-gray-700">
+                  Password
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={handlePasswordChange}
+                    onBlur={() => handleBlur('password', password)}
+                    required
+                    disabled={isLoading}
+                    className={`h-10 px-3 pr-10 border-gray-300 focus:border-blue-500 focus:ring-blue-500 ${fieldErrors.password && touched.password ? 'border-red-500 focus:ring-red-500' : ''}`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                    tabIndex={-1}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+                {fieldErrors.password && touched.password && (
+                  <div className="flex items-center gap-1 text-red-500 text-xs mt-1">
+                    <XCircle className="w-3 h-3" />
+                    <span>{fieldErrors.password}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Remember Me & Forgot Password */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="remember"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-4 h-4 border-gray-300 rounded text-blue-600 focus:ring-blue-500"
+                  />
+                  <Label htmlFor="remember" className="text-sm text-gray-600 cursor-pointer">
+                    Remember me
+                  </Label>
+                </div>
+                <Link
+                  to="/forgot-password"
+                  className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+
+              {/* Sign In Button */}
+              <Button
+                type="submit"
+                disabled={isLoading}
+                className="w-full h-10 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-300"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    Sign In
+                    <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </>
+                )}
+              </Button>
+
+              {/* Sign Up Link */}
+              <div className="text-center pt-2">
+                <span className="text-sm text-gray-600">Don't have an account? </span>
+                <Link
+                  to="/register"
+                  className="text-sm text-blue-600 hover:text-blue-700 font-semibold"
+                >
+                  Create one
+                </Link>
+              </div>
+            </form>
+
+            {/* Made in Bolt Badge */}
+            <div className="mt-6 flex items-center justify-end gap-2 text-xs text-gray-400">
+              <span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
