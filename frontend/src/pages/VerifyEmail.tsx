@@ -11,6 +11,8 @@ const API_URL = 'http://localhost:5001/api/auth';
 export default function VerifyEmail() {
   const location = useLocation();
   const email = location.state?.email || '';
+  const eventId = location.state?.eventId;
+  const returnUrl = location.state?.returnUrl;
   const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -21,11 +23,12 @@ export default function VerifyEmail() {
 
   useEffect(() => {
     console.log('VerifyEmail component loaded with email:', email);
+    console.log('Event context - eventId:', eventId, 'returnUrl:', returnUrl);
     if (!email) {
       console.log('No email found, redirecting to register');
       navigate('/register');
     }
-  }, [email, navigate]);
+  }, [email, navigate, eventId, returnUrl]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +52,13 @@ export default function VerifyEmail() {
         
         setSuccess(true);
         setTimeout(() => {
-          navigate('/login');
+          // If coming from event registration, redirect back to event page
+          if (returnUrl) {
+            console.log('Redirecting back to event registration:', returnUrl);
+            navigate(returnUrl, { state: { fromRegistration: true } });
+          } else {
+            navigate('/login');
+          }
         }, 2000);
       } else {
         setError(data.message || 'Invalid verification code');
@@ -91,8 +100,16 @@ export default function VerifyEmail() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[#1e3a5f]">
-        <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+        {/* Animated Background Elements */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute top-1/4 right-0 w-[600px] h-[600px] bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+          <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-gradient-to-br from-indigo-500/20 to-blue-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:60px_60px]"></div>
+        </div>
+        
+        <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 relative z-10">
           <div className="text-center">
             <div className="flex justify-center mb-6">
               <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center">
@@ -100,7 +117,12 @@ export default function VerifyEmail() {
               </div>
             </div>
             <h2 className="text-3xl font-bold text-gray-900 mb-4">Email Verified!</h2>
-            <p className="text-gray-600 mb-6">Your email has been successfully verified. Redirecting to login...</p>
+            <p className="text-gray-600 mb-6">
+              {returnUrl 
+                ? 'Your email has been successfully verified. Redirecting back to event registration...'
+                : 'Your email has been successfully verified. Redirecting to login...'
+              }
+            </p>
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
           </div>
         </div>
@@ -109,8 +131,30 @@ export default function VerifyEmail() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#1e3a5f]">
-      <div className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl overflow-hidden flex">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {/* Gradient Orbs */}
+        <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute top-1/4 right-0 w-[600px] h-[600px] bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+        <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-gradient-to-br from-indigo-500/20 to-blue-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+        
+        {/* Grid Pattern */}
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:60px_60px]"></div>
+        
+        {/* Floating Particles */}
+        <div className="absolute top-1/4 left-1/4 w-2 h-2 bg-blue-400/60 rounded-full animate-ping" style={{ animationDuration: '3s' }}></div>
+        <div className="absolute top-1/3 right-1/3 w-1.5 h-1.5 bg-purple-400/60 rounded-full animate-ping" style={{ animationDuration: '2.5s', animationDelay: '0.5s' }}></div>
+        <div className="absolute bottom-1/4 left-1/3 w-2 h-2 bg-cyan-400/60 rounded-full animate-ping" style={{ animationDuration: '4s', animationDelay: '1s' }}></div>
+        <div className="absolute top-1/2 right-1/4 w-1 h-1 bg-pink-400/60 rounded-full animate-ping" style={{ animationDuration: '3.5s', animationDelay: '1.5s' }}></div>
+        <div className="absolute bottom-1/3 right-1/2 w-1.5 h-1.5 bg-indigo-400/60 rounded-full animate-ping" style={{ animationDuration: '2.8s', animationDelay: '0.8s' }}></div>
+        
+        {/* Glowing Lines */}
+        <div className="absolute top-0 left-1/2 w-px h-full bg-gradient-to-b from-transparent via-blue-500/20 to-transparent"></div>
+        <div className="absolute top-1/2 left-0 w-full h-px bg-gradient-to-r from-transparent via-purple-500/20 to-transparent"></div>
+      </div>
+
+      <div className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl overflow-hidden flex relative z-10">
         {/* Left Panel - Blue Gradient */}
         <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#4A90E2] via-[#357ABD] to-[#2563EB] relative overflow-hidden">
           <div className="absolute top-20 right-20 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>

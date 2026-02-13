@@ -422,6 +422,121 @@ const sendFailedLoginAlert = async (email, userName, attemptCount) => {
   });
 };
 
+/**
+ * Send event registration credentials email
+ * @param {String} email - User email
+ * @param {String} userName - User name
+ * @param {String} loginEmail - Login email
+ * @param {String} password - Generated password
+ */
+const sendEventRegistrationCredentials = async (email, userName, loginEmail, password) => {
+  const loginUrl = `${process.env.FRONTEND_URL || 'http://localhost:8080'}/login`;
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { background: #f8f9fa; padding: 30px; border-radius: 0 0 10px 10px; }
+        .credentials-box { background: white; border: 2px solid #667eea; border-radius: 8px; padding: 20px; margin: 20px 0; }
+        .credential-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #e9ecef; }
+        .credential-label { font-weight: bold; color: #667eea; }
+        .credential-value { font-family: 'Courier New', monospace; background: #f8f9fa; padding: 5px 10px; border-radius: 4px; }
+        .button { display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; margin: 20px 0; font-weight: bold; }
+        .warning { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 4px; }
+        .footer { text-align: center; color: #6c757d; font-size: 12px; margin-top: 30px; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1>🎉 Welcome to VeriLab!</h1>
+          <p>Your Account Has Been Created</p>
+        </div>
+        <div class="content">
+          <p>Hello <strong>${userName}</strong>,</p>
+          
+          <p>Your account has been successfully created! You can now access the VeriLab platform and manage your event registrations.</p>
+          
+          <div class="credentials-box">
+            <h3 style="margin-top: 0; color: #667eea;">🔐 Your Login Credentials</h3>
+            <div class="credential-row">
+              <span class="credential-label">Email:</span>
+              <span class="credential-value">${loginEmail}</span>
+            </div>
+            <div class="credential-row" style="border-bottom: none;">
+              <span class="credential-label">Password:</span>
+              <span class="credential-value">${password}</span>
+            </div>
+          </div>
+          
+          <div class="warning">
+            <strong>⚠️ Important:</strong> Please change your password after your first login for security purposes.
+          </div>
+          
+          <div style="text-align: center;">
+            <a href="${loginUrl}" class="button">Login to Your Account</a>
+          </div>
+          
+          <h3 style="color: #667eea;">What's Next?</h3>
+          <ul>
+            <li>Login to your account using the credentials above</li>
+            <li>Complete your profile information</li>
+            <li>View and manage your event registrations</li>
+            <li>Update your password in account settings</li>
+          </ul>
+          
+          <p>If you have any questions or need assistance, please don't hesitate to contact our support team.</p>
+          
+          <p>Best regards,<br>
+          <strong>The VeriLab Team</strong></p>
+        </div>
+        <div class="footer">
+          <p>This email was sent because you registered for an event on our platform.</p>
+          <p>© 2025 HeadsApp - VeriLab. All rights reserved.</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const text = `
+    Welcome to VeriLab!
+    
+    Hello ${userName},
+    
+    Your account has been successfully created! Here are your login credentials:
+    
+    Email: ${loginEmail}
+    Password: ${password}
+    
+    Login URL: ${loginUrl}
+    
+    Important: Please change your password after your first login for security purposes.
+    
+    What's Next?
+    - Login to your account using the credentials above
+    - Complete your profile information
+    - View and manage your event registrations
+    - Update your password in account settings
+    
+    If you have any questions, please contact our support team.
+    
+    Best regards,
+    The VeriLab Team
+  `;
+
+  await sendEmail({
+    to: email,
+    subject: '🎉 Welcome to VeriLab - Your Account Credentials',
+    html,
+    text,
+  });
+};
+
 module.exports = {
   sendEmail,
   sendPasswordResetEmail,
@@ -429,5 +544,6 @@ module.exports = {
   sendWelcomeEmail,
   sendVerificationCode,
   sendFailedLoginAlert,
+  sendEventRegistrationCredentials,
   transporter,
 };

@@ -1,4 +1,4 @@
-# Configuration MongoDB Replica Set - Guide Simple
+ Configuration MongoDB Replica Set - Guide Simple
 
 Write-Host "═══════════════════════════════════════════════════════" -ForegroundColor Cyan
 Write-Host "     🔧 Configuration MongoDB en Replica Set" -ForegroundColor Yellow

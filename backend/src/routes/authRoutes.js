@@ -43,6 +43,13 @@ router.post('/resend-verification', resendVerificationValidation, authController
 router.post('/login', loginValidation, authController.login);
 
 /**
+ * @route   POST /api/auth/logout
+ * @desc    Déconnexion d'un utilisateur (clear cookie)
+ * @access  Public
+ */
+router.post('/logout', authController.logout);
+
+/**
  * @route   GET /api/auth/me
  * @desc    Obtenir le profil de l'utilisateur connecté
  * @access  Private

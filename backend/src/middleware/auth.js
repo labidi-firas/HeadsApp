@@ -7,8 +7,13 @@ const prisma = require('../config/database');
  */
 const authenticate = async (req, res, next) => {
   try {
-    // Extraire le token du header Authorization
-    const token = extractToken(req.headers.authorization);
+    // Try to get token from cookie first, then fall back to Authorization header
+    let token = req.cookies.token;
+    
+    if (!token) {
+      // Extraire le token du header Authorization
+      token = extractToken(req.headers.authorization);
+    }
 
     if (!token) {
       return res.status(401).json({

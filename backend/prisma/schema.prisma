@@ -22,8 +22,10 @@ model User {
   id              String    @id @default(auto()) @map("_id") @db.ObjectId
   nom             String
   prenom          String
-  email           String    @unique
+  email           String
   motDePasse      String?   // Nullable pour OAuth users
+  fonction        String?   // Function/Position
+  specialite      String?   // Specialty
   role            Role
   isActive        Boolean   @default(true)
   isEmailVerified Boolean   @default(false)  // Email verification status
@@ -215,4 +217,35 @@ model Notification {
   // destinataire    User      @relation(fields: [destinataireId], references: [id], onDelete: Cascade)
   
   @@map("notifications")
+}
+
+// Modèle Event Registration
+model EventRegistration {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  eventId         String    // Can be any string (simple ID or ObjectId)
+  
+  // Personal Information
+  firstName       String
+  lastName        String
+  email           String
+  phone           String?
+  
+  // Professional Information
+  specialty       String
+  fonction        String
+  institution     String?
+  motivation      String?
+  
+  // Account Option
+  accountOption   String    // 'auto', 'manual', 'skip'
+  userId          String?   @db.ObjectId  // Linked user if account created
+  
+  // Status
+  status          String    @default("pending") // pending, approved, rejected
+  
+  // Timestamps
+  dateCreation    DateTime  @default(now())
+  dateModification DateTime @updatedAt
+  
+  @@map("event_registrations")
 }

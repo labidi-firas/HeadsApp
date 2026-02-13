@@ -73,17 +73,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load user from localStorage on mount
+  // Load user from backend on mount (verify cookie)
   useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    const storedUser = localStorage.getItem('user');
-    
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      const backendUser: BackendUser = JSON.parse(storedUser);
-      setUserState(mapBackendUserToFrontend(backendUser));
-    }
-    setIsLoading(false);
+    const verifyAuth = async () => {
+      try {
+        const response = await fetch(`${API_URL}/me`, {
+          method: 'GET',
+          credentials: 'include', // Include cookies in request
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data) {
+            const frontendUser = mapBackendUserToFrontend(data.data);
+            setUserState(frontendUser);
+            setToken('authenticated'); // Placeholder since token is in cookie
+          }
+        }
+      } catch (error) {
+        console.error('Auth verification error:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    verifyAuth();
   }, []);
 
   const setUser = (newUser: User | null) => {
@@ -97,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies in request
         body: JSON.stringify({ email, motDePasse }),
       });
 
@@ -117,9 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.success && data.data) {
         const frontendUser = mapBackendUserToFrontend(data.data.user);
         setUserState(frontendUser);
-        setToken(data.data.token);
-        localStorage.setItem('token', data.data.token);
-        localStorage.setItem('user', JSON.stringify(data.data.user));
+        setToken('authenticated'); // Placeholder since token is in cookie
         return true;
       }
       
@@ -140,6 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies in request
         body: JSON.stringify(userData),
       });
 
@@ -163,9 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.success && data.data) {
         const frontendUser = mapBackendUserToFrontend(data.data.user);
         setUserState(frontendUser);
-        setToken(data.data.token);
-        localStorage.setItem('token', data.data.token);
-        localStorage.setItem('user', JSON.stringify(data.data.user));
+        setToken('authenticated'); // Placeholder since token is in cookie
         return true;
       }
       
@@ -177,11 +189,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const logout = () => {
-    setUserState(null);
-    setToken(null);
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+  const logout = async () => {
+    try {
+      // Call backend to clear cookie
+      await fetch(`${API_URL}/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      // Clear local state regardless of API call result
+      setUserState(null);
+      setToken(null);
+    }
   };
 
   return (

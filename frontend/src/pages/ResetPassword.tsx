@@ -100,45 +100,69 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen flex bg-white">
-      {/* Left Side - Medical Team Illustration */}
-      <div className="hidden lg:flex lg:w-1/2 relative" style={{ backgroundColor: '#c8f0e8' }}>
-        {/* Logo at top-left */}
-        <div className="absolute top-6 left-6 flex items-center gap-2">
-          <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
-            <Shield className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold text-gray-800">VerifLab</h1>
-            <p className="text-xs text-gray-600">by HeadsApp</p>
-          </div>
-        </div>
-
-        {/* Medical Team Image */}
-        <div className="flex flex-col items-center justify-center w-full p-12 space-y-6">
-          <img 
-            src="/medical-team.jpg"
-            alt="Medical Team" 
-            className="max-w-[280px] w-full h-auto object-contain"
-          />
-          
-          {/* Welcome Text */}
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">Secure Password Reset</h2>
-            <p className="text-sm text-gray-700">
-              Create a strong password to protect your account.
-            </p>
-          </div>
-        </div>
-
-        {/* Bottom Copyright */}
-        <div className="absolute bottom-6 left-6 right-6">
-          <p className="text-xs text-gray-500">© 2025 HeadsApp - All rights reserved</p>
-        </div>
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {/* Gradient Orbs */}
+        <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute top-1/4 right-0 w-[600px] h-[600px] bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+        <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-gradient-to-br from-indigo-500/20 to-blue-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+        
+        {/* Grid Pattern */}
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:60px_60px]"></div>
+        
+        {/* Floating Particles */}
+        <div className="absolute top-1/4 left-1/4 w-2 h-2 bg-blue-400/60 rounded-full animate-ping" style={{ animationDuration: '3s' }}></div>
+        <div className="absolute top-1/3 right-1/3 w-1.5 h-1.5 bg-purple-400/60 rounded-full animate-ping" style={{ animationDuration: '2.5s', animationDelay: '0.5s' }}></div>
+        <div className="absolute bottom-1/4 left-1/3 w-2 h-2 bg-cyan-400/60 rounded-full animate-ping" style={{ animationDuration: '4s', animationDelay: '1s' }}></div>
+        <div className="absolute top-1/2 right-1/4 w-1 h-1 bg-pink-400/60 rounded-full animate-ping" style={{ animationDuration: '3.5s', animationDelay: '1.5s' }}></div>
+        <div className="absolute bottom-1/3 right-1/2 w-1.5 h-1.5 bg-indigo-400/60 rounded-full animate-ping" style={{ animationDuration: '2.8s', animationDelay: '0.8s' }}></div>
+        
+        {/* Glowing Lines */}
+        <div className="absolute top-0 left-1/2 w-px h-full bg-gradient-to-b from-transparent via-blue-500/20 to-transparent"></div>
+        <div className="absolute top-1/2 left-0 w-full h-px bg-gradient-to-r from-transparent via-purple-500/20 to-transparent"></div>
       </div>
 
-      {/* Right Side - Form */}
-      <div className="flex-1 lg:w-1/2 flex items-center justify-center p-8 bg-white">
+      <div className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl overflow-hidden flex relative z-10">
+        {/* Left Side - Blue Gradient */}
+        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#4A90E2] via-[#357ABD] to-[#2563EB] relative overflow-hidden">
+          <div className="absolute top-20 right-20 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-20 left-20 w-96 h-96 bg-white/5 rounded-full blur-3xl"></div>
+          
+          <div className="relative z-10 flex flex-col justify-between p-8 w-full">
+            {/* Logo at top-left */}
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
+                <Shield className="w-6 h-6 text-[#4A90E2]" />
+              </div>
+              <span className="text-white text-xl font-bold">VeriLab</span>
+            </div>
+
+            {/* Main Content */}
+            <div className="space-y-6">
+              <div>
+                <p className="text-blue-100 text-xs font-medium tracking-wider uppercase mb-2">PASSWORD RESET</p>
+                <h1 className="text-white text-3xl font-bold leading-tight mb-3">
+                  Create New<br />Password
+                </h1>
+              </div>
+
+              <div className="space-y-3">
+                <p className="text-blue-50 text-sm leading-relaxed">
+                  Create a strong password to protect your account
+                </p>
+              </div>
+            </div>
+
+            {/* Bottom Copyright */}
+            <div className="text-blue-100 text-xs">
+              © 2025 HeadsApp - All rights reserved
+            </div>
+          </div>
+        </div>
+
+        {/* Right Side - Form */}
+        <div className="flex-1 lg:w-1/2 flex items-center justify-center p-8 bg-white">
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <div className="lg:hidden flex justify-center mb-8">
@@ -309,6 +333,7 @@ export default function ResetPassword() {
               </form>
             </div>
           )}
+        </div>
         </div>
       </div>
     </div>

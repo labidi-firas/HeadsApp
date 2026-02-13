@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 
 // Pages
+import LandingPage from "./pages/LandingPage";
+import EventRegister from "./pages/EventRegister";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import VerifyEmail from "./pages/VerifyEmail";
@@ -61,17 +63,20 @@ function AppRoutes() {
   return (
     <Routes>
       {/* Public routes */}
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/events" element={<LandingPage />} />
+      <Route path="/event/register/:eventId" element={<EventRegister />} />
       <Route 
         path="/login" 
         element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />} 
       />
       <Route 
         path="/register" 
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Register />} 
+        element={<Register />}
       />
       <Route 
         path="/verify-email" 
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <VerifyEmail />} 
+        element={<VerifyEmail />}
       />
       <Route 
         path="/forgot-password" 
@@ -82,29 +87,13 @@ function AppRoutes() {
         element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <ResetPassword />} 
       />
 
-      {/* Root redirect */}
-      <Route 
-        path="/" 
-        element={
-          isAuthenticated 
-            ? <Navigate to={
-                user?.role === 'participant' 
-                  ? '/participant/events' 
-                  : user?.role === 'admin' 
-                    ? '/admin/dashboard' 
-                    : '/dashboard'
-              } replace />
-            : <Navigate to="/login" replace />
-        } 
-      />
-
       {/* Laboratory routes */}
       <Route path="/dashboard" element={
         <ProtectedRoute allowedRoles={['laboratory']}>
           <LaboratoryDashboard />
         </ProtectedRoute>
       } />
-      <Route path="/events" element={
+      <Route path="/laboratory/events" element={
         <ProtectedRoute allowedRoles={['laboratory']}>
           <Events />
         </ProtectedRoute>

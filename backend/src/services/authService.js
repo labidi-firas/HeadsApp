@@ -14,10 +14,10 @@ class AuthService {
    * @returns {Object} Created user (without token - requires email verification)
    */
   async register(userData) {
-    const { nom, prenom, email, motDePasse, role, ...extraData } = userData;
+    const { nom, prenom, email, motDePasse, role, fonction, specialite, ...extraData } = userData;
 
     // Check if email already exists
-    const existingUser = await prisma.user.findUnique({
+    const existingUser = await prisma.user.findFirst({
       where: { email },
     });
 
@@ -40,6 +40,8 @@ class AuthService {
         email,
         motDePasse: hashedPassword,
         role,
+        fonction,
+        specialite,
         isActive: true,
         isEmailVerified: false,
         verificationCode,
@@ -76,7 +78,7 @@ class AuthService {
    */
   async login(email, motDePasse) {
     // Find user (without relations to avoid Prisma errors)
-    const user = await prisma.user.findUnique({
+    const user = await prisma.user.findFirst({
       where: { email },
     });
 
@@ -183,7 +185,7 @@ class AuthService {
    */
   async verifyEmail(email, code) {
     // Find user
-    const user = await prisma.user.findUnique({
+    const user = await prisma.user.findFirst({
       where: { email },
     });
 
@@ -249,7 +251,7 @@ class AuthService {
    */
   async resendVerificationCode(email) {
     // Find user
-    const user = await prisma.user.findUnique({
+    const user = await prisma.user.findFirst({
       where: { email },
     });
 
@@ -399,7 +401,7 @@ class AuthService {
    */
   async forgotPassword(email) {
     // Trouver l'utilisateur
-    const user = await prisma.user.findUnique({
+    const user = await prisma.user.findFirst({
       where: { email },
     });
 

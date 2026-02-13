@@ -29,7 +29,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   // Laboratory items
   { icon: LayoutDashboard, label: 'Tableau de bord', path: '/dashboard', roles: ['laboratory'] },
-  { icon: Calendar, label: 'Événements', path: '/events', roles: ['laboratory'] },
+  { icon: Calendar, label: 'Événements', path: '/laboratory/events', roles: ['laboratory'] },
   { icon: FileText, label: 'Déclarations', path: '/sponsorships', roles: ['laboratory'] },
   { icon: Upload, label: 'Importer', path: '/import', roles: ['laboratory'] },
   

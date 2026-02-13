@@ -17,6 +17,16 @@ class AuthController {
       const result = await authService.register(req.body);
       
       console.log('✅ [AuthController] Registration successful for:', result.user.email);
+
+      // Set HTTP-only cookie with token (if token is returned)
+      if (result.token) {
+        res.cookie('token', result.token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+        });
+      }
       
       res.status(201).json({
         success: true,
@@ -50,10 +60,21 @@ class AuthController {
 
       const result = await authService.login(email, motDePasse);
 
+      // Set HTTP-only cookie with token
+      res.cookie('token', result.token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production', // HTTPS only in production
+        sameSite: 'lax',
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      });
+
       res.status(200).json({
         success: true,
         message: 'Login successful',
-        data: result,
+        data: {
+          user: result.user,
+          token: result.token, // Still send in response for compatibility
+        },
       });
     } catch (error) {
       let message = error.message;
@@ -103,10 +124,21 @@ class AuthController {
 
       const result = await authService.verifyEmail(email, code);
 
+      // Set HTTP-only cookie with token
+      res.cookie('token', result.token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      });
+
       res.status(200).json({
         success: true,
         message: result.message,
-        data: result,
+        data: {
+          user: result.user,
+          token: result.token, // Still send in response for compatibility
+        },
       });
     } catch (error) {
       res.status(400).json({
@@ -365,6 +397,32 @@ class AuthController {
     } catch (error) {
       console.error('❌ OAuth callback error:', error);
       res.redirect(`${process.env.FRONTEND_URL}/login?error=server_error`);
+    }
+  }
+
+  /**
+   * User logout
+   * POST /api/auth/logout
+   */
+  async logout(req, res) {
+    try {
+      // Clear the HTTP-only cookie
+      res.clearCookie('token', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Logout successful',
+      });
+    } catch (error) {
+      console.error('❌ [AuthController] Logout error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Logout failed',
+      });
     }
   }
 }
