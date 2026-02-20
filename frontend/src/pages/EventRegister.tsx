@@ -5,10 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { mockEvents } from '@/data/mockData';
 import { Calendar, MapPin, Users, ArrowLeft, CheckCircle, User, Mail, Phone, Building2, Stethoscope, Loader2, Shield, XCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
+import { getEventById, type Event } from '@/lib/api/events';
+import { getPublicLaboratories } from '@/lib/api/users';
+import axiosInstance from '@/lib/axios';
 
 const specialties = [
   'Cardiology', 'Dermatology', 'Neurology', 'Oncology', 'Pediatrics',
@@ -16,11 +18,14 @@ const specialties = [
 ];
 
 interface FieldErrors {
-  firstName?: string;
-  lastName?: string;
+  prenom?: string;
+  nom?: string;
   email?: string;
+  phone?: string;
   specialty?: string;
   fonction?: string;
+  institution?: string;
+  motivation?: string;
 }
 
 export default function EventRegister() {
@@ -31,57 +36,137 @@ export default function EventRegister() {
   const { isAuthenticated } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [accountOption, setAccountOption] = useState<'auto' | 'manual'>('auto');
+  const [accountOption, setAccountOption] = useState<'auto' | 'manual' | 'existing'>('auto');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [event, setEvent] = useState<Event | null>(null);
+  const [isLoadingEvent, setIsLoadingEvent] = useState(true);
+  const fromRegistration = location.state?.fromRegistration as boolean | undefined;
+
+  console.log('📝 EventRegister loaded for eventId:', eventId);
   
+  // Block any redirects while on this page
+  useEffect(() => {
+    console.log('🛡️ Event registration page loaded - blocking redirects');
+    
+    // Prevent axios from redirecting by ensuring we're on a public page
+    const currentPath = window.location.pathname;
+    if (!currentPath.startsWith('/event/register')) {
+      console.warn('⚠️ Not on event registration path:', currentPath);
+    }
+    
+    return () => {
+      console.log('🛡️ Event registration page unmounting');
+    };
+  }, []);
+
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
+    prenom: '',
+    nom: '',
     email: '',
     phone: '',
     specialty: '',
     fonction: '',
     institution: '',
     motivation: '',
+    requestedLaboratoryId: '',
   });
 
-  const event = mockEvents.find(e => e.id === eventId);
+  const [laboratories, setLaboratories] = useState<Array<{ id: string, name: string }>>([]);
+  const [isLoadingLabs, setIsLoadingLabs] = useState(false);
 
-  // Auto-fill form if user just completed registration
+  // Fetch event data from API
   useEffect(() => {
-    // Only auto-fill if coming from registration (check returnUrl in location state)
-    const fromRegistration = location.state?.fromRegistration;
-    
-    if (isAuthenticated && fromRegistration) {
+    const fetchEvent = async () => {
+      if (!eventId) return;
+
+      try {
+        setIsLoadingEvent(true);
+        console.log('📅 Fetching event:', eventId);
+        const eventData = await getEventById(eventId);
+        console.log('✅ Event loaded:', eventData.nom);
+        setEvent(eventData);
+      } catch (error) {
+        console.error('❌ Error fetching event:', error);
+        toast({
+          title: 'Error',
+          description: 'Could not load event details',
+          variant: 'destructive',
+        });
+      } finally {
+        setIsLoadingEvent(false);
+      }
+    };
+
+    fetchEvent();
+  }, [eventId, toast]);
+
+  // Fetch laboratories for sponsorship selection
+  useEffect(() => {
+    const fetchLaboratories = async () => {
+      try {
+        setIsLoadingLabs(true);
+        console.log('🔬 Fetching laboratories...');
+        const labs = await getPublicLaboratories();
+        console.log('✅ Laboratories loaded:', labs.length);
+        setLaboratories(labs);
+      } catch (error) {
+        console.error('❌ Error fetching laboratories:', error);
+        // Don't show error toast - labs are optional
+        setLaboratories([]);
+      } finally {
+        setIsLoadingLabs(false);
+      }
+    };
+
+    fetchLaboratories();
+  }, []);
+
+  // Auto-fill form if user just completed registration or logged in
+  useEffect(() => {
+    if (isAuthenticated) {
       const userStr = localStorage.getItem('user');
       if (userStr) {
         try {
           const user = JSON.parse(userStr);
-          console.log('User returned after registration:', user);
-          
-          // Pre-fill form with user data
+
           setFormData(prev => ({
             ...prev,
-            firstName: user.prenom || '',
-            lastName: user.nom || '',
+            prenom: user.prenom || '',
+            nom: user.nom || '',
             email: user.email || '',
             specialty: user.specialite || '',
             fonction: user.fonction || '',
           }));
-          
-          // Show success message
-          toast({
-            title: '✅ Account created successfully!',
-            description: 'Your information has been pre-filled. Please complete the event registration.',
-            duration: 5000,
-          });
+
+          if (fromRegistration) {
+            toast({
+              title: '✅ Account created successfully!',
+              description: 'Your information has been pre-filled. Please complete the event registration.',
+              duration: 5000,
+            });
+          }
         } catch (error) {
           console.error('Error parsing user data:', error);
         }
       }
     }
-  }, [isAuthenticated, location.state, toast]);
+  }, [isAuthenticated, fromRegistration, toast]);
+
+  // Show loading state while fetching event
+  if (isLoadingEvent) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-100 via-purple-50 to-pink-100 flex items-center justify-center p-4">
+        <div className="text-center py-16 bg-white rounded-2xl shadow-xl p-8 max-w-md">
+          <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-4 animate-pulse">
+            <Calendar className="w-6 h-6 text-blue-600" />
+          </div>
+          <h2 className="text-xl font-bold mb-2">Loading Event...</h2>
+          <p className="text-gray-600">Please wait while we load the event details.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!event) {
     return (
@@ -103,40 +188,74 @@ export default function EventRegister() {
 
   const validateField = (name: string, value: string): string | undefined => {
     switch (name) {
-      case 'lastName':
+      case 'nom':
         if (!value.trim()) return 'Last name is required';
         if (value.trim().length < 2) return 'Last name must contain at least 2 characters';
-        if (!/^[a-zA-ZÀ-ÿ\s-]+$/.test(value)) return 'Last name can only contain letters';
+        if (value.trim().length > 50) return 'Last name cannot exceed 50 characters';
+        if (!/^[a-zA-ZÀ-ÿ\s-']+$/.test(value)) return 'Last name can only contain letters, spaces, hyphens or apostrophes';
+        if (/^\s|\s$/.test(value)) return 'Last name cannot start or end with spaces';
         break;
-      
-      case 'firstName':
+
+      case 'prenom':
         if (!value.trim()) return 'First name is required';
         if (value.trim().length < 2) return 'First name must contain at least 2 characters';
-        if (!/^[a-zA-ZÀ-ÿ\s-]+$/.test(value)) return 'First name can only contain letters';
+        if (value.trim().length > 50) return 'First name cannot exceed 50 characters';
+        if (!/^[a-zA-ZÀ-ÿ\s-']+$/.test(value)) return 'First name can only contain letters, spaces, hyphens or apostrophes';
+        if (/^\s|\s$/.test(value)) return 'First name cannot start or end with spaces';
         break;
-      
+
       case 'email':
         if (!value.trim()) return 'Email is required';
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (value.length > 100) return 'Email cannot exceed 100 characters';
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
         if (!emailRegex.test(value)) return 'Invalid email format (ex: name@domain.com)';
+        if (/\s/.test(value)) return 'Email cannot contain spaces';
         break;
-      
+
+      case 'phone':
+        if (value.trim()) {
+          // Remove spaces, dashes, parentheses for validation
+          const cleanPhone = value.replace(/[\s\-\(\)\.]/g, '');
+          if (!/^\+?[0-9]{8,15}$/.test(cleanPhone)) return 'Invalid phone format (8-15 digits, optional + prefix)';
+        }
+        break;
+
       case 'specialty':
         if (!value.trim()) return 'Specialty is required';
         break;
-      
+
       case 'fonction':
         if (!value.trim()) return 'Function/Position is required';
         if (value.trim().length < 2) return 'Function must contain at least 2 characters';
+        if (value.trim().length > 100) return 'Function cannot exceed 100 characters';
+        if (!/^[a-zA-ZÀ-ÿ\s\-,.'/()]+$/.test(value)) return 'Function contains invalid characters';
+        break;
+
+      case 'institution':
+        if (value.trim()) {
+          if (value.trim().length < 2) return 'Institution must contain at least 2 characters';
+          if (value.trim().length > 150) return 'Institution cannot exceed 150 characters';
+          if (!/^[a-zA-ZÀ-ÿ0-9\s\-,.'/()&]+$/.test(value)) return 'Institution contains invalid characters';
+        }
+        break;
+
+      case 'motivation':
+        if (value.trim()) {
+          if (value.trim().length > 500) return 'Motivation cannot exceed 500 characters';
+        }
         break;
     }
     return undefined;
   };
 
-  const handleAccountOptionChange = (option: 'auto' | 'manual') => {
+  const handleAccountOptionChange = (option: 'auto' | 'manual' | 'existing') => {
     if (option === 'manual') {
-      // Always redirect to register page, regardless of authentication status
+      // Redirect to register page to create new account
       navigate('/register', { state: { eventId, returnUrl: `/event/register/${eventId}` } });
+    } else if (option === 'existing') {
+      // Redirect to login page for existing users
+      sessionStorage.setItem('returnUrl', `/event/register/${eventId}`);
+      navigate(`/login?returnUrl=/event/register/${eventId}`, { state: { returnUrl: `/event/register/${eventId}` } });
     } else {
       setAccountOption(option);
     }
@@ -144,7 +263,7 @@ export default function EventRegister() {
 
   const handleChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
-    
+
     // Validate field if it has been touched
     if (touched[field]) {
       const fieldError = validateField(field, value);
@@ -169,7 +288,7 @@ export default function EventRegister() {
     let isValid = true;
 
     // Validate required fields
-    const requiredFields = ['firstName', 'lastName', 'email', 'specialty', 'fonction'];
+    const requiredFields = ['prenom', 'nom', 'email', 'specialty', 'fonction'];
     requiredFields.forEach((field) => {
       const error = validateField(field, formData[field as keyof typeof formData]);
       if (error) {
@@ -179,7 +298,7 @@ export default function EventRegister() {
     });
 
     setFieldErrors(errors);
-    
+
     // Mark all fields as touched
     const allTouched: Record<string, boolean> = {};
     requiredFields.forEach(field => {
@@ -192,15 +311,15 @@ export default function EventRegister() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Note: Manual account option redirects immediately when selected,
     // so this code will only run for 'auto' or 'skip' options
 
     if (!validateForm()) {
-      toast({ 
-        title: 'Required fields', 
-        description: 'Please fill in all required fields correctly.', 
-        variant: 'destructive' 
+      toast({
+        title: 'Required fields',
+        description: 'Please fill in all required fields correctly.',
+        variant: 'destructive'
       });
       return;
     }
@@ -215,8 +334,8 @@ export default function EventRegister() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          firstName: formData.firstName,
-          lastName: formData.lastName,
+          prenom: formData.prenom,
+          nom: formData.nom,
           email: formData.email,
           phone: formData.phone,
           specialty: formData.specialty,
@@ -224,6 +343,7 @@ export default function EventRegister() {
           institution: formData.institution,
           motivation: formData.motivation,
           accountOption,
+          requestedLaboratoryId: formData.requestedLaboratoryId || undefined,
         }),
       });
 
@@ -232,22 +352,22 @@ export default function EventRegister() {
       if (!response.ok) {
         throw new Error(data.message || 'Registration failed');
       }
-      
+
       setIsSubmitting(false);
       setIsSubmitted(true);
-      
-      toast({ 
-        title: 'Registration submitted!', 
+
+      toast({
+        title: 'Registration submitted!',
         description: data.data.message || (accountOption === 'auto'
           ? 'Your account credentials will be sent to your email.'
           : 'Your registration request has been sent successfully.')
       });
     } catch (error: any) {
       setIsSubmitting(false);
-      toast({ 
-        title: 'Error', 
-        description: error.message || 'Something went wrong. Please try again.', 
-        variant: 'destructive' 
+      toast({
+        title: 'Error',
+        description: error.message || 'Something went wrong. Please try again.',
+        variant: 'destructive'
       });
     }
   };
@@ -261,25 +381,34 @@ export default function EventRegister() {
           </div>
           <h2 className="text-2xl font-bold mb-3 text-gray-900">Registration Confirmed!</h2>
           <p className="text-gray-600 mb-2 text-sm">
-            Your registration for <strong className="text-gray-900">{event.name}</strong> has been received.
+            Your registration for <strong className="text-gray-900">{event.nom}</strong> has been received.
           </p>
           <p className="text-gray-600 mb-6 text-sm">
             📧 Check your email for your account credentials and login instructions.
           </p>
           <div className="flex gap-3 justify-center flex-col sm:flex-row">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => navigate('/')}
               className="border-gray-300"
             >
               Browse Events
             </Button>
-            <Button 
-              onClick={() => navigate('/login')}
-              className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 hover:from-blue-700 hover:via-purple-700 hover:to-pink-700"
-            >
-              Sign In
-            </Button>
+            {isAuthenticated ? (
+              <Button
+                onClick={() => navigate('/participant/events')}
+                className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 hover:from-blue-700 hover:via-purple-700 hover:to-pink-700"
+              >
+                View My Registrations
+              </Button>
+            ) : (
+              <Button
+                onClick={() => navigate('/login')}
+                className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 hover:from-blue-700 hover:via-purple-700 hover:to-pink-700"
+              >
+                Sign In
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -297,7 +426,7 @@ export default function EventRegister() {
       <div className="max-w-3xl mx-auto space-y-6 relative z-10">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
-          <button 
+          <button
             onClick={() => navigate('/')}
             className="w-10 h-10 rounded-xl bg-white shadow-md flex items-center justify-center hover:bg-gray-50 transition-colors"
           >
@@ -316,31 +445,31 @@ export default function EventRegister() {
               <Calendar className="w-5 h-5 text-white" />
             </div>
             <div className="flex-1">
-              <h3 className="font-semibold text-gray-900 text-base">{event.name}</h3>
+              <h3 className="font-semibold text-gray-900 text-base">{event.nom}</h3>
               <div className="flex flex-wrap gap-4 mt-1 text-xs text-gray-600">
-                <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{event.date}</span>
-                <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{event.location}</span>
-                <span className="flex items-center gap-1"><Users className="w-3 h-3" />{event.participantCount} participants</span>
+                <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{new Date(event.dateDebut).toLocaleDateString()}</span>
+                <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{typeof event.location === 'string' ? event.location : (event.location?.address || 'Online')}</span>
+                <span className="flex items-center gap-1"><Users className="w-3 h-3" />{event.participantCount || 0} participants</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Account Creation Option */}
+        {/* Account Creation Option - hidden when authenticated or returning from registration */}
+        {!isAuthenticated && !fromRegistration && (
         <div className="rounded-2xl border border-gray-200 bg-white shadow-lg p-6">
           <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
             <Shield className="w-5 h-5 text-purple-600" />
             Account Options
           </h3>
-          
+
           <div className="space-y-3">
             {/* Option 1: Auto-create account */}
-            <div 
-              className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                accountOption === 'auto' 
-                  ? 'border-purple-600 bg-purple-50' 
-                  : 'border-gray-200 bg-white hover:border-purple-300'
-              }`}
+            <div
+              className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${accountOption === 'auto'
+                ? 'border-purple-600 bg-purple-50'
+                : 'border-gray-200 bg-white hover:border-purple-300'
+                }`}
               onClick={() => handleAccountOptionChange('auto')}
             >
               <div className="flex items-start gap-3">
@@ -356,7 +485,7 @@ export default function EventRegister() {
                     Create an account for me automatically
                   </label>
                   <p className="text-sm text-gray-600 mt-1">
-                    We'll create a verified account and send your login credentials via email. 
+                    We'll create a verified account and send your login credentials via email.
                     You can login immediately after registration.
                   </p>
                 </div>
@@ -364,12 +493,11 @@ export default function EventRegister() {
             </div>
 
             {/* Option 2: Manual account creation */}
-            <div 
-              className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                accountOption === 'manual' 
-                  ? 'border-blue-600 bg-blue-50' 
-                  : 'border-gray-200 bg-white hover:border-blue-300'
-              }`}
+            <div
+              className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${accountOption === 'manual'
+                ? 'border-blue-600 bg-blue-50'
+                : 'border-gray-200 bg-white hover:border-blue-300'
+                }`}
               onClick={() => handleAccountOptionChange('manual')}
             >
               <div className="flex items-start gap-3">
@@ -385,14 +513,77 @@ export default function EventRegister() {
                     I'll create my own account
                   </label>
                   <p className="text-sm text-gray-600 mt-1">
-                    Complete the standard registration process and set your own password. 
+                    Complete the standard registration process and set your own password.
                     You'll need to verify your email.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Option 3: Existing account */}
+            <div
+              className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${accountOption === 'existing'
+                ? 'border-green-600 bg-green-50'
+                : 'border-gray-200 bg-white hover:border-green-300'
+                }`}
+              onClick={() => handleAccountOptionChange('existing')}
+            >
+              <div className="flex items-start gap-3">
+                <input
+                  type="radio"
+                  id="existingAccount"
+                  checked={accountOption === 'existing'}
+                  onChange={() => handleAccountOptionChange('existing')}
+                  className="mt-1 w-4 h-4 text-green-600 border-gray-300 focus:ring-green-500"
+                />
+                <div className="flex-1">
+                  <label htmlFor="existingAccount" className="font-semibold text-gray-900 cursor-pointer block">
+                    I already have an account
+                  </label>
+                  <p className="text-sm text-gray-600 mt-1">
+                    Sign in to your existing account and we'll pre-fill your information to complete the event registration.
                   </p>
                 </div>
               </div>
             </div>
           </div>
         </div>
+        )}
+
+        {/* Authenticated banner */}
+        {isAuthenticated && (
+          <div className="rounded-2xl border border-green-200 bg-green-50 shadow-lg p-4 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-green-600 flex items-center justify-center">
+              <Shield className="w-4 h-4 text-white" />
+            </div>
+            <div>
+              <p className="font-semibold text-green-800 text-sm">You are signed in</p>
+              <p className="text-xs text-green-700">Your information has been pre-filled below. Complete the form to register.</p>
+            </div>
+          </div>
+        )}
+
+        {/* Returning from manual registration but not yet logged in */}
+        {!isAuthenticated && fromRegistration && (
+          <div className="rounded-2xl border border-blue-200 bg-blue-50 shadow-lg p-4 flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center shrink-0">
+                <Shield className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <p className="font-semibold text-blue-800 text-sm">Account created!</p>
+                <p className="text-xs text-blue-700">Please sign in so we can pre-fill your information and complete the registration.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate(`/login?returnUrl=/event/register/${eventId}`, { state: { returnUrl: `/event/register/${eventId}` } })}
+              className="shrink-0 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              Sign In
+            </button>
+          </div>
+        )}
 
         {/* Form */}
         <div className="rounded-2xl border border-gray-200 bg-white shadow-lg">
@@ -405,25 +596,25 @@ export default function EventRegister() {
             {/* Personal */}
             <FieldSection icon={<User className="w-4 h-4 text-purple-600" />} title="Personal Information">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField 
-                  label="Last Name *" 
-                  id="lastName" 
-                  placeholder="Doe" 
-                  value={formData.lastName} 
-                  onChange={v => handleChange('lastName', v)}
-                  onBlur={() => handleBlur('lastName')}
-                  error={fieldErrors.lastName}
-                  touched={touched.lastName}
+                <FormField
+                  label="Last Name *"
+                  id="nom"
+                  placeholder="Doe"
+                  value={formData.nom}
+                  onChange={v => handleChange('nom', v)}
+                  onBlur={() => handleBlur('nom')}
+                  error={fieldErrors.nom}
+                  touched={touched.nom}
                 />
-                <FormField 
-                  label="First Name *" 
-                  id="firstName" 
-                  placeholder="John" 
-                  value={formData.firstName} 
-                  onChange={v => handleChange('firstName', v)}
-                  onBlur={() => handleBlur('firstName')}
-                  error={fieldErrors.firstName}
-                  touched={touched.firstName}
+                <FormField
+                  label="First Name *"
+                  id="prenom"
+                  placeholder="John"
+                  value={formData.prenom}
+                  onChange={v => handleChange('prenom', v)}
+                  onBlur={() => handleBlur('prenom')}
+                  error={fieldErrors.prenom}
+                  touched={touched.prenom}
                 />
               </div>
             </FieldSection>
@@ -431,25 +622,27 @@ export default function EventRegister() {
             {/* Contact */}
             <FieldSection icon={<Mail className="w-4 h-4 text-purple-600" />} title="Contact Details">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField 
-                  label="Email *" 
-                  id="email" 
-                  type="email" 
-                  placeholder="john.doe@example.com" 
-                  value={formData.email} 
+                <FormField
+                  label="Email *"
+                  id="email"
+                  type="email"
+                  placeholder="john.doe@example.com"
+                  value={formData.email}
                   onChange={v => handleChange('email', v)}
                   onBlur={() => handleBlur('email')}
                   error={fieldErrors.email}
                   touched={touched.email}
                 />
-                <FormField 
-                  label="Phone" 
-                  id="phone" 
-                  type="tel" 
-                  placeholder="+1 (555) 000-0000" 
-                  value={formData.phone} 
+                <FormField
+                  label="Phone"
+                  id="phone"
+                  type="tel"
+                  placeholder="+216 XX XXX XXX"
+                  value={formData.phone}
                   onChange={v => handleChange('phone', v)}
-                  onBlur={() => {}}
+                  onBlur={() => handleBlur('phone')}
+                  error={fieldErrors.phone}
+                  touched={touched.phone}
                 />
               </div>
             </FieldSection>
@@ -459,8 +652,8 @@ export default function EventRegister() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium text-gray-700">Specialty *</Label>
-                  <Select 
-                    value={formData.specialty} 
+                  <Select
+                    value={formData.specialty}
                     onValueChange={v => handleChange('specialty', v)}
                   >
                     <SelectTrigger className={`h-10 ${fieldErrors.specialty && touched.specialty ? 'border-red-500' : ''}`}>
@@ -477,54 +670,98 @@ export default function EventRegister() {
                     </div>
                   )}
                 </div>
-                <FormField 
-                  label="Function/Position *" 
-                  id="fonction" 
-                  placeholder="e.g., Doctor, Surgeon" 
-                  value={formData.fonction} 
+                <FormField
+                  label="Function/Position *"
+                  id="fonction"
+                  placeholder="e.g., Doctor, Surgeon"
+                  value={formData.fonction}
                   onChange={v => handleChange('fonction', v)}
                   onBlur={() => handleBlur('fonction')}
                   error={fieldErrors.fonction}
                   touched={touched.fonction}
                 />
               </div>
-              <FormField 
-                label="Institution" 
-                id="institution" 
-                placeholder="Hospital / Clinic" 
-                value={formData.institution} 
+              <FormField
+                label="Institution"
+                id="institution"
+                placeholder="Hospital / Clinic"
+                value={formData.institution}
                 onChange={v => handleChange('institution', v)}
-                onBlur={() => {}}
+                onBlur={() => handleBlur('institution')}
+                error={fieldErrors.institution}
+                touched={touched.institution}
               />
+            </FieldSection>
+
+            {/* Sponsorship Request */}
+            <FieldSection
+              icon={<Building2 className="w-4 h-4 text-purple-600" />}
+              title="Sponsorship Request (Optional)"
+            >
+              <div className="space-y-2">
+                <Label className="text-xs font-medium text-gray-700">
+                  Request Sponsorship from Laboratory
+                </Label>
+                <Select
+                  value={formData.requestedLaboratoryId}
+                  onValueChange={v => handleChange('requestedLaboratoryId', v)}
+                  disabled={isLoadingLabs}
+                >
+                  <SelectTrigger className="h-10">
+                    <SelectValue placeholder={isLoadingLabs ? "Loading laboratories..." : "Select a laboratory (optional)"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {laboratories.map(lab => (
+                      <SelectItem key={lab.id} value={lab.id}>{lab.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-gray-500">
+                  💡 If you select a laboratory, they will receive your sponsorship request and can approve or reject it.
+                </p>
+              </div>
             </FieldSection>
 
             {/* Motivation */}
             <div className="space-y-1.5">
-              <Label htmlFor="motivation" className="text-xs font-medium text-gray-700">Motivation (optional)</Label>
-              <Textarea 
-                id="motivation" 
-                placeholder="Why would you like to attend this event?" 
-                value={formData.motivation} 
-                onChange={e => handleChange('motivation', e.target.value)} 
-                rows={3} 
-                className="resize-none"
+              <div className="flex justify-between items-center">
+                <Label htmlFor="motivation" className="text-xs font-medium text-gray-700">Motivation (optional)</Label>
+                <span className={`text-[10px] ${formData.motivation.length > 500 ? 'text-red-500' : 'text-gray-400'}`}>
+                  {formData.motivation.length}/500
+                </span>
+              </div>
+              <Textarea
+                id="motivation"
+                placeholder="Why would you like to attend this event?"
+                value={formData.motivation}
+                onChange={e => handleChange('motivation', e.target.value)}
+                onBlur={() => handleBlur('motivation')}
+                rows={3}
+                className={`resize-none ${fieldErrors.motivation && touched.motivation ? 'border-red-500' : ''}`}
+                maxLength={550}
               />
+              {fieldErrors.motivation && touched.motivation && (
+                <div className="flex items-center gap-1 text-red-500 text-[10px] mt-1">
+                  <XCircle className="w-3 h-3" />
+                  <span>{fieldErrors.motivation}</span>
+                </div>
+              )}
             </div>
 
             {/* Actions */}
             <div className="flex gap-3 pt-4 border-t border-gray-200">
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => navigate('/')} 
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/')}
                 className="h-10 border-gray-300"
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back
               </Button>
-              <Button 
-                type="submit" 
-                disabled={isSubmitting} 
+              <Button
+                type="submit"
+                disabled={isSubmitting}
                 className="flex-1 h-10 rounded-xl bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 hover:from-blue-700 hover:via-purple-700 hover:to-pink-700"
               >
                 {isSubmitting ? (
@@ -556,22 +793,22 @@ function FieldSection({ icon, title, children }: { icon: React.ReactNode; title:
   );
 }
 
-function FormField({ 
-  label, 
-  id, 
-  placeholder, 
-  value, 
-  onChange, 
+function FormField({
+  label,
+  id,
+  placeholder,
+  value,
+  onChange,
   onBlur,
   error,
   touched,
-  type = 'text' 
+  type = 'text'
 }: {
-  label: string; 
-  id: string; 
-  placeholder: string; 
-  value: string; 
-  onChange: (v: string) => void; 
+  label: string;
+  id: string;
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
   onBlur: () => void;
   error?: string;
   touched?: boolean;
@@ -580,15 +817,15 @@ function FormField({
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id} className="text-xs font-medium text-gray-700">{label}</Label>
-      <Input 
-        id={id} 
-        type={type} 
-        placeholder={placeholder} 
-        value={value} 
-        onChange={e => onChange(e.target.value)} 
+      <Input
+        id={id}
+        type={type}
+        placeholder={placeholder}
+        value={value}
+        onChange={e => onChange(e.target.value)}
         onBlur={onBlur}
         className={`h-10 ${error && touched ? 'border-red-500 focus:ring-red-500' : ''}`}
-        required={label.includes('*')} 
+        required={label.includes('*')}
       />
       {error && touched && (
         <div className="flex items-center gap-1 text-red-500 text-[10px] mt-1">

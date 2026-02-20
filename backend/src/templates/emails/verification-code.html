@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vérification de votre email – HeadsApp</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6fb;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6fb;padding:40px 20px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+
+          <!-- HEADER -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);padding:40px 48px;border-radius:12px 12px 0 0;text-align:center;">
+              <div style="display:inline-block;background:rgba(255,255,255,0.15);border-radius:50%;width:64px;height:64px;line-height:64px;font-size:32px;margin-bottom:16px;">✉️</div>
+              <h1 style="color:#ffffff;font-size:26px;margin:0;letter-spacing:-0.3px;">Vérification de votre email</h1>
+              <p style="color:rgba(255,255,255,0.85);margin:8px 0 0;font-size:15px;">HeadsApp – Système de Prise en Charge</p>
+            </td>
+          </tr>
+
+          <!-- BODY -->
+          <tr>
+            <td style="background:#ffffff;padding:40px 48px;">
+              <p style="color:#374151;font-size:16px;line-height:1.7;margin:0 0 16px;">
+                Bonjour <strong>{{USER_NAME}}</strong>,
+              </p>
+              <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 32px;">
+                Bienvenue sur <strong>HeadsApp</strong>&nbsp;! Pour activer votre compte, entrez le code de vérification ci-dessous sur la page de confirmation :
+              </p>
+
+              <!-- CODE BOX -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 32px;">
+                <tr>
+                  <td align="center">
+                    <div style="background:#f5f3ff;border:2px solid #667eea;border-radius:12px;padding:32px 40px;display:inline-block;text-align:center;">
+                      <p style="color:#6b7280;font-size:13px;margin:0 0 12px;text-transform:uppercase;letter-spacing:1px;">Votre code de vérification</p>
+                      <div style="font-size:52px;font-weight:800;letter-spacing:14px;color:#667eea;font-family:'Courier New',monospace;line-height:1;">{{VERIFICATION_CODE}}</div>
+                      <p style="color:#9ca3af;font-size:12px;margin:14px 0 0;">Valide pendant <strong>10 minutes</strong></p>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- WARNING -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 32px;">
+                <tr>
+                  <td style="background:#fffbeb;border-left:4px solid #f59e0b;border-radius:4px;padding:16px 20px;">
+                    <p style="color:#92400e;font-size:14px;margin:0;font-weight:600;">⚠️ Important</p>
+                    <ul style="color:#78350f;font-size:13px;margin:8px 0 0;padding-left:20px;line-height:1.8;">
+                      <li>Ce code expire dans <strong>10 minutes</strong></li>
+                      <li>Si vous n'avez pas créé de compte, ignorez cet email</li>
+                      <li>Ne partagez jamais ce code avec personne</li>
+                    </ul>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="color:#6b7280;font-size:14px;line-height:1.6;margin:0;">
+                Cordialement,<br>
+                <strong style="color:#374151;">L'équipe HeadsApp</strong>
+              </p>
+            </td>
+          </tr>
+
+          <!-- FOOTER -->
+          <tr>
+            <td style="background:#f9fafb;padding:24px 48px;border-radius:0 0 12px 12px;border-top:1px solid #e5e7eb;text-align:center;">
+              <p style="color:#9ca3af;font-size:12px;margin:0;line-height:1.6;">
+                Cet email a été envoyé automatiquement — merci de ne pas y répondre.<br>
+                &copy; {{YEAR}} HeadsApp. Tous droits réservés.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

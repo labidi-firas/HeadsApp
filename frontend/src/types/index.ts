@@ -1,42 +1,122 @@
-export type UserRole = 'laboratory' | 'participant' | 'admin';
+// ─── User Roles ───────────────────────────────────────────────────────────────
+
+export type UserRole = 'ADMIN' | 'LABORATORY' | 'PARTICIPANT';
+
+// ─── User ─────────────────────────────────────────────────────────────────────
 
 export interface User {
   id: string;
+  nom: string;
+  prenom: string;
   email: string;
-  name: string;
+  phone?: string;
+  country?: string;
+  address?: string;
+  statut: string;           // ACTIVE | INACTIVE | BANNED
   role: UserRole;
-  laboratoryName?: string;
+  dateInscription?: string;
+  statutInscription?: string;
+  biographie?: string;
+  specialite?: string;
+  fonction?: string;
+  association?: string;
+  isVerified: boolean;
+  lastLogin?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  image?: string;
+  laboratoire?: Laboratoire;
 }
+
+// ─── Laboratoire ──────────────────────────────────────────────────────────────
+
+export interface Laboratoire {
+  id: string;
+  userId: string;
+  nomLaboratoire: string;
+  contactEmail: string;
+  telephone?: string;
+  adresse?: string;
+}
+
+// ─── Event ────────────────────────────────────────────────────────────────────
+
+export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'COMPLETED';
 
 export interface Event {
   id: string;
-  name: string;
-  date: string;
-  location: string;
-  participantCount: number;
-  status: 'active' | 'upcoming' | 'completed';
+  nom: string;
+  slug?: string;
+  description?: string;
+  status: EventStatus;
+  dateDebut: string;
+  dateFin: string;
+  image?: string;
+  imageForm?: string;
+  association?: string;
+  contactPhoneNumber?: string;
+  contactEmail?: string;
+  location?: any;
+  metadata?: any;
+  capacity?: number;
+  participantCount?: number;
+  createdAt: string;
+  updatedAt: string;
 }
+
+// ─── Event Registration ───────────────────────────────────────────────────────
+
+export interface EventRegistration {
+  id: string;
+  eventId: string;
+  prenom: string;
+  nom: string;
+  email: string;
+  phone?: string;
+  specialty: string;
+  fonction: string;
+  institution?: string;
+  motivation?: string;
+  accountOption: 'auto' | 'manual' | 'skip';
+  userId?: string;
+  requestedLaboratoryId?: string;
+  sponsorshipStatus: 'none' | 'pending' | 'approved' | 'rejected';
+  sponsorshipNote?: string;
+  sponsorshipDate?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ─── Dashboard Stats ──────────────────────────────────────────────────────────
+
+export interface DashboardStats {
+  // User stats
+  totalUsers: number;
+  activeUsers: number;
+  laboratoryUsers: number;
+  participantUsers: number;
+  adminUsers: number;
+  recentUsers: number;
+  // Sponsorship stats (from mockData)
+  totalDeclared?: number;
+  validated?: number;
+  pending?: number;
+  rejected?: number;
+  averageScore?: number;
+  validationRate?: number;
+}
+
+// ─── Missing Types ───────────────────────────────────────────────────────────
 
 export interface Participant {
   id: string;
-  firstName: string;
-  lastName: string;
+  prenom: string;
+  nom: string;
   dateOfBirth: string;
   identityCard: string;
   email: string;
   specialty: string;
-}
-
-export interface Sponsorship {
-  id: string;
-  eventId: string;
-  laboratoryId: string;
-  participant: Participant;
-  status: 'validated' | 'pending' | 'rejected';
-  similarityScore: number;
-  matchedParticipant?: Participant;
-  matchDetails?: MatchDetails;
-  createdAt: string;
 }
 
 export interface MatchDetails {
@@ -47,19 +127,56 @@ export interface MatchDetails {
   explanation: string;
 }
 
-export interface DashboardStats {
-  totalDeclared: number;
-  validated: number;
-  pending: number;
-  rejected: number;
-  averageScore: number;
-  validationRate: number;
+export interface Sponsorship {
+  id: string;
+  eventId: string;
+  laboratoryId: string;
+  participant: Participant;
+  status: 'validated' | 'pending' | 'rejected';
+  similarityScore: number;
+  matchedParticipant?: {
+    id: string;
+    prenom: string;
+    nom: string;
+    dateOfBirth: string;
+    identityCard: string;
+    email: string;
+    specialty: string;
+  };
+  matchDetails: MatchDetails;
+  createdAt: string;
 }
 
 export interface Activity {
   id: string;
-  type: 'declaration' | 'validation' | 'rejection' | 'import';
+  type: 'validation' | 'declaration' | 'rejection' | 'import';
   description: string;
   timestamp: string;
   participantName?: string;
+}
+
+export interface EventStats {
+  total: number;
+  draft: number;
+  published: number;
+  cancelled: number;
+  completed: number;
+  totalRegistrations: number;
+}
+
+
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+
+export interface RegisterData {
+  nom: string;
+  prenom: string;
+  email: string;
+  password: string;
+  fonction?: string;
+  specialite?: string;
+}
+
+export interface LoginData {
+  email: string;
+  password: string;
 }

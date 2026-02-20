@@ -29,12 +29,20 @@ export default function AdminParticipants() {
   const [selectedEvent, setSelectedEvent] = useState<string>('1');
   const [searchQuery, setSearchQuery] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
 
   const filteredParticipants = participants.filter(p =>
-    p.firstName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    p.lastName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    p.prenom.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    p.nom.toLowerCase().includes(searchQuery.toLowerCase()) ||
     p.email.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredParticipants.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentParticipants = filteredParticipants.slice(startIndex, endIndex);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -44,29 +52,29 @@ export default function AdminParticipants() {
     // Simulate upload
     await new Promise(resolve => setTimeout(resolve, 1500));
     setIsUploading(false);
-    
+
     // Reset file input
     e.target.value = '';
   };
 
   return (
-    <AppLayout 
-      title="Participants officiels"
-      subtitle="Gérez la liste officielle des participants inscrits"
+    <AppLayout
+      title="Official Participants"
+      subtitle="Manage the official list of registered participants"
     >
       <div className="space-y-6 animate-fade-in-up">
         {/* Event Selection & Upload */}
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-end justify-between">
           <div className="space-y-2">
-            <Label>Événement</Label>
+            <Label>Event</Label>
             <Select value={selectedEvent} onValueChange={setSelectedEvent}>
               <SelectTrigger className="w-[300px]">
-                <SelectValue placeholder="Sélectionner un événement" />
+                <SelectValue placeholder="Select an event" />
               </SelectTrigger>
               <SelectContent>
                 {mockEvents.map(event => (
                   <SelectItem key={event.id} value={event.id}>
-                    {event.name}
+                    {event.nom}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -76,7 +84,7 @@ export default function AdminParticipants() {
           <div className="flex gap-3">
             <Button variant="outline">
               <Download className="w-4 h-4 mr-2" />
-              Exporter
+              Export
             </Button>
             <div className="relative">
               <input
@@ -87,7 +95,7 @@ export default function AdminParticipants() {
               />
               <Button disabled={isUploading}>
                 <Upload className="w-4 h-4 mr-2" />
-                {isUploading ? 'Importation...' : 'Importer liste officielle'}
+                {isUploading ? 'Importing...' : 'Import Official List'}
               </Button>
             </div>
           </div>
@@ -103,7 +111,7 @@ export default function AdminParticipants() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold">{participants.length}</p>
-                  <p className="text-sm text-muted-foreground">Participants officiels</p>
+                  <p className="text-sm text-muted-foreground">Official Participants</p>
                 </div>
               </div>
             </CardContent>
@@ -116,7 +124,7 @@ export default function AdminParticipants() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold">89%</p>
-                  <p className="text-sm text-muted-foreground">Taux de correspondance</p>
+                  <p className="text-sm text-muted-foreground">Match Rate</p>
                 </div>
               </div>
             </CardContent>
@@ -129,7 +137,7 @@ export default function AdminParticipants() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold">3</p>
-                  <p className="text-sm text-muted-foreground">Conflits à résoudre</p>
+                  <p className="text-sm text-muted-foreground">Conflicts to Resolve</p>
                 </div>
               </div>
             </CardContent>
@@ -140,11 +148,11 @@ export default function AdminParticipants() {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle>Liste des participants</CardTitle>
+              <CardTitle>Participant List</CardTitle>
               <div className="relative w-64">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                 <Input
-                  placeholder="Rechercher..."
+                  placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-10"
@@ -156,18 +164,18 @@ export default function AdminParticipants() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nom</TableHead>
-                  <TableHead>Date de naissance</TableHead>
-                  <TableHead>Carte d'identité</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Date of Birth</TableHead>
+                  <TableHead>Identity Card</TableHead>
                   <TableHead>Email</TableHead>
-                  <TableHead>Spécialité</TableHead>
+                  <TableHead>Specialty</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredParticipants.map((participant) => (
+                {currentParticipants.map((participant) => (
                   <TableRow key={participant.id}>
                     <TableCell className="font-medium">
-                      {participant.firstName} {participant.lastName}
+                      {participant.prenom} {participant.nom}
                     </TableCell>
                     <TableCell>{participant.dateOfBirth}</TableCell>
                     <TableCell>
@@ -183,6 +191,58 @@ export default function AdminParticipants() {
                 ))}
               </TableBody>
             </Table>
+
+            {/* Pagination */}
+            {filteredParticipants.length > 0 && totalPages > 1 && (
+              <div className="mt-6 flex items-center justify-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                
+                <div className="flex items-center gap-2">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => {
+                    if (
+                      page === 1 ||
+                      page === totalPages ||
+                      (page >= currentPage - 1 && page <= currentPage + 1)
+                    ) {
+                      return (
+                        <Button
+                          key={page}
+                          variant={currentPage === page ? "default" : "outline"}
+                          onClick={() => setCurrentPage(page)}
+                          className="w-10"
+                        >
+                          {page}
+                        </Button>
+                      );
+                    } else if (
+                      page === currentPage - 2 ||
+                      page === currentPage + 2
+                    ) {
+                      return <span key={page} className="text-gray-400">...</span>;
+                    }
+                    return null;
+                  })}
+                </div>
+
+                <Button
+                  variant="outline"
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </Button>
+                
+                <div className="ml-4 text-sm text-gray-600">
+                  Page {currentPage} of {totalPages} ({filteredParticipants.length} participants)
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

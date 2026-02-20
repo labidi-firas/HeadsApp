@@ -88,8 +88,8 @@ export default function AdminConflicts() {
 
   return (
     <AppLayout 
-      title="Résolution des conflits"
-      subtitle="Gérez les déclarations multiples pour un même participant"
+      title="Conflict Resolution"
+      subtitle="Manage multiple declarations for the same participant"
     >
       <div className="space-y-6 animate-fade-in-up">
         {/* Summary Stats */}
@@ -102,7 +102,7 @@ export default function AdminConflicts() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold">{pendingConflicts.length}</p>
-                  <p className="text-sm text-muted-foreground">Conflits en attente</p>
+                  <p className="text-sm text-muted-foreground">Pending Conflicts</p>
                 </div>
               </div>
             </CardContent>
@@ -115,7 +115,7 @@ export default function AdminConflicts() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold">{resolvedConflicts.length}</p>
-                  <p className="text-sm text-muted-foreground">Conflits résolus</p>
+                  <p className="text-sm text-muted-foreground">Resolved Conflicts</p>
                 </div>
               </div>
             </CardContent>
@@ -128,7 +128,7 @@ export default function AdminConflicts() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold">3</p>
-                  <p className="text-sm text-muted-foreground">Laboratoires impliqués</p>
+                  <p className="text-sm text-muted-foreground">Involved Laboratories</p>
                 </div>
               </div>
             </CardContent>
@@ -140,17 +140,17 @@ export default function AdminConflicts() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-warning" />
-              Conflits en attente de résolution
+              Conflicts Pending Resolution
             </CardTitle>
             <CardDescription>
-              Ces participants ont été déclarés par plusieurs laboratoires
+              These participants have been declared by multiple laboratories
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {pendingConflicts.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <CheckCircle className="w-12 h-12 mx-auto mb-4 text-success" />
-                <p>Aucun conflit en attente</p>
+                <p>No pending conflicts</p>
               </div>
             ) : (
               pendingConflicts.map((conflict) => (
@@ -178,7 +178,7 @@ export default function AdminConflicts() {
                       </div>
                     </div>
                     <Badge variant="secondary" className="bg-warning/10 text-warning">
-                      {conflict.labs.length} laboratoires
+                      {conflict.labs.length} laboratories
                     </Badge>
                   </div>
 
@@ -201,7 +201,7 @@ export default function AdminConflicts() {
                     className="w-full"
                     onClick={() => setSelectedConflict(conflict)}
                   >
-                    Résoudre ce conflit
+                    Resolve this Conflict
                   </Button>
                 </div>
               ))
@@ -213,9 +213,9 @@ export default function AdminConflicts() {
         <Dialog open={!!selectedConflict} onOpenChange={() => setSelectedConflict(null)}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Résoudre le conflit</DialogTitle>
+              <DialogTitle>Resolve Conflict</DialogTitle>
               <DialogDescription>
-                Sélectionnez le laboratoire qui prend en charge {selectedConflict?.participantName}
+                Select the laboratory sponsoring {selectedConflict?.participantName}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3 py-4">
@@ -237,7 +237,7 @@ export default function AdminConflicts() {
                     }`} />
                     <div>
                       <p className="font-medium">{lab.name}</p>
-                      <p className="text-sm text-muted-foreground">Déclaré le {lab.declaredAt}</p>
+                      <p className="text-sm text-muted-foreground">Declared on {lab.declaredAt}</p>
                     </div>
                   </div>
                 </button>
@@ -245,13 +245,13 @@ export default function AdminConflicts() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setSelectedConflict(null)}>
-                Annuler
+                Cancel
               </Button>
               <Button 
                 onClick={() => selectedConflict && selectedLab && handleResolve(selectedConflict.id, selectedLab)}
                 disabled={!selectedLab}
               >
-                Confirmer
+                Confirm
               </Button>
             </DialogFooter>
           </DialogContent>

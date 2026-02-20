@@ -105,9 +105,11 @@ npm install
 Run the PowerShell script to configure MongoDB:
 
 ```powershell
-cd backend
+cd backend/scripts/mongodb
 .\setup-mongodb-replicaset-simple.ps1
 ```
+
+For detailed MongoDB setup instructions, see [backend/docs/MONGODB_REPLICA_SET_SETUP.md](backend/docs/MONGODB_REPLICA_SET_SETUP.md)
 
 ## 🚀 Running the Application
 
@@ -129,42 +131,69 @@ Frontend will run on: http://localhost:8080
 
 ```
 HeadsApp/
-├── backend/
-│   ├── prisma/
-│   │   └── schema.prisma          # Database schema
+├── backend/                      # Node.js + Express API
 │   ├── src/
-│   │   ├── config/
-│   │   │   └── email.js          # Email configuration
-│   │   ├── controllers/
-│   │   │   └── authController.js # Authentication logic
-│   │   ├── middleware/
-│   │   │   └── auth.js           # JWT middleware
-│   │   ├── routes/
-│   │   │   └── authRoutes.js     # Auth routes
-│   │   ├── services/
-│   │   │   └── authService.js    # Auth business logic
-│   │   └── app.js                # Express app entry
-│   ├── .env                      # Environment variables
+│   │   ├── config/              # Configuration files
+│   │   │   ├── database.js      # Prisma client
+│   │   │   ├── jwt.js           # JWT utilities
+│   │   │   ├── passport.js      # OAuth configuration
+│   │   │   └── email.js         # Email templates
+│   │   ├── controllers/         # Request handlers (business logic)
+│   │   │   ├── authController.js
+│   │   │   ├── eventController.js
+│   │   │   ├── userController.js
+│   │   │   ├── eventRegistrationController.js
+│   │   │   └── sponsorshipController.js
+│   │   ├── middleware/          # Express middleware
+│   │   │   ├── auth.js          # JWT & role checks
+│   │   │   ├── validation.js    # Input validation
+│   │   │   └── errorHandler.js  # Error handling
+│   │   ├── routes/              # API route definitions
+│   │   │   ├── authRoutes.js
+│   │   │   ├── oauthRoutes.js
+│   │   │   ├── eventRoutes.js
+│   │   │   ├── userRoutes.js
+│   │   │   └── sponsorshipRoutes.js
+│   │   └── app.js               # Express app entry
+│   ├── prisma/
+│   │   └── schema.prisma        # Database schema
+│   ├── scripts/                 # Utility scripts
+│   │   ├── database/            # DB migrations & fixes
+│   │   ├── dev/                 # Development tools
+│   │   ├── mongodb/             # MongoDB setup
+│   │   └── test/                # Test scripts
+│   ├── docs/                    # Documentation
+│   ├── .env                     # Environment variables
 │   └── package.json
 │
-├── frontend/
+├── frontend/                     # React + TypeScript SPA
 │   ├── src/
 │   │   ├── components/
-│   │   │   └── ui/               # Shadcn UI components
-│   │   ├── context/
-│   │   │   └── AuthContext.tsx   # Auth context provider
+│   │   │   └── ui/              # Shadcn UI components
+│   │   ├── contexts/
+│   │   │   └── AuthContext.tsx  # Auth state provider
+│   │   ├── lib/
+│   │   │   └── api/             # API functions (events, users, etc.)
 │   │   ├── pages/
-│   │   │   ├── Login.tsx         # Login page with validation
-│   │   │   ├── Register.tsx      # Register page with validation
+│   │   │   ├── Login.tsx
+│   │   │   ├── Register.tsx
 │   │   │   ├── ForgotPassword.tsx
-│   │   │   └── VerifyEmail.tsx   # Email verification
-│   │   └── services/
-│   │       └── api.ts            # API service
+│   │   │   ├── VerifyEmail.tsx
+│   │   │   └── ...              # Other pages
+│   │   └── main.tsx             # React app entry
 │   ├── public/
 │   └── package.json
 │
-└── README.md
+├── docs/                         # Root-level documentation
+│   ├── AUTH_FLOWS_DOCUMENTATION.md
+│   ├── GOOGLE_OAUTH_SETUP.md
+│   └── ...
+│
+└── README.md                     # This file
 ```
+
+> **Architecture Note**: This project follows a clean MVC pattern without an additional service layer.
+> Business logic resides in controllers for simplicity and maintainability.
 
 ## 🔐 User Roles
 

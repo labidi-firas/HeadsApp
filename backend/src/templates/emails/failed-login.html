@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Alert – HeadsApp</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6fb;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6fb;padding:40px 20px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+
+          <!-- HEADER -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#dc2626 0%,#b91c1c 100%);padding:40px 48px;border-radius:12px 12px 0 0;text-align:center;">
+              <div style="display:inline-block;background:rgba(255,255,255,0.15);border-radius:50%;width:64px;height:64px;line-height:64px;font-size:32px;margin-bottom:16px;">🔒</div>
+              <h1 style="color:#ffffff;font-size:26px;margin:0;letter-spacing:-0.3px;">Security Alert</h1>
+              <p style="color:rgba(255,255,255,0.85);margin:8px 0 0;font-size:15px;">Suspicious activity detected on your account</p>
+            </td>
+          </tr>
+
+          <!-- BODY -->
+          <tr>
+            <td style="background:#ffffff;padding:40px 48px;">
+              <p style="color:#374151;font-size:16px;line-height:1.7;margin:0 0 16px;">
+                Hello <strong>{{USER_NAME}}</strong>,
+              </p>
+
+              <!-- ALERT BOX -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
+                <tr>
+                  <td style="background:#fef2f2;border-left:4px solid #dc2626;border-radius:4px;padding:16px 20px;">
+                    <p style="color:#991b1b;font-size:15px;margin:0;font-weight:600;">
+                      ⚠️ We detected <strong>{{ATTEMPT_COUNT}} failed login attempts</strong> on your account.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 24px;">
+                If this was you, make sure you're using the correct password. If you've forgotten it, reset it using the button below.
+              </p>
+
+              <!-- CTA BUTTON -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
+                <tr>
+                  <td align="center">
+                    <a href="{{FORGOT_URL}}"
+                       style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:16px 40px;border-radius:8px;font-size:16px;font-weight:600;">
+                      Reset My Password
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="color:#374151;font-size:15px;font-weight:600;margin:0 0 12px;">If this wasn't you:</p>
+              <ul style="color:#374151;font-size:14px;line-height:1.8;margin:0 0 28px;padding-left:20px;">
+                <li>Someone may be attempting to access your account</li>
+                <li>Reset your password immediately</li>
+                <li>Contact our support team if you need help</li>
+              </ul>
+
+              <p style="color:#6b7280;font-size:14px;line-height:1.6;margin:0;">
+                Best regards,<br>
+                <strong style="color:#374151;">The HeadsApp Security Team</strong>
+              </p>
+            </td>
+          </tr>
+
+          <!-- FOOTER -->
+          <tr>
+            <td style="background:#f9fafb;padding:24px 48px;border-radius:0 0 12px 12px;border-top:1px solid #e5e7eb;text-align:center;">
+              <p style="color:#9ca3af;font-size:12px;margin:0;line-height:1.6;">
+                This is an automated security notification — please do not reply.<br>
+                &copy; {{YEAR}} HeadsApp. All rights reserved.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

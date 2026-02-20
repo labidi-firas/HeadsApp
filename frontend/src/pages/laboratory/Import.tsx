@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { 
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -17,11 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { 
-  ArrowLeft, 
-  Upload, 
-  FileSpreadsheet, 
-  CheckCircle, 
+import {
+  ArrowLeft,
+  Upload,
+  FileSpreadsheet,
+  CheckCircle,
   AlertCircle,
   ArrowRight,
   X
@@ -35,8 +35,8 @@ type ImportStep = 'upload' | 'mapping' | 'preview' | 'complete';
 
 const mockColumns = ['Colonne A', 'Colonne B', 'Colonne C', 'Colonne D', 'Colonne E', 'Colonne F'];
 const requiredFields = [
-  { id: 'lastName', label: 'Nom', required: true },
-  { id: 'firstName', label: 'Prénom', required: true },
+  { id: 'nom', label: 'Nom', required: true },
+  { id: 'prenom', label: 'Prénom', required: true },
   { id: 'dateOfBirth', label: 'Date de naissance', required: true },
   { id: 'identityCard', label: "Carte d'identité", required: true },
   { id: 'email', label: 'Email', required: false },
@@ -44,10 +44,10 @@ const requiredFields = [
 ];
 
 const mockPreviewData = [
-  { lastName: 'Dupont', firstName: 'Jean', dateOfBirth: '15/06/1980', identityCard: 'AB123456', email: 'jean@email.com', specialty: 'Cardiologie', valid: true },
-  { lastName: 'Martin', firstName: 'Marie', dateOfBirth: '22/03/1975', identityCard: 'CD789012', email: 'marie@email.com', specialty: 'Dermatologie', valid: true },
-  { lastName: '', firstName: 'Pierre', dateOfBirth: '08/11/1982', identityCard: 'EF345678', email: '', specialty: 'Oncologie', valid: false },
-  { lastName: 'Leroy', firstName: 'Sophie', dateOfBirth: '03/09/1978', identityCard: 'GH901234', email: 'sophie@email.com', specialty: '', valid: true },
+  { nom: 'Dupont', prenom: 'Jean', dateOfBirth: '15/06/1980', identityCard: 'AB123456', email: 'jean@email.com', specialty: 'Cardiologie', valid: true },
+  { nom: 'Martin', prenom: 'Marie', dateOfBirth: '22/03/1975', identityCard: 'CD789012', email: 'marie@email.com', specialty: 'Dermatologie', valid: true },
+  { nom: '', prenom: 'Pierre', dateOfBirth: '08/11/1982', identityCard: 'EF345678', email: '', specialty: 'Oncologie', valid: false },
+  { nom: 'Leroy', prenom: 'Sophie', dateOfBirth: '03/09/1978', identityCard: 'GH901234', email: 'sophie@email.com', specialty: '', valid: true },
 ];
 
 export default function Import() {
@@ -90,7 +90,7 @@ export default function Import() {
   };
 
   return (
-    <AppLayout 
+    <AppLayout
       title="Importer des déclarations"
       subtitle="Importez un fichier Excel ou CSV"
     >
@@ -151,9 +151,9 @@ export default function Import() {
                     </>
                   )}
                 </div>
-                <input 
-                  type="file" 
-                  className="hidden" 
+                <input
+                  type="file"
+                  className="hidden"
                   accept=".xlsx,.xls,.csv"
                   onChange={handleFileSelect}
                 />
@@ -176,9 +176,9 @@ export default function Import() {
                 <div className="flex items-center gap-3 p-3 bg-muted rounded-lg mb-4">
                   <FileSpreadsheet className="w-5 h-5 text-primary" />
                   <span className="text-sm font-medium">{file.name}</span>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="ml-auto"
                     onClick={() => { setFile(null); setStep('upload'); }}
                   >
@@ -197,8 +197,8 @@ export default function Import() {
                       )}
                     </div>
                     <ArrowRight className="w-4 h-4 text-muted-foreground" />
-                    <Select 
-                      value={columnMapping[field.id] || ''} 
+                    <Select
+                      value={columnMapping[field.id] || ''}
                       onValueChange={(v) => handleMappingChange(field.id, v)}
                     >
                       <SelectTrigger className="w-64">
@@ -218,7 +218,7 @@ export default function Import() {
               </div>
 
               <div className="flex justify-end pt-4">
-                <Button 
+                <Button
                   onClick={() => setStep('preview')}
                   disabled={!canProceedToPreview}
                 >
@@ -255,7 +255,7 @@ export default function Import() {
                   </TableHeader>
                   <TableBody>
                     {mockPreviewData.map((row, idx) => (
-                      <TableRow 
+                      <TableRow
                         key={idx}
                         className={cn(!row.valid && 'bg-destructive/10')}
                       >
@@ -266,10 +266,10 @@ export default function Import() {
                             <AlertCircle className="w-4 h-4 text-destructive" />
                           )}
                         </TableCell>
-                        <TableCell className={cn(!row.lastName && 'text-destructive font-medium')}>
-                          {row.lastName || '(manquant)'}
+                        <TableCell className={cn(!row.nom && 'text-destructive font-medium')}>
+                          {row.nom || '(manquant)'}
                         </TableCell>
-                        <TableCell>{row.firstName}</TableCell>
+                        <TableCell>{row.prenom}</TableCell>
                         <TableCell>{row.dateOfBirth}</TableCell>
                         <TableCell className="font-mono text-sm">{row.identityCard}</TableCell>
                         <TableCell>{row.email || '-'}</TableCell>

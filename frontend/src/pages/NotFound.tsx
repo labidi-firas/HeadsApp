@@ -5,7 +5,13 @@ const NotFound = () => {
   const location = useLocation();
 
   useEffect(() => {
-    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
+    // Ignore Chrome extension routes and other noise
+    const isExtensionRoute = location.pathname.includes('/hybridaction/') || 
+                            location.pathname.includes('chrome-extension');
+    
+    if (!isExtensionRoute) {
+      console.error("404 Error: User attempted to access non-existent route:", location.pathname);
+    }
   }, [location.pathname]);
 
   return (

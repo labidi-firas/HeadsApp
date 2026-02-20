@@ -18,13 +18,13 @@ export default function Declare() {
 
   return (
     <AppLayout 
-      title="Déclarer une prise en charge"
-      subtitle="Saisissez les informations du participant"
+      title="Declare a Sponsorship"
+      subtitle="Enter participant information"
     >
       <div className="max-w-3xl mx-auto space-y-6 animate-fade-in-up">
         <Button variant="ghost" onClick={() => navigate(-1)}>
           <ArrowLeft className="w-4 h-4 mr-2" />
-          Retour
+          Back
         </Button>
 
         <DeclarationForm 

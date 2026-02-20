@@ -3,11 +3,17 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
+const passport = require('./config/passport');
 const authRoutes = require('./routes/authRoutes');
+const oauthRoutes = require('./routes/oauthRoutes');
 const eventRoutes = require('./routes/eventRoutes');
+const userRoutes = require('./routes/userRoutes');
+const sponsorshipRoutes = require('./routes/sponsorshipRoutes');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 // Initialiser la connexion MongoDB via Prisma
 require('./config/database');
+// Admin seeding
+const { seedAdmin } = require('./config/seedAdmin');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -23,17 +29,20 @@ app.use(cors({
     if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
       return callback(null, true);
     }
-    
+  
     callback(null, true); // En développement, tout autoriser
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '20mb' }));
+app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 app.use(cookieParser());
 app.use(morgan('dev'));
+
+// Initialize Passport
+app.use(passport.initialize());
 
 // Route de test
 app.get('/', (req, res) => {
@@ -58,14 +67,17 @@ app.get('/', (req, res) => {
 
 // Routes API
 app.use('/api/auth', authRoutes);
+app.use('/api/oauth', oauthRoutes);
 app.use('/api/events', eventRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/sponsorships', sponsorshipRoutes);
 
 // Middleware de gestion des erreurs
 app.use(notFound);
 app.use(errorHandler);
 
 // Démarrage du serveur
-const server = app.listen(PORT, '0.0.0.0', () => {
+const server = app.listen(PORT, '0.0.0.0', async () => {
   console.log(`
 ╔═══════════════════════════════════════════════════════════════╗
 ║                                                               ║
@@ -79,6 +91,13 @@ const server = app.listen(PORT, '0.0.0.0', () => {
 ║                                                               ║
 ╚═══════════════════════════════════════════════════════════════╝
   `);
+
+  // Seed admin account on startup
+  try {
+    await seedAdmin();
+  } catch (error) {
+    console.error('⚠️  Failed to seed admin account:', error.message);
+  }
 });
 
 server.on('error', (error) => {

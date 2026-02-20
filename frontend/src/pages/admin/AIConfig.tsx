@@ -59,7 +59,7 @@ export default function AIConfig() {
         <Alert>
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>
-            Modifier ces paramètres affectera immédiatement le comportement de l'IA pour toutes les nouvelles vérifications.
+            Modifying these settings will immediately affect AI behavior for all new verifications.
           </AlertDescription>
         </Alert>
 

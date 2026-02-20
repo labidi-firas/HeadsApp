@@ -60,9 +60,11 @@ export default function AuthCallback() {
         setUser({
           id: payload.id,
           email: payload.email,
-          name: `${payload.prenom} ${payload.nom}`,
-          role: payload.role.toLowerCase() as UserRole,
-          laboratoryName: payload.nomLaboratoire
+          nom: payload.nom,
+          prenom: payload.prenom,
+          role: payload.role.toUpperCase() as UserRole,
+          statut: 'ACTIVE',
+          isVerified: true,
         });
 
         // Redirect to dashboard

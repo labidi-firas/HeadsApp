@@ -43,7 +43,7 @@ export function SponsorshipTable({ sponsorships, onViewDetails }: SponsorshipTab
       <div className="flex items-center gap-4 p-4 bg-card rounded-lg border">
         <Filter className="w-4 h-4 text-muted-foreground" />
         <span className="text-sm text-muted-foreground">Filtrer par:</span>
-        
+
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-40">
             <SelectValue placeholder="Statut" />
@@ -88,13 +88,13 @@ export function SponsorshipTable({ sponsorships, onViewDetails }: SponsorshipTab
           </TableHeader>
           <TableBody>
             {filteredSponsorships.map((sponsorship) => (
-              <TableRow 
+              <TableRow
                 key={sponsorship.id}
                 className="cursor-pointer hover:bg-muted/50 transition-colors"
                 onClick={() => onViewDetails(sponsorship)}
               >
                 <TableCell className="font-medium">
-                  {sponsorship.participant.firstName} {sponsorship.participant.lastName}
+                  {sponsorship.participant.prenom} {sponsorship.participant.nom}
                 </TableCell>
                 <TableCell>{sponsorship.participant.dateOfBirth}</TableCell>
                 <TableCell className="font-mono text-sm">
@@ -107,8 +107,8 @@ export function SponsorshipTable({ sponsorships, onViewDetails }: SponsorshipTab
                   <StatusBadge status={sponsorship.status} />
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button 
-                    variant="ghost" 
+                  <Button
+                    variant="ghost"
                     size="sm"
                     onClick={(e) => {
                       e.stopPropagation();

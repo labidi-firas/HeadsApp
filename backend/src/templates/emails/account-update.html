@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mise à jour de votre compte HeadsApp</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6fb;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6fb;padding:40px 20px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+
+          <!-- HEADER -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);padding:40px 48px;border-radius:12px 12px 0 0;text-align:center;">
+              <div style="display:inline-block;background:rgba(255,255,255,0.15);border-radius:50%;width:64px;height:64px;line-height:64px;font-size:32px;margin-bottom:16px;">🔔</div>
+              <h1 style="color:#ffffff;font-size:26px;margin:0;letter-spacing:-0.3px;">Mise à jour de votre compte</h1>
+              <p style="color:rgba(255,255,255,0.85);margin:8px 0 0;font-size:15px;">Des modifications ont été apportées à votre profil</p>
+            </td>
+          </tr>
+
+          <!-- BODY -->
+          <tr>
+            <td style="background:#ffffff;padding:40px 48px;">
+              <p style="color:#374151;font-size:16px;line-height:1.7;margin:0 0 16px;">
+                Bonjour <strong>{{USER_PRENOM}} {{USER_NOM}}</strong>,
+              </p>
+              <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 24px;">
+                Nous vous informons que les informations suivantes de votre compte HeadsApp ont été mises à jour par un administrateur :
+              </p>
+
+              <!-- CHANGES BOX -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+                <tr>
+                  <td style="background:#f5f3ff;border:2px solid #667eea;border-radius:10px;padding:24px 28px;">
+                    <p style="color:#5b21b6;font-size:14px;font-weight:700;margin:0 0 14px;text-transform:uppercase;letter-spacing:0.5px;">📋 Modifications effectuées</p>
+                    <ul style="color:#374151;font-size:14px;line-height:1.9;margin:0;padding-left:20px;">
+                      {{CHANGES_LIST}}
+                    </ul>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- INFO BOX -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
+                <tr>
+                  <td style="background:#eff6ff;border-left:4px solid #3b82f6;border-radius:4px;padding:14px 18px;">
+                    <p style="color:#1e40af;font-size:13px;margin:0;">
+                      ℹ️ Si vous n'êtes pas à l'origine de ces changements, veuillez contacter un administrateur.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="color:#6b7280;font-size:14px;line-height:1.6;margin:0;">
+                Cordialement,<br>
+                <strong style="color:#374151;">L'équipe HeadsApp</strong>
+              </p>
+            </td>
+          </tr>
+
+          <!-- FOOTER -->
+          <tr>
+            <td style="background:#f9fafb;padding:24px 48px;border-radius:0 0 12px 12px;border-top:1px solid #e5e7eb;text-align:center;">
+              <p style="color:#9ca3af;font-size:12px;margin:0;line-height:1.6;">
+                Cet email a été envoyé automatiquement par HeadsApp — merci de ne pas y répondre.<br>
+                &copy; {{YEAR}} HeadsApp. Tous droits réservés.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

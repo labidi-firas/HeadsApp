@@ -22,10 +22,7 @@ export default function VerifyEmail() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    console.log('VerifyEmail component loaded with email:', email);
-    console.log('Event context - eventId:', eventId, 'returnUrl:', returnUrl);
     if (!email) {
-      console.log('No email found, redirecting to register');
       navigate('/register');
     }
   }, [email, navigate, eventId, returnUrl]);
@@ -41,7 +38,7 @@ export default function VerifyEmail() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, code }),
+        body: JSON.stringify({ email, verificationCode: code }),
       });
 
       const data = await response.json();
@@ -54,7 +51,6 @@ export default function VerifyEmail() {
         setTimeout(() => {
           // If coming from event registration, redirect back to event page
           if (returnUrl) {
-            console.log('Redirecting back to event registration:', returnUrl);
             navigate(returnUrl, { state: { fromRegistration: true } });
           } else {
             navigate('/login');

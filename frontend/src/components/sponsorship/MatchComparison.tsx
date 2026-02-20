@@ -13,22 +13,22 @@ interface MatchComparisonProps {
 
 export function MatchComparison({ declared, matched, matchDetails }: MatchComparisonProps) {
   const fields = [
-    { 
-      label: 'Nom complet', 
-      declaredValue: `${declared.firstName} ${declared.lastName}`,
-      matchedValue: matched ? `${matched.firstName} ${matched.lastName}` : null,
+    {
+      label: 'Nom complet',
+      declaredValue: `${declared.prenom} ${declared.nom}`,
+      matchedValue: matched ? `${matched.prenom} ${matched.nom}` : null,
       score: matchDetails?.nameScore || 0,
       icon: User,
     },
-    { 
-      label: 'Date de naissance', 
+    {
+      label: 'Date de naissance',
       declaredValue: declared.dateOfBirth,
       matchedValue: matched?.dateOfBirth,
       score: matchDetails?.dateOfBirthScore || 0,
       icon: Calendar,
     },
-    { 
-      label: "Carte d'identité", 
+    {
+      label: "Carte d'identité",
       declaredValue: declared.identityCard,
       matchedValue: matched?.identityCard,
       score: matchDetails?.identityCardScore || 0,
@@ -108,8 +108,8 @@ export function MatchComparison({ declared, matched, matchDetails }: MatchCompar
                     </div>
                     <p className={cn(
                       'font-medium pl-6',
-                      isMatch(field.score) 
-                        ? 'comparison-highlight-match' 
+                      isMatch(field.score)
+                        ? 'comparison-highlight-match'
                         : 'comparison-highlight-diff'
                     )}>
                       {field.matchedValue}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +23,7 @@ export default function Login() {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const { login, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const validateField = (name: string, value: string): string | undefined => {
     switch (name) {
@@ -31,7 +32,7 @@ export default function Login() {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(value)) return 'Format d\'email invalide';
         break;
-      
+
       case 'password':
         if (!value) return 'Le mot de passe est requis';
         if (value.length < 6) return 'Le mot de passe doit contenir au moins 6 caractères';
@@ -44,7 +45,7 @@ export default function Login() {
     const value = e.target.value;
     setEmail(value);
     setError('');
-    
+
     if (touched.email) {
       const fieldError = validateField('email', value);
       setFieldErrors(prev => ({
@@ -58,7 +59,7 @@ export default function Login() {
     const value = e.target.value;
     setPassword(value);
     setError('');
-    
+
     if (touched.password) {
       const fieldError = validateField('password', value);
       setFieldErrors(prev => ({
@@ -70,7 +71,7 @@ export default function Login() {
 
   const handleBlur = (fieldName: string, value: string) => {
     setTouched(prev => ({ ...prev, [fieldName]: true }));
-    
+
     const fieldError = validateField(fieldName, value);
     setFieldErrors(prev => ({
       ...prev,
@@ -112,32 +113,43 @@ export default function Login() {
 
     try {
       await login(email, password);
-      
-      // Get user from localStorage to check role
-      const storedUser = localStorage.getItem('user');
-      if (storedUser) {
-        const user = JSON.parse(storedUser);
-        
-        // Role-based redirection
-        switch (user.role) {
-          case 'PARTICIPANT':
-            navigate('/participant/events');
-            break;
-          case 'LABORATOIRE':
-            navigate('/dashboard'); // Laboratory users go to /dashboard
-            break;
-          case 'ADMINISTRATEUR':
-            navigate('/admin/dashboard');
-            break;
-          default:
-            navigate('/dashboard');
-        }
+
+      // Check if there's a returnUrl in query params, location state, or sessionStorage
+      const searchParams = new URLSearchParams(location.search);
+      const returnUrl = searchParams.get('returnUrl') || location.state?.returnUrl || sessionStorage.getItem('returnUrl');
+
+      if (returnUrl) {
+        // Clear sessionStorage returnUrl
+        sessionStorage.removeItem('returnUrl');
+        // If there's a returnUrl, redirect to it
+        navigate(returnUrl, { replace: true });
       } else {
-        navigate('/dashboard');
+        // Otherwise, use role-based redirection
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+          const user = JSON.parse(storedUser);
+
+          // Role-based redirection
+          switch (user.role) {
+            case 'PARTICIPANT':
+              navigate('/participant/events');
+              break;
+            case 'LABORATORY':
+              navigate('/dashboard');
+              break;
+            case 'ADMIN':
+              navigate('/admin/dashboard');
+              break;
+            default:
+              navigate('/dashboard');
+          }
+        } else {
+          navigate('/dashboard');
+        }
       }
     } catch (err: any) {
       const errorMessage = err.response?.data?.message || err.message || 'Failed to sign in';
-      
+
       // Handle specific error messages
       if (errorMessage === 'EMAIL_NOT_VERIFIED' || errorMessage.includes('Email not verified')) {
         setError('Please verify your email before logging in. Check your inbox for the verification code.');
@@ -166,17 +178,17 @@ export default function Login() {
         <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-full blur-3xl animate-pulse"></div>
         <div className="absolute top-1/4 right-0 w-[600px] h-[600px] bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
         <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-gradient-to-br from-indigo-500/20 to-blue-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
-        
+
         {/* Grid Pattern */}
         <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:60px_60px]"></div>
-        
+
         {/* Floating Particles */}
         <div className="absolute top-1/4 left-1/4 w-2 h-2 bg-blue-400/60 rounded-full animate-ping" style={{ animationDuration: '3s' }}></div>
         <div className="absolute top-1/3 right-1/3 w-1.5 h-1.5 bg-purple-400/60 rounded-full animate-ping" style={{ animationDuration: '2.5s', animationDelay: '0.5s' }}></div>
         <div className="absolute bottom-1/4 left-1/3 w-2 h-2 bg-cyan-400/60 rounded-full animate-ping" style={{ animationDuration: '4s', animationDelay: '1s' }}></div>
         <div className="absolute top-1/2 right-1/4 w-1 h-1 bg-pink-400/60 rounded-full animate-ping" style={{ animationDuration: '3.5s', animationDelay: '1.5s' }}></div>
         <div className="absolute bottom-1/3 right-1/2 w-1.5 h-1.5 bg-indigo-400/60 rounded-full animate-ping" style={{ animationDuration: '2.8s', animationDelay: '0.8s' }}></div>
-        
+
         {/* Glowing Lines */}
         <div className="absolute top-0 left-1/2 w-px h-full bg-gradient-to-b from-transparent via-blue-500/20 to-transparent"></div>
         <div className="absolute top-1/2 left-0 w-full h-px bg-gradient-to-r from-transparent via-purple-500/20 to-transparent"></div>
@@ -189,7 +201,7 @@ export default function Login() {
           {/* Decorative circles */}
           <div className="absolute top-20 right-20 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
           <div className="absolute bottom-20 left-20 w-96 h-96 bg-white/5 rounded-full blur-3xl"></div>
-          
+
           <div className="relative z-10 flex flex-col justify-between p-8 w-full">
             {/* Logo Section */}
             <div className="flex items-center gap-3">
@@ -230,7 +242,7 @@ export default function Login() {
                 <p className="text-blue-50 text-sm leading-relaxed">
                   Access your medical declarations and reports with enterprise-grade security
                 </p>
-                
+
                 <div className="flex items-center gap-2 text-blue-50">
                   <div className="w-5 h-5 bg-green-400 rounded-full flex items-center justify-center">
                     <Check className="w-3 h-3 text-white" strokeWidth={3} />
@@ -242,7 +254,7 @@ export default function Login() {
 
             {/* Footer */}
             <div className="text-blue-100 text-xs">
-               2025 HeadsApp - All rights reserved
+              2025 HeadsApp - All rights reserved
             </div>
           </div>
         </div>
@@ -375,6 +387,39 @@ export default function Login() {
                   </>
                 )}
               </Button>
+
+              {/* Divider */}
+              <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-300"></div>
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="px-2 bg-white text-gray-500">Or continue with</span>
+                </div>
+              </div>
+
+              {/* Google Sign In Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  // Preserve returnUrl through OAuth flow
+                  const searchParams = new URLSearchParams(location.search);
+                  const returnUrl = searchParams.get('returnUrl') || location.state?.returnUrl || sessionStorage.getItem('returnUrl');
+                  if (returnUrl) {
+                    sessionStorage.setItem('returnUrl', returnUrl);
+                  }
+                  window.location.href = 'http://localhost:5001/api/oauth/google';
+                }}
+                className="w-full h-10 flex items-center justify-center gap-3 bg-white border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-50 text-gray-700 font-medium rounded-lg shadow-sm hover:shadow transition-all duration-200"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                </svg>
+                Sign in with Google
+              </button>
 
               {/* Sign Up Link */}
               <div className="text-center pt-2">

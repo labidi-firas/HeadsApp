@@ -1,7 +1,8 @@
-import { useState } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Table,
   TableBody,
@@ -16,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   Select,
@@ -24,278 +26,1013 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { 
-  Plus, 
-  Search, 
-  Edit, 
-  UserX, 
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Plus,
+  Search,
+  Edit,
+  UserX,
   UserCheck,
   Building2,
   Shield,
-  Calendar
+  Users as UsersIcon,
+  Key,
+  Mail,
+  Loader2,
+  CheckCircle2,
+  XCircle,
+  Trash2,
 } from 'lucide-react';
-import { toast } from 'sonner';
-
-interface ManagedUser {
-  id: string;
-  name: string;
-  email: string;
-  role: 'laboratory' | 'organizer' | 'admin';
-  laboratoryName?: string;
-  status: 'active' | 'inactive';
-  createdAt: string;
-  lastLogin?: string;
-}
-
-const mockUsers: ManagedUser[] = [
-  {
-    id: '1',
-    name: 'Dr. Marie Dupont',
-    email: 'marie.dupont@labo-pasteur.fr',
-    role: 'laboratory',
-    laboratoryName: 'Laboratoire Pasteur',
-    status: 'active',
-    createdAt: '2024-01-15',
-    lastLogin: '2024-03-10T09:30:00Z',
-  },
-  {
-    id: '2',
-    name: 'Jean Martin',
-    email: 'jean.martin@events.fr',
-    role: 'organizer',
-    status: 'active',
-    createdAt: '2024-02-01',
-    lastLogin: '2024-03-09T14:20:00Z',
-  },
-  {
-    id: '3',
-    name: 'Sophie Bernard',
-    email: 'sophie.bernard@headsapp.com',
-    role: 'admin',
-    status: 'active',
-    createdAt: '2023-11-20',
-    lastLogin: '2024-03-10T08:00:00Z',
-  },
-  {
-    id: '4',
-    name: 'Dr. Pierre Leroy',
-    email: 'p.leroy@pharma-solutions.fr',
-    role: 'laboratory',
-    laboratoryName: 'Pharma Solutions',
-    status: 'inactive',
-    createdAt: '2024-01-20',
-  },
-];
+import { useToast } from '@/hooks/use-toast';
+import {
+  getAllUsers,
+  createUser,
+  updateUser,
+  deleteUser,
+  resetUserPassword,
+  getUserStats,
+  type User,
+  type CreateUserData,
+  type UpdateUserData,
+  type UserStats,
+} from '@/lib/api/users';
 
 export default function Users() {
-  const [users] = useState<ManagedUser[]>(mockUsers);
+  const { toast } = useToast();
+  const [users, setUsers] = useState<User[]>([]);
+  const [stats, setStats] = useState<UserStats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<ManagedUser | null>(null);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isResetPasswordOpen, setIsResetPasswordOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formData, setFormData] = useState<CreateUserData>({
+    nom: '',
+    prenom: '',
+    email: '',
+    fonction: '',
+    specialite: '',
+    role: 'PARTICIPANT',
+    nomLaboratoire: '',
+    contactEmail: '',
+    telephone: '',
+    adresse: '',
+    customPassword: '',
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const filteredUsers = users.filter(u => 
-    u.name.toLowerCase().includes(search.toLowerCase()) ||
-    u.email.toLowerCase().includes(search.toLowerCase())
-  );
+  useEffect(() => {
+    fetchUsers();
+    fetchStats();
+  }, [search, roleFilter, statusFilter]);
 
-  const getRoleBadge = (role: ManagedUser['role']) => {
-    const config = {
-      laboratory: { label: 'Laboratoire', icon: Building2, class: 'bg-blue-100 text-blue-800' },
-      organizer: { label: 'Organisateur', icon: Calendar, class: 'bg-purple-100 text-purple-800' },
-      admin: { label: 'Admin', icon: Shield, class: 'bg-amber-100 text-amber-800' },
-    };
-    const { label, icon: Icon, class: className } = config[role];
-    return (
-      <Badge variant="outline" className={className}>
-        <Icon className="w-3 h-3 mr-1" />
-        {label}
-      </Badge>
-    );
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, roleFilter, statusFilter]);
+
+  // Pagination calculations
+  const totalPages = Math.ceil(users.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentUsers = users.slice(startIndex, endIndex);
+
+  const fetchUsers = async () => {
+    try {
+      setIsLoading(true);
+      const filters: any = {};
+      if (search.trim()) filters.search = search.trim();
+      if (roleFilter !== 'all') filters.role = roleFilter;
+      if (statusFilter !== 'all') filters.statut = statusFilter;
+      const data = await getAllUsers(filters);
+      setUsers(data.users);
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to load users',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleToggleStatus = (user: ManagedUser) => {
-    const action = user.status === 'active' ? 'désactivé' : 'activé';
-    toast.success(`Compte ${action} avec succès`);
+  const fetchStats = async () => {
+    try {
+      const statsData = await getUserStats();
+      setStats(statsData);
+    } catch (error) {
+      console.error('Failed to fetch stats:', error);
+    }
+  };
+
+  const validateForm = (): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    // Basic validation
+    if (!formData.nom.trim()) newErrors.nom = 'Last name is required';
+    if (!formData.prenom.trim()) newErrors.prenom = 'First name is required';
+
+    // Email validation
+    if (!formData.email.trim()) {
+      newErrors.email = 'Email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = 'Invalid email format';
+    }
+
+    // Lab-specific validation
+    if (formData.role === 'LABORATORY') {
+      if (!formData.nomLaboratoire?.trim()) {
+        newErrors.nomLaboratoire = 'Laboratory name is required';
+      }
+      if (formData.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.contactEmail)) {
+        newErrors.contactEmail = 'Invalid email format';
+      }
+      if (formData.telephone && !/^[\d\s\+\-\(\)]+$/.test(formData.telephone)) {
+        newErrors.telephone = 'Invalid phone number format';
+      }
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!validateForm()) {
+      toast({
+        title: 'Validation Error',
+        description: 'Please fix the errors in the form',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await createUser(formData);
+      toast({
+        title: 'User Created',
+        description: result.message || 'User successfully created',
+      });
+      setIsCreateOpen(false);
+      setFormData({
+        nom: '',
+        prenom: '',
+        email: '',
+        fonction: '',
+        specialite: '',
+        role: 'PARTICIPANT',
+        nomLaboratoire: '',
+        contactEmail: '',
+        telephone: '',
+        adresse: '',
+        customPassword: '',
+      });
+      setErrors({});
+      fetchUsers();
+      fetchStats();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to create user',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUser) return;
+
+    if (!validateForm()) {
+      toast({
+        title: 'Validation Error',
+        description: 'Please fix the errors in the form',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const updateData: UpdateUserData = {
+        nom: formData.nom,
+        prenom: formData.prenom,
+        fonction: formData.fonction,
+        specialite: formData.specialite,
+        role: formData.role,
+      };
+
+      if (formData.role === 'LABORATORY') {
+        updateData.nomLaboratoire = formData.nomLaboratoire;
+        updateData.contactEmail = formData.contactEmail;
+        updateData.telephone = formData.telephone;
+        updateData.adresse = formData.adresse;
+      }
+
+      await updateUser(selectedUser.id, updateData);
+      toast({ title: 'User Updated', description: 'Changes saved successfully' });
+      setIsEditOpen(false);
+      setSelectedUser(null);
+      setErrors({});
+      fetchUsers();
+    } catch (error: any) {
+      console.error('Edit error:', error);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        'Error while updating user';
+      toast({
+        title: 'Error',
+        description: errorMessage,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleToggleStatus = async (user: User) => {
+    try {
+      const newStatut = user.statut === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+      await updateUser(user.id, { statut: newStatut });
+      toast({ title: user.statut === 'ACTIVE' ? 'User Deactivated' : 'User Activated' });
+      fetchUsers();
+      fetchStats();
+    } catch (error: any) {
+      console.error('Toggle status error:', error);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        'Error while changing status';
+      toast({
+        title: 'Error',
+        description: errorMessage,
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!selectedUser) return;
+    setIsSubmitting(true);
+    try {
+      await resetUserPassword(selectedUser.id);
+      toast({ title: 'Password Reset', description: 'New password sent by email' });
+      setIsResetPasswordOpen(false);
+      setSelectedUser(null);
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to reset password',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selectedUser) return;
+    setIsSubmitting(true);
+    try {
+      await deleteUser(selectedUser.id);
+      toast({ title: 'User Deleted', description: 'User successfully deleted' });
+      setIsDeleteOpen(false);
+      setSelectedUser(null);
+      fetchUsers();
+      fetchStats();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to delete user',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const openEditDialog = (user: User) => {
+    setSelectedUser(user);
+    setFormData({
+      nom: user.nom,
+      prenom: user.prenom,
+      email: user.email,
+      fonction: user.fonction || '',
+      specialite: user.specialite || '',
+      role: user.role,
+      nomLaboratoire: user.laboratoire?.nomLaboratoire || '',
+      contactEmail: user.laboratoire?.contactEmail || '',
+      telephone: user.laboratoire?.telephone || '',
+      adresse: user.laboratoire?.adresse || '',
+      customPassword: '',
+    });
+    setErrors({});
+    setIsEditOpen(true);
+  };
+
+  const getRoleBadge = (role: string) => {
+    switch (role) {
+      case 'ADMIN':
+        return (
+          <Badge variant="outline" className="bg-purple-50 text-purple-700">
+            <Shield className="w-3 h-3 mr-1" />
+            Administrator
+          </Badge>
+        );
+      case 'LABORATORY':
+        return (
+          <Badge variant="outline" className="bg-blue-50 text-blue-700">
+            <Building2 className="w-3 h-3 mr-1" />
+            Laboratory
+          </Badge>
+        );
+      case 'PARTICIPANT':
+        return (
+          <Badge variant="outline" className="bg-green-50 text-green-700">
+            <UsersIcon className="w-3 h-3 mr-1" />
+            Participant
+          </Badge>
+        );
+      default:
+        return <Badge>{role}</Badge>;
+    }
   };
 
   return (
-    <AppLayout 
-      title="Gestion des utilisateurs"
-      subtitle="Créez et gérez les comptes utilisateurs"
-    >
-      <div className="space-y-6 animate-fade-in-up">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="relative w-80">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+    <AppLayout title="User Management" subtitle="Manage users and permissions">
+      <div className="space-y-6">
+        {/* Stats Cards */}
+        {stats && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-gray-600">
+                  Total Users
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.totalUsers}</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-gray-600">
+                  Active
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-green-600">
+                  {stats.activeUsers}
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-gray-600">
+                  Laboratories
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-blue-600">
+                  {stats.laboratoryUsers}
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-gray-600">
+                  Participants
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-purple-600">
+                  {stats.participantUsers}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Filters and Actions */}
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
             <Input
-              placeholder="Rechercher un utilisateur..."
+              placeholder="Search users..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              className="pl-10"
             />
           </div>
+          <Select value={roleFilter} onValueChange={setRoleFilter}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="All Roles" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Roles</SelectItem>
+              <SelectItem value="ADMIN">Administrator</SelectItem>
+              <SelectItem value="LABORATORY">Laboratory</SelectItem>
+              <SelectItem value="PARTICIPANT">Participant</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="All Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="ACTIVE">Active</SelectItem>
+              <SelectItem value="INACTIVE">Inactive</SelectItem>
+            </SelectContent>
+          </Select>
           <Button onClick={() => setIsCreateOpen(true)}>
             <Plus className="w-4 h-4 mr-2" />
-            Nouvel utilisateur
+            Create User
           </Button>
         </div>
 
         {/* Users Table */}
-        <div className="border rounded-lg bg-card overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/50">
-                <TableHead>Utilisateur</TableHead>
-                <TableHead>Rôle</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead>Dernière connexion</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredUsers.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
-                        <span className="text-sm font-medium text-primary">
-                          {user.name.split(' ').map(n => n[0]).join('')}
-                        </span>
-                      </div>
-                      <div>
-                        <p className="font-medium">{user.name}</p>
-                        <p className="text-sm text-muted-foreground">{user.email}</p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      {getRoleBadge(user.role)}
-                      {user.laboratoryName && (
-                        <p className="text-xs text-muted-foreground">{user.laboratoryName}</p>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge 
-                      variant={user.status === 'active' ? 'default' : 'secondary'}
-                      className={user.status === 'active' ? 'bg-success text-success-foreground' : ''}
-                    >
-                      {user.status === 'active' ? 'Actif' : 'Inactif'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
-                    {user.lastLogin 
-                      ? new Date(user.lastLogin).toLocaleDateString('fr-FR', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })
-                      : 'Jamais'
-                    }
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button 
-                        variant="ghost" 
-                        size="sm"
-                        onClick={() => setSelectedUser(user)}
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="sm"
-                        onClick={() => handleToggleStatus(user)}
-                      >
-                        {user.status === 'active' ? (
-                          <UserX className="w-4 h-4 text-destructive" />
-                        ) : (
-                          <UserCheck className="w-4 h-4 text-success" />
-                        )}
-                      </Button>
-                    </div>
-                  </TableCell>
+        <div className="bg-white rounded-lg border">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Function</TableHead>
+                  <TableHead>Laboratory</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {currentUsers.map((user) => (
+                  <TableRow key={user.id}>
+                    <TableCell className="font-medium">
+                      {user.prenom} {user.nom}
+                    </TableCell>
+                    <TableCell>{user.email}</TableCell>
+                    <TableCell>{getRoleBadge(user.role)}</TableCell>
+                    <TableCell>{user.fonction || '-'}</TableCell>
+                    <TableCell>
+                      {user.laboratoire?.nomLaboratoire || '-'}
+                    </TableCell>
+                    <TableCell>
+                      {user.statut === 'ACTIVE' ? (
+                        <Badge
+                          variant="outline"
+                          className="bg-green-50 text-green-700"
+                        >
+                          <CheckCircle2 className="w-3 h-3 mr-1" />
+                          Active
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="bg-red-50 text-red-700"
+                        >
+                          <XCircle className="w-3 h-3 mr-1" />
+                          Inactive
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openEditDialog(user)}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedUser(user);
+                            setIsResetPasswordOpen(true);
+                          }}
+                        >
+                          <Key className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleToggleStatus(user)}
+                        >
+                          {user.statut === 'ACTIVE' ? (
+                            <UserX className="w-4 h-4 text-orange-600" />
+                          ) : (
+                            <UserCheck className="w-4 h-4 text-green-600" />
+                          )}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedUser(user);
+                            setIsDeleteOpen(true);
+                          }}
+                        >
+                          <Trash2 className="w-4 h-4 text-red-600" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+
+          {/* Pagination */}
+          {users.length > 0 && totalPages > 1 && !isLoading && (
+            <div className="mt-6 flex items-center justify-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                disabled={currentPage === 1}
+              >
+                Previous
+              </Button>
+              
+              <div className="flex items-center gap-2">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => {
+                  if (
+                    page === 1 ||
+                    page === totalPages ||
+                    (page >= currentPage - 1 && page <= currentPage + 1)
+                  ) {
+                    return (
+                      <Button
+                        key={page}
+                        variant={currentPage === page ? "default" : "outline"}
+                        onClick={() => setCurrentPage(page)}
+                        className="w-10"
+                      >
+                        {page}
+                      </Button>
+                    );
+                  } else if (
+                    page === currentPage - 2 ||
+                    page === currentPage + 2
+                  ) {
+                    return <span key={page} className="text-gray-400">...</span>;
+                  }
+                  return null;
+                })}
+              </div>
+
+              <Button
+                variant="outline"
+                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                disabled={currentPage === totalPages}
+              >
+                Next
+              </Button>
+              
+              <div className="ml-4 text-sm text-gray-600">
+                Page {currentPage} of {totalPages} ({users.length} users)
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Create User Dialog */}
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogContent>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Créer un nouvel utilisateur</DialogTitle>
+              <DialogTitle>Create User</DialogTitle>
               <DialogDescription>
-                Remplissez les informations du nouveau compte
+                Login credentials will be sent by email
               </DialogDescription>
             </DialogHeader>
-
-            <div className="space-y-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Prénom</Label>
-                  <Input placeholder="Jean" />
+            <form onSubmit={handleCreate}>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>First Name *</Label>
+                    <Input
+                      value={formData.prenom}
+                      onChange={(e) =>
+                        setFormData({ ...formData, prenom: e.target.value })
+                      }
+                      className={errors.prenom ? 'border-red-500' : ''}
+                    />
+                    {errors.prenom && (
+                      <p className="text-xs text-red-500">{errors.prenom}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Last Name *</Label>
+                    <Input
+                      value={formData.nom}
+                      onChange={(e) =>
+                        setFormData({ ...formData, nom: e.target.value })
+                      }
+                      className={errors.nom ? 'border-red-500' : ''}
+                    />
+                    {errors.nom && (
+                      <p className="text-xs text-red-500">{errors.nom}</p>
+                    )}
+                  </div>
                 </div>
                 <div className="space-y-2">
-                  <Label>Nom</Label>
-                  <Input placeholder="Dupont" />
+                  <Label>Email *</Label>
+                  <Input
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) =>
+                      setFormData({ ...formData, email: e.target.value })
+                    }
+                    className={errors.email ? 'border-red-500' : ''}
+                  />
+                  {errors.email && (
+                    <p className="text-xs text-red-500">{errors.email}</p>
+                  )}
                 </div>
-              </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Function</Label>
+                    <Input
+                      value={formData.fonction}
+                      onChange={(e) =>
+                        setFormData({ ...formData, fonction: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Specialty</Label>
+                    <Input
+                      value={formData.specialite}
+                      onChange={(e) =>
+                        setFormData({ ...formData, specialite: e.target.value })
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Role *</Label>
+                  <Select
+                    value={formData.role}
+                    onValueChange={(value: any) =>
+                      setFormData({ ...formData, role: value })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="PARTICIPANT">Participant</SelectItem>
+                      <SelectItem value="LABORATORY">Laboratory</SelectItem>
+                      <SelectItem value="ADMIN">Administrator</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-              <div className="space-y-2">
-                <Label>Email</Label>
-                <Input type="email" placeholder="jean.dupont@email.com" />
+                {/* Laboratory-specific fields */}
+                {formData.role === 'LABORATORY' && (
+                  <div className="border-t pt-4 space-y-4">
+                    <h4 className="font-semibold">Laboratory Information</h4>
+                    <div className="space-y-2">
+                      <Label>Laboratory Name *</Label>
+                      <Input
+                        value={formData.nomLaboratoire}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            nomLaboratoire: e.target.value,
+                          })
+                        }
+                        className={errors.nomLaboratoire ? 'border-red-500' : ''}
+                      />
+                      {errors.nomLaboratoire && (
+                        <p className="text-xs text-red-500">
+                          {errors.nomLaboratoire}
+                        </p>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Contact Email</Label>
+                        <Input
+                          type="email"
+                          value={formData.contactEmail}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              contactEmail: e.target.value,
+                            })
+                          }
+                          className={errors.contactEmail ? 'border-red-500' : ''}
+                        />
+                        {errors.contactEmail && (
+                          <p className="text-xs text-red-500">
+                            {errors.contactEmail}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Phone</Label>
+                        <Input
+                          value={formData.telephone}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              telephone: e.target.value,
+                            })
+                          }
+                          placeholder="+216 XX XXX XXX"
+                          className={errors.telephone ? 'border-red-500' : ''}
+                        />
+                        {errors.telephone && (
+                          <p className="text-xs text-red-500">
+                            {errors.telephone}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Address</Label>
+                      <Textarea
+                        value={formData.adresse}
+                        onChange={(e) =>
+                          setFormData({ ...formData, adresse: e.target.value })
+                        }
+                        rows={3}
+                        placeholder="Full laboratory address"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
-
-              <div className="space-y-2">
-                <Label>Rôle</Label>
-                <Select>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Sélectionnez un rôle" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="laboratory">Laboratoire</SelectItem>
-                    <SelectItem value="organizer">Organisateur</SelectItem>
-                    <SelectItem value="admin">Administrateur</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Laboratoire (si applicable)</Label>
-                <Select>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Sélectionnez un laboratoire" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pasteur">Laboratoire Pasteur</SelectItem>
-                    <SelectItem value="pharma">Pharma Solutions</SelectItem>
-                    <SelectItem value="medtech">MedTech Labs</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3">
-              <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
-                Annuler
-              </Button>
-              <Button onClick={() => {
-                toast.success('Utilisateur créé avec succès');
-                setIsCreateOpen(false);
-              }}>
-                Créer
-              </Button>
-            </div>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsCreateOpen(false);
+                    setErrors({});
+                  }}
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    'Create'
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
+
+        {/* Edit User Dialog */}
+        <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit User</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleEdit}>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>First Name *</Label>
+                    <Input
+                      value={formData.prenom}
+                      onChange={(e) =>
+                        setFormData({ ...formData, prenom: e.target.value })
+                      }
+                      className={errors.prenom ? 'border-red-500' : ''}
+                    />
+                    {errors.prenom && (
+                      <p className="text-xs text-red-500">{errors.prenom}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Last Name *</Label>
+                    <Input
+                      value={formData.nom}
+                      onChange={(e) =>
+                        setFormData({ ...formData, nom: e.target.value })
+                      }
+                      className={errors.nom ? 'border-red-500' : ''}
+                    />
+                    {errors.nom && (
+                      <p className="text-xs text-red-500">{errors.nom}</p>
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Function</Label>
+                    <Input
+                      value={formData.fonction}
+                      onChange={(e) =>
+                        setFormData({ ...formData, fonction: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Specialty</Label>
+                    <Input
+                      value={formData.specialite}
+                      onChange={(e) =>
+                        setFormData({ ...formData, specialite: e.target.value })
+                      }
+                    />
+                  </div>
+                </div>
+
+                {/* Laboratory-specific fields */}
+                {formData.role === 'LABORATORY' && (
+                  <div className="border-t pt-4 space-y-4">
+                    <h4 className="font-semibold">Laboratory Information</h4>
+                    <div className="space-y-2">
+                      <Label>Laboratory Name *</Label>
+                      <Input
+                        value={formData.nomLaboratoire}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            nomLaboratoire: e.target.value,
+                          })
+                        }
+                        className={errors.nomLaboratoire ? 'border-red-500' : ''}
+                      />
+                      {errors.nomLaboratoire && (
+                        <p className="text-xs text-red-500">
+                          {errors.nomLaboratoire}
+                        </p>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Contact Email</Label>
+                        <Input
+                          type="email"
+                          value={formData.contactEmail}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              contactEmail: e.target.value,
+                            })
+                          }
+                          className={errors.contactEmail ? 'border-red-500' : ''}
+                        />
+                        {errors.contactEmail && (
+                          <p className="text-xs text-red-500">
+                            {errors.contactEmail}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Phone</Label>
+                        <Input
+                          value={formData.telephone}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              telephone: e.target.value,
+                            })
+                          }
+                          placeholder="+216 XX XXX XXX"
+                          className={errors.telephone ? 'border-red-500' : ''}
+                        />
+                        {errors.telephone && (
+                          <p className="text-xs text-red-500">
+                            {errors.telephone}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Address</Label>
+                      <Textarea
+                        value={formData.adresse}
+                        onChange={(e) =>
+                          setFormData({ ...formData, adresse: e.target.value })
+                        }
+                        rows={3}
+                        placeholder="Full laboratory address"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsEditOpen(false);
+                    setErrors({});
+                  }}
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Updating...
+                    </>
+                  ) : (
+                    'Update'
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Reset Password Dialog */}
+        <AlertDialog
+          open={isResetPasswordOpen}
+          onOpenChange={setIsResetPasswordOpen}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Reset Password</AlertDialogTitle>
+              <AlertDialogDescription>
+                A new password will be generated and sent to{' '}
+                <strong>{selectedUser?.email}</strong>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleResetPassword} disabled={isSubmitting}>
+                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Reset'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete User</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete{' '}
+                <strong>
+                  {selectedUser?.prenom} {selectedUser?.nom}
+                </strong>
+                ? This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDelete}
+                disabled={isSubmitting}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                {isSubmitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  'Delete'
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </AppLayout>
   );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,7 +28,7 @@ export default function ForgotPassword() {
     const value = e.target.value;
     setEmail(value);
     setError('');
-    
+
     if (touched) {
       const error = validateEmail(value);
       setEmailError(error);
@@ -74,7 +74,7 @@ export default function ForgotPassword() {
     } catch (err) {
       setError('Unable to connect to server');
     }
-    
+
     setIsLoading(false);
   };
 
@@ -88,7 +88,7 @@ export default function ForgotPassword() {
           <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-gradient-to-br from-indigo-500/20 to-blue-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
           <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:60px_60px]"></div>
         </div>
-        
+
         <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 relative z-10">
           <div className="text-center">
             <div className="flex justify-center mb-6">
@@ -98,7 +98,7 @@ export default function ForgotPassword() {
             </div>
             <h2 className="text-3xl font-bold text-gray-900 mb-4">Email Sent!</h2>
             <p className="text-gray-600 mb-6">
-              We ve sent password reset instructions to <strong>{email}</strong>
+              We\'ve sent password reset instructions to <strong>{email}</strong>
             </p>
             <p className="text-sm text-gray-500 mb-8">
               Please check your inbox and follow the link to reset your password.
@@ -124,17 +124,17 @@ export default function ForgotPassword() {
         <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-full blur-3xl animate-pulse"></div>
         <div className="absolute top-1/4 right-0 w-[600px] h-[600px] bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
         <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-gradient-to-br from-indigo-500/20 to-blue-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
-        
+
         {/* Grid Pattern */}
         <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:60px_60px]"></div>
-        
+
         {/* Floating Particles */}
         <div className="absolute top-1/4 left-1/4 w-2 h-2 bg-blue-400/60 rounded-full animate-ping" style={{ animationDuration: '3s' }}></div>
         <div className="absolute top-1/3 right-1/3 w-1.5 h-1.5 bg-purple-400/60 rounded-full animate-ping" style={{ animationDuration: '2.5s', animationDelay: '0.5s' }}></div>
         <div className="absolute bottom-1/4 left-1/3 w-2 h-2 bg-cyan-400/60 rounded-full animate-ping" style={{ animationDuration: '4s', animationDelay: '1s' }}></div>
         <div className="absolute top-1/2 right-1/4 w-1 h-1 bg-pink-400/60 rounded-full animate-ping" style={{ animationDuration: '3.5s', animationDelay: '1.5s' }}></div>
         <div className="absolute bottom-1/3 right-1/2 w-1.5 h-1.5 bg-indigo-400/60 rounded-full animate-ping" style={{ animationDuration: '2.8s', animationDelay: '0.8s' }}></div>
-        
+
         {/* Glowing Lines */}
         <div className="absolute top-0 left-1/2 w-px h-full bg-gradient-to-b from-transparent via-blue-500/20 to-transparent"></div>
         <div className="absolute top-1/2 left-0 w-full h-px bg-gradient-to-r from-transparent via-purple-500/20 to-transparent"></div>
@@ -145,7 +145,7 @@ export default function ForgotPassword() {
         <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#4A90E2] via-[#357ABD] to-[#2563EB] relative overflow-hidden">
           <div className="absolute top-20 right-20 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
           <div className="absolute bottom-20 left-20 w-96 h-96 bg-white/5 rounded-full blur-3xl"></div>
-          
+
           <div className="relative z-10 flex flex-col justify-between p-8 w-full">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
@@ -164,9 +164,9 @@ export default function ForgotPassword() {
 
               <div className="space-y-3">
                 <p className="text-blue-50 text-sm leading-relaxed">
-                  Enter your email address and we ll send you instructions to reset your password
+                  Enter your email address and we\'ll send you instructions to reset your password
                 </p>
-                
+
                 <div className="flex items-center gap-2 text-blue-50">
                   <div className="w-5 h-5 bg-green-400 rounded-full flex items-center justify-center">
                     <Check className="w-3 h-3 text-white" strokeWidth={3} />
@@ -177,7 +177,7 @@ export default function ForgotPassword() {
             </div>
 
             <div className="text-blue-100 text-xs">
-               2025 HeadsApp - All rights reserved
+              2025 HeadsApp - All rights reserved
             </div>
           </div>
         </div>
@@ -200,7 +200,7 @@ export default function ForgotPassword() {
 
             <div className="mb-6">
               <h2 className="text-2xl font-bold text-gray-900 mb-1">Forgot Password?</h2>
-              <p className="text-gray-500 text-sm">No worries, we ll send you reset instructions</p>
+              <p className="text-gray-500 text-sm">No worries, we\'ll send you reset instructions</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">

@@ -1,4 +1,4 @@
-// This is your Prisma schema file,
+// This is your Prisma schema file
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
@@ -10,143 +10,186 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Énumération des rôles utilisateurs
-enum Role {
-  LABORATOIRE
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  ADMIN
+  LABORATORY
   PARTICIPANT
-  ADMINISTRATEUR
 }
 
-// Modèle utilisateur de base (User)
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+// ─── User ─────────────────────────────────────────────────────────────────────
+
 model User {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
-  nom             String
-  prenom          String
-  email           String
-  motDePasse      String?   // Nullable pour OAuth users
-  fonction        String?   // Function/Position
-  specialite      String?   // Specialty
-  role            Role
-  isActive        Boolean   @default(true)
-  isEmailVerified Boolean   @default(false)  // Email verification status
-  dateCreation    DateTime  @default(now())
-  dateModification DateTime @updatedAt
-  
-  // Email Verification (6-digit code)
-  verificationCode        String?
-  verificationCodeExpires DateTime?
-  
-  // Reset Password
-  resetPasswordToken    String?
-  resetPasswordExpires  DateTime?
-  
-  // Failed Login Attempts
-  failedLoginAttempts   Int       @default(0)
-  lastFailedLogin       DateTime?
-  accountLockedUntil    DateTime?
-  
-  // Relations conditionnelles selon le rôle - TEMPORAIREMENT COMMENTÉES pour éviter les transactions MongoDB
-  // laboratoire     Laboratoire?
-  // participant     Participant?
-  // administrateur  Administrateur?
-  
-  // Relations communes - TEMPORAIREMENT COMMENTÉES
-  // notifications   Notification[]
-  // validations     PriseEnCharge[] @relation("ValidatedBy")
-  
+  id      String   @id @default(auto()) @map("_id") @db.ObjectId
+  nom     String
+  prenom  String
+  email   String   @unique
+  phone   String?
+  country String?
+  address String?
+
+  password String @default("") // Placeholder, will be hashed on creation or set by user
+
+  // Account status
+  statut String @default("ACTIVE") // ACTIVE, INACTIVE, BANNED
+
+  // Role
+  role UserRole @default(PARTICIPANT)
+
+  // Registration
+  dateInscription   DateTime? @default(now())
+  statutInscription String?   @default("PENDING") // PENDING, APPROVED, REJECTED
+
+  // Profile fields
+  biographie  String?
+  specialite  String?
+  fonction    String?
+  association String?
+  image       String?  // Cloudinary profile photo URL
+
+  // Email verification
+  isVerified                 Boolean   @default(false)
+  verificationToken          Int?
+  verificationTokenExpiresAt DateTime? @default(now())
+
+  // Password reset
+  resetPasswordToken     String?
+  resetPasswordExpiresAt DateTime?
+
+  // Timestamps
+  lastLogin DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
   @@map("users")
 }
 
-// Modèle Laboratoire (étend User)
+// ─── Email Verification Codes ─────────────────────────────────────────────────
+
+model EmailVerification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([code])
+  @@map("email_verifications")
+}
+
+// ─── Laboratoire Profile ──────────────────────────────────────────────────────
+
 model Laboratoire {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
-  userId          String    @unique @db.ObjectId
-  // user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  nomLaboratoire  String
-  contactEmail    String
-  telephone       String?
-  adresse         String?
-  dateCreation    DateTime  @default(now())
-  
-  // Relations
-  prisesEnCharge  PriseEnCharge[]
-  
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String   @unique @db.ObjectId
+  nomLaboratoire String
+  contactEmail   String
+  telephone      String?
+  adresse        String?
+  dateCreation   DateTime @default(now())
+
+  prisesEnCharge PriseEnCharge[]
+
   @@map("laboratories")
 }
 
-// Modèle Participant (étend User)
+// ─── Participant Profile ──────────────────────────────────────────────────────
+
 model Participant {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
-  userId          String    @unique @db.ObjectId
-  // user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  fonction        String?
-  organisation    String?
-  dateCreation    DateTime  @default(now())
-  
-  // Relations
-  evenements      Event[]
-  
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String   @unique @db.ObjectId
+  fonction     String?
+  organisation String?
+  dateCreation DateTime @default(now())
+
+  evenements Event[]
+
   @@map("participants")
 }
 
-// Modèle Administrateur (étend User)
+// ─── Administrateur Profile ───────────────────────────────────────────────────
+
 model Administrateur {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
-  userId          String    @unique @db.ObjectId
-  // user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  niveau          String    @default("admin") // admin, super_admin
-  permissions     String[]  @default([])
-  dateCreation    DateTime  @default(now())
-  
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String   @unique @db.ObjectId
+  niveau       String   @default("admin")
+  permissions  String[] @default([])
+  dateCreation DateTime @default(now())
+
   @@map("administrators")
 }
 
-// Modèle Événement
+// ─── Event ────────────────────────────────────────────────────────────────────
+
 model Event {
-  id                    String    @id @default(auto()) @map("_id") @db.ObjectId
-  titre                 String
-  lieu                  String
-  dateDebut             DateTime
-  dateFin               DateTime
-  description           String?
-  statut                String    @default("a_venir") // a_venir, en_cours, termine
-  dateCreation          DateTime  @default(now())
-  
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  nom         String
+  slug        String?
+  description String?
+  status      EventStatus @default(DRAFT)
+
+  dateDebut DateTime
+  dateFin   DateTime
+
+  image     String?
+  imageForm String?
+
+  association        String?
+  contactPhoneNumber String?
+  contactEmail       String?
+  location           Json?
+  metadata           Json?
+
+  capacity Int?
+
+  createdById String? @db.ObjectId
+
   // Relations
-  participantId         String    @db.ObjectId
-  participant           Participant @relation(fields: [participantId], references: [id])
-  
+  participantId String?      @db.ObjectId
+  participant   Participant? @relation(fields: [participantId], references: [id])
+
   participantsOfficiels ParticipantOfficiel[]
   prisesEnCharge        PriseEnCharge[]
-  
+  registrations         EventRegistration[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@map("events")
 }
 
-// Modèle Participant Officiel
+// ─── Participant Officiel ─────────────────────────────────────────────────────
+
 model ParticipantOfficiel {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
-  nom             String
-  prenom          String
-  dateNaissance   DateTime?
-  carteIdentite   String?
-  specialite      String?
-  email           String?
-  matricule       String?
-  dateCreation    DateTime  @default(now())
-  
-  // Relations
-  eventId         String    @db.ObjectId
-  event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  nom           String
+  prenom        String
+  dateNaissance DateTime?
+  carteIdentite String?
+  specialite    String?
+  email         String?
+  matricule     String?
+  dateCreation  DateTime  @default(now())
+
+  eventId String @db.ObjectId
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
   correspondances ResultatCorrespondance[]
-  
+
   @@map("official_participants")
 }
 
-// Modèle Prise en Charge
+// ─── Prise en Charge ─────────────────────────────────────────────────────────
+
 model PriseEnCharge {
   id              String    @id @default(auto()) @map("_id") @db.ObjectId
   nom             String
@@ -155,97 +198,100 @@ model PriseEnCharge {
   carteIdentite   String?
   email           String?
   specialite      String?
-  source          String    @default("manuel") // manuel, import
-  statut          String    @default("en_attente") // valide, en_attente, rejete
+  source          String    @default("manuel")
+  statut          String    @default("en_attente")
   scoreSimilarite Float?
   dateCreation    DateTime  @default(now())
   dateValidation  DateTime?
-  
-  // Relations
-  laboratoireId   String    @db.ObjectId
-  laboratoire     Laboratoire @relation(fields: [laboratoireId], references: [id], onDelete: Cascade)
-  
-  eventId         String    @db.ObjectId
-  event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  
-  valideParId     String?   @db.ObjectId
-  // validePar       User?     @relation("ValidatedBy", fields: [valideParId], references: [id])
-  
+
+  laboratoireId String      @db.ObjectId
+  laboratoire   Laboratoire @relation(fields: [laboratoireId], references: [id], onDelete: Cascade)
+
+  eventId String @db.ObjectId
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  valideParId String? @db.ObjectId
+
   correspondances ResultatCorrespondance[]
-  
+
   @@map("sponsorships")
 }
 
-// Modèle Résultat de Correspondance
+// ─── Résultat de Correspondance ───────────────────────────────────────────────
+
 model ResultatCorrespondance {
-  id                      String    @id @default(auto()) @map("_id") @db.ObjectId
-  score                   Float
-  typeCorrespondance      String    // forte, moyenne, faible
-  statut                  String    @default("automatique") // automatique, manuel, rejete
-  dateValidation          DateTime?
-  dateCreation            DateTime  @default(now())
-  
-  // Détails du score
-  scoreNom                Float?
-  scorePrenom             Float?
-  scoreDateNaissance      Float?
-  scoreEmail              Float?
-  scoreCIN                Float?
-  
-  // Relations
-  priseEnChargeId         String    @db.ObjectId
-  priseEnCharge           PriseEnCharge @relation(fields: [priseEnChargeId], references: [id], onDelete: Cascade)
-  
-  participantOfficielId   String    @db.ObjectId
-  participantOfficiel     ParticipantOfficiel @relation(fields: [participantOfficielId], references: [id])
-  
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  score              Float
+  typeCorrespondance String
+  statut             String    @default("automatique")
+  dateValidation     DateTime?
+  dateCreation       DateTime  @default(now())
+
+  scoreNom           Float?
+  scorePrenom        Float?
+  scoreDateNaissance Float?
+  scoreEmail         Float?
+  scoreCIN           Float?
+
+  priseEnChargeId String        @db.ObjectId
+  priseEnCharge   PriseEnCharge @relation(fields: [priseEnChargeId], references: [id], onDelete: Cascade)
+
+  participantOfficielId String              @db.ObjectId
+  participantOfficiel   ParticipantOfficiel @relation(fields: [participantOfficielId], references: [id])
+
   @@map("matching_results")
 }
 
-// Modèle Notification
+// ─── Notification ─────────────────────────────────────────────────────────────
+
 model Notification {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
-  titre           String
-  message         String
-  type            String    // info, success, warning, error
-  lu              Boolean   @default(false)
-  dateEnvoi       DateTime  @default(now())
-  dateLecture     DateTime?
-  
-  // Relations
-  destinataireId  String    @db.ObjectId
-  // destinataire    User      @relation(fields: [destinataireId], references: [id], onDelete: Cascade)
-  
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  titre          String
+  message        String
+  type           String
+  lu             Boolean   @default(false)
+  dateEnvoi      DateTime  @default(now())
+  dateLecture    DateTime?
+  destinataireId String    @db.ObjectId
+
   @@map("notifications")
 }
 
-// Modèle Event Registration
+// ─── Event Registration ───────────────────────────────────────────────────────
+
 model EventRegistration {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
-  eventId         String    // Can be any string (simple ID or ObjectId)
-  
+  id      String @id @default(auto()) @map("_id") @db.ObjectId
+  eventId String @db.ObjectId
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
   // Personal Information
-  firstName       String
-  lastName        String
-  email           String
-  phone           String?
-  
+  prenom    String
+  nom       String
+  email     String
+  phone     String?
+
   // Professional Information
-  specialty       String
-  fonction        String
-  institution     String?
-  motivation      String?
-  
+  specialty   String
+  fonction    String
+  institution String?
+  motivation  String?
+
   // Account Option
-  accountOption   String    // 'auto', 'manual', 'skip'
-  userId          String?   @db.ObjectId  // Linked user if account created
-  
+  accountOption String  // 'auto', 'manual', 'skip'
+  userId        String? @db.ObjectId
+
+  // Sponsorship
+  requestedLaboratoryId String?   @db.ObjectId
+  sponsorshipStatus     String    @default("none") // none, pending, approved, rejected
+  sponsorshipNote       String?
+  sponsorshipDate       DateTime?
+
   // Status
-  status          String    @default("pending") // pending, approved, rejected
-  
+  status String @default("pending")
+
   // Timestamps
-  dateCreation    DateTime  @default(now())
-  dateModification DateTime @updatedAt
-  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@map("event_registrations")
 }

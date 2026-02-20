@@ -4,20 +4,28 @@ const JWT_SECRET = process.env.JWT_SECRET || 'votre_secret_jwt_a_changer';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
 /**
- * Generate a JWT token
- * @param {Object} payload - Data to encode in the token
- * @returns {String} JWT token
+ * Generate a JWT token and set it as an HTTP-only cookie on the response.
+ * Returns the token string.
  */
-const generateToken = (payload) => {
-  return jwt.sign(payload, JWT_SECRET, {
-    expiresIn: JWT_EXPIRES_IN,
+const generateTokenAndSetCookie = (res, user) => {
+  const token = jwt.sign(
+    { id: user.id, role: user.role },
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN, algorithm: 'HS256' }
+  );
+
+  res.cookie('token', token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
+
+  return token;
 };
 
 /**
- * Verify and decode a JWT token
- * @param {String} token - Token to verify
- * @returns {Object} Decoded payload
+ * Verify and decode a JWT token.
  */
 const verifyToken = (token) => {
   try {
@@ -28,19 +36,15 @@ const verifyToken = (token) => {
 };
 
 /**
- * Extract token from Authorization header
- * @param {String} authHeader - Authorization header
- * @returns {String|null} Extracted token
+ * Extract token from Authorization header (Bearer <token>).
  */
 const extractToken = (authHeader) => {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null;
-  }
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
   return authHeader.substring(7);
 };
 
 module.exports = {
-  generateToken,
+  generateTokenAndSetCookie,
   verifyToken,
   extractToken,
   JWT_SECRET,

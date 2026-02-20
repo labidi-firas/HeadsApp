@@ -11,12 +11,11 @@ const API_URL = 'http://localhost:5001/api/auth';
 export default function ResetPassword() {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
-  
+  const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  
   const [isValidatingToken, setIsValidatingToken] = useState(true);
   const [isTokenValid, setIsTokenValid] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -73,13 +72,21 @@ export default function ResetPassword() {
 
     setIsLoading(true);
 
+    if (!email) {
+      setError('Email is required');
+      return;
+    }
     try {
-      const response = await fetch(`${API_URL}/reset-password/${token}`, {
+      const response = await fetch(`${API_URL}/reset-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ motDePasse }),
+        body: JSON.stringify({
+          resetToken: token,
+          newPassword: motDePasse,
+          email,
+        }),
       });
 
       const data = await response.json();
@@ -95,7 +102,6 @@ export default function ResetPassword() {
     } catch (err) {
       setError('Unable to connect to server');
     }
-    
     setIsLoading(false);
   };
 
@@ -245,6 +251,21 @@ export default function ResetPassword() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="email" className="text-xs font-medium text-muted-foreground">
+                    Email
+                  </Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="Enter your email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    required
+                    autoComplete="email"
+                    className="h-11 bg-background border-border"
+                  />
+                </div>
                 {error && (
                   <Alert variant="destructive" className="py-3">
                     <AlertCircle className="h-4 w-4" />

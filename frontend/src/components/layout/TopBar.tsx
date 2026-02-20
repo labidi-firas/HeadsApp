@@ -21,7 +21,7 @@ export function TopBar({ title, subtitle }: TopBarProps) {
         <div className="relative w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Rechercher..."
+            placeholder="Search..."
             className="pl-9 bg-background"
           />
         </div>

@@ -14,6 +14,9 @@ import VerifyEmail from "./pages/VerifyEmail";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
+import OAuthSuccess from "./pages/OAuthSuccess";
+import CompleteProfile from "./pages/CompleteProfile";
+import AuthCallback from "./pages/AuthCallback";
 
 // Laboratory Pages
 import LaboratoryDashboard from "./pages/laboratory/Dashboard";
@@ -25,6 +28,7 @@ import Import from "./pages/laboratory/Import";
 // Participant Pages
 import ParticipantEvents from "./pages/participant/Events";
 import ParticipantRegistrations from "./pages/participant/Registrations";
+import ParticipantProfile from "./pages/participant/Profile";
 // import ParticipantRegister from "./pages/participant/Register";
 
 // Admin Pages
@@ -47,11 +51,11 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
   if (allowedRoles && user && !allowedRoles.includes(user.role)) {
     // Redirect to appropriate dashboard based on role
     const roleRoutes: Record<string, string> = {
-      laboratory: '/dashboard',
-      participant: '/participant/events',
-      admin: '/admin/dashboard',
+      LABORATORY: '/dashboard',
+      PARTICIPANT: '/participant/events',
+      ADMIN: '/admin/dashboard',
     };
-    return <Navigate to={roleRoutes[user.role] || '/dashboard'} replace />;
+    return <Navigate to={roleRoutes[user.role] || '/'} replace />;
   }
 
   return <>{children}</>;
@@ -59,6 +63,10 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
 
 function AppRoutes() {
   const { isAuthenticated, user } = useAuth();
+
+  const homePath = user?.role === 'PARTICIPANT' ? '/participant/events'
+    : user?.role === 'ADMIN' ? '/admin/dashboard'
+    : '/dashboard';
 
   return (
     <Routes>
@@ -68,7 +76,7 @@ function AppRoutes() {
       <Route path="/event/register/:eventId" element={<EventRegister />} />
       <Route 
         path="/login" 
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />} 
+        element={isAuthenticated ? <Navigate to={homePath} replace /> : <Login />} 
       />
       <Route 
         path="/register" 
@@ -80,49 +88,57 @@ function AppRoutes() {
       />
       <Route 
         path="/forgot-password" 
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <ForgotPassword />} 
+        element={isAuthenticated ? <Navigate to={homePath} replace /> : <ForgotPassword />} 
       />
       <Route 
         path="/reset-password/:token" 
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <ResetPassword />} 
+        element={isAuthenticated ? <Navigate to={homePath} replace /> : <ResetPassword />} 
       />
+      <Route path="/oauth/success" element={<OAuthSuccess />} />
+      <Route path="/auth/callback" element={<AuthCallback />} />
+      <Route path="/complete-profile" element={<CompleteProfile />} />
 
       {/* Laboratory routes */}
       <Route path="/dashboard" element={
-        <ProtectedRoute allowedRoles={['laboratory']}>
+        <ProtectedRoute allowedRoles={['LABORATORY']}>
           <LaboratoryDashboard />
         </ProtectedRoute>
       } />
       <Route path="/laboratory/events" element={
-        <ProtectedRoute allowedRoles={['laboratory']}>
+        <ProtectedRoute allowedRoles={['LABORATORY']}>
           <Events />
         </ProtectedRoute>
       } />
       <Route path="/sponsorships" element={
-        <ProtectedRoute allowedRoles={['laboratory']}>
+        <ProtectedRoute allowedRoles={['LABORATORY']}>
           <Sponsorships />
         </ProtectedRoute>
       } />
       <Route path="/declare" element={
-        <ProtectedRoute allowedRoles={['laboratory']}>
+        <ProtectedRoute allowedRoles={['LABORATORY']}>
           <Declare />
         </ProtectedRoute>
       } />
       <Route path="/import" element={
-        <ProtectedRoute allowedRoles={['laboratory']}>
+        <ProtectedRoute allowedRoles={['LABORATORY']}>
           <Import />
         </ProtectedRoute>
       } />
 
       {/* Participant routes */}
       <Route path="/participant/events" element={
-        <ProtectedRoute allowedRoles={['participant']}>
+        <ProtectedRoute allowedRoles={['PARTICIPANT']}>
           <ParticipantEvents />
         </ProtectedRoute>
       } />
       <Route path="/participant/registrations" element={
-        <ProtectedRoute allowedRoles={['participant']}>
+        <ProtectedRoute allowedRoles={['PARTICIPANT']}>
           <ParticipantRegistrations />
+        </ProtectedRoute>
+      } />
+      <Route path="/participant/profile" element={
+        <ProtectedRoute allowedRoles={['PARTICIPANT']}>
+          <ParticipantProfile />
         </ProtectedRoute>
       } />
       {/* Temporarily disabled - participant event registration */}
@@ -134,32 +150,32 @@ function AppRoutes() {
 
       {/* Admin routes */}
       <Route path="/admin/dashboard" element={
-        <ProtectedRoute allowedRoles={['admin']}>
+        <ProtectedRoute allowedRoles={['ADMIN']}>
           <AdminDashboard />
         </ProtectedRoute>
       } />
       <Route path="/admin/events" element={
-        <ProtectedRoute allowedRoles={['admin']}>
+        <ProtectedRoute allowedRoles={['ADMIN']}>
           <AdminEvents />
         </ProtectedRoute>
       } />
       <Route path="/admin/participants" element={
-        <ProtectedRoute allowedRoles={['admin']}>
+        <ProtectedRoute allowedRoles={['ADMIN']}>
           <AdminParticipants />
         </ProtectedRoute>
       } />
       <Route path="/admin/conflicts" element={
-        <ProtectedRoute allowedRoles={['admin']}>
+        <ProtectedRoute allowedRoles={['ADMIN']}>
           <AdminConflicts />
         </ProtectedRoute>
       } />
       <Route path="/admin/users" element={
-        <ProtectedRoute allowedRoles={['admin']}>
+        <ProtectedRoute allowedRoles={['ADMIN']}>
           <Users />
         </ProtectedRoute>
       } />
       <Route path="/admin/ai-config" element={
-        <ProtectedRoute allowedRoles={['admin']}>
+        <ProtectedRoute allowedRoles={['ADMIN']}>
           <AIConfig />
         </ProtectedRoute>
       } />

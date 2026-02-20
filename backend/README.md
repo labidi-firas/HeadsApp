@@ -181,29 +181,56 @@ Authorization: Bearer {token}
 
 ```
 backend/
-├── prisma/
-│   └── schema.prisma          # Schéma de la base de données
-├── src/
-│   ├── config/
-│   │   ├── database.js        # Configuration Prisma
-│   │   └── jwt.js             # Configuration JWT
-│   ├── controllers/
-│   │   └── authController.js  # Contrôleur d'authentification
-│   ├── middleware/
-│   │   ├── auth.js            # Middleware d'authentification
-│   │   ├── roleCheck.js       # Middleware de vérification des rôles
-│   │   ├── validation.js      # Middleware de validation
-│   │   └── errorHandler.js    # Gestion des erreurs
-│   ├── routes/
-│   │   └── authRoutes.js      # Routes d'authentification
-│   ├── services/
-│   │   └── authService.js     # Service d'authentification
-│   └── app.js                 # Point d'entrée de l'application
-├── .env                       # Variables d'environnement
+├── src/                       # Code source de l'application
+│   ├── app.js                # Point d'entrée de l'application
+│   ├── config/               # Fichiers de configuration
+│   │   ├── database.js       # Configuration Prisma
+│   │   ├── jwt.js            # Configuration JWT
+│   │   ├── passport.js       # Configuration OAuth (Google)
+│   │   ├── email.js          # Templates d'emails
+│   │   └── seedAdmin.js      # Seed administrateur
+│   ├── controllers/          # Logique métier des routes
+│   │   ├── authController.js
+│   │   ├── eventController.js
+│   │   ├── eventRegistrationController.js
+│   │   ├── userController.js
+│   │   └── sponsorshipController.js
+│   ├── middleware/           # Middlewares Express
+│   │   ├── auth.js           # Authentification JWT & vérification rôles
+│   │   ├── validation.js     # Validation des entrées
+│   │   └── errorHandler.js   # Gestion centralisée des erreurs
+│   ├── routes/               # Définition des routes API
+│   │   ├── authRoutes.js
+│   │   ├── oauthRoutes.js
+│   │   ├── eventRoutes.js
+│   │   ├── userRoutes.js
+│   │   └── sponsorshipRoutes.js
+│   └── utils/                # Utilitaires
+│
+├── prisma/                   # Configuration Prisma
+│   ├── schema.prisma         # Schéma de la base de données
+│   └── seed.js               # Script de seed
+│
+├── scripts/                  # Scripts utilitaires
+│   ├── database/            # Migrations & corrections DB
+│   ├── dev/                 # Outils de développement
+│   ├── mongodb/             # Configuration MongoDB
+│   ├── test/                # Scripts de test
+│   └── README.md            # Documentation des scripts
+│
+├── docs/                     # Documentation
+│   ├── HeadsApp_Auth_API.postman_collection.json
+│   └── MONGODB_REPLICA_SET_SETUP.md
+│
+├── .env                      # Variables d'environnement
+├── .env.example              # Template des variables d'environnement
 ├── .gitignore
 ├── package.json
-└── README.md
+└── README.md                 # Ce fichier
 ```
+
+> **Note**: Cette architecture suit les bonnes pratiques MVC sans couche de service supplémentaire.
+> La logique métier est directement dans les contrôleurs pour plus de simplicité.
 
 ## 🧪 Tests avec Postman
 

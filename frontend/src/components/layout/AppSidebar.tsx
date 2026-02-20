@@ -13,6 +13,7 @@ import {
   Building2,
   ListChecks,
   UserCheck,
+  User,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -28,22 +29,23 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   // Laboratory items
-  { icon: LayoutDashboard, label: 'Tableau de bord', path: '/dashboard', roles: ['laboratory'] },
-  { icon: Calendar, label: 'Événements', path: '/laboratory/events', roles: ['laboratory'] },
-  { icon: FileText, label: 'Déclarations', path: '/sponsorships', roles: ['laboratory'] },
-  { icon: Upload, label: 'Importer', path: '/import', roles: ['laboratory'] },
+  { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard', roles: ['LABORATORY'] },
+  { icon: Calendar, label: 'Events', path: '/laboratory/events', roles: ['LABORATORY'] },
+  { icon: FileText, label: 'Sponsorships', path: '/sponsorships', roles: ['LABORATORY'] },
+  { icon: Upload, label: 'Import', path: '/import', roles: ['LABORATORY'] },
   
   // Participant items
-  { icon: Calendar, label: 'Événements', path: '/participant/events', roles: ['participant'] },
-  { icon: ListChecks, label: 'Mes inscriptions', path: '/participant/registrations', roles: ['participant'] },
+  { icon: Calendar, label: 'Events', path: '/participant/events', roles: ['PARTICIPANT'] },
+  { icon: ListChecks, label: 'My Registrations', path: '/participant/registrations', roles: ['PARTICIPANT'] },
+  { icon: User, label: 'Profile', path: '/participant/profile', roles: ['PARTICIPANT'] },
   
   // Admin items
-  { icon: LayoutDashboard, label: 'Tableau de bord', path: '/admin/dashboard', roles: ['admin'] },
-  { icon: Calendar, label: 'Événements', path: '/admin/events', roles: ['admin'] },
-  { icon: UserCheck, label: 'Participants officiels', path: '/admin/participants', roles: ['admin'] },
-  { icon: AlertTriangle, label: 'Conflits', path: '/admin/conflicts', roles: ['admin'] },
-  { icon: Users, label: 'Utilisateurs', path: '/admin/users', roles: ['admin'] },
-  { icon: Brain, label: 'Configuration IA', path: '/admin/ai-config', roles: ['admin'] },
+  { icon: LayoutDashboard, label: 'Dashboard', path: '/admin/dashboard', roles: ['ADMIN'] },
+  { icon: Calendar, label: 'Events', path: '/admin/events', roles: ['ADMIN'] },
+  { icon: UserCheck, label: 'Official Participants', path: '/admin/participants', roles: ['ADMIN'] },
+  { icon: AlertTriangle, label: 'Conflicts', path: '/admin/conflicts', roles: ['ADMIN'] },
+  { icon: Users, label: 'Users', path: '/admin/users', roles: ['ADMIN'] },
+  { icon: Brain, label: 'AI Configuration', path: '/admin/ai-config', roles: ['ADMIN'] },
 ];
 
 export function AppSidebar() {
@@ -57,7 +59,7 @@ export function AppSidebar() {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/');
   };
 
   return (
@@ -70,7 +72,7 @@ export function AppSidebar() {
           </div>
           <div>
             <h1 className="font-semibold text-sm">VerifLab</h1>
-            <p className="text-xs text-sidebar-foreground/70">Système de vérification</p>
+            <p className="text-xs text-sidebar-foreground/70">Verification System</p>
           </div>
         </div>
       </div>
@@ -80,21 +82,37 @@ export function AppSidebar() {
       {/* User info */}
       {user && (
         <div className="px-4 py-4">
-          <div className="flex items-center gap-3 px-2">
-            <div className="w-9 h-9 rounded-full bg-sidebar-accent flex items-center justify-center">
-              <span className="text-sm font-medium">
-                {user.name.split(' ').map(n => n[0]).join('')}
-              </span>
+          <button
+            onClick={() => {
+              // Navigate to profile based on role
+              if (user.role === 'PARTICIPANT') {
+                navigate('/participant/profile');
+              } else if (user.role === 'LABORATORY') {
+                navigate('/laboratory/profile');
+              } else if (user.role === 'ADMIN') {
+                navigate('/admin/profile');
+              }
+            }}
+            className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-sidebar-accent transition-colors cursor-pointer"
+          >
+            <div className="w-9 h-9 rounded-full bg-sidebar-accent flex items-center justify-center overflow-hidden shrink-0">
+              {user.image ? (
+                <img src={user.image} alt="Profile" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-sm font-medium">
+                  {user.prenom?.[0]}{user.nom?.[0]}
+                </span>
+              )}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{user.name}</p>
+            <div className="flex-1 min-w-0 text-left">
+              <p className="text-sm font-medium truncate">{user.prenom} {user.nom}</p>
               <p className="text-xs text-sidebar-foreground/70 truncate">
-                {user.role === 'laboratory' && user.laboratoryName}
-                {user.role === 'participant' && 'Participant'}
-                {user.role === 'admin' && 'Administrateur'}
+                {user.role === 'LABORATORY' && 'Laboratory'}
+                {user.role === 'PARTICIPANT' && 'Participant'}
+                {user.role === 'ADMIN' && 'Administrator'}
               </p>
             </div>
-          </div>
+          </button>
         </div>
       )}
 
@@ -133,7 +151,7 @@ export function AppSidebar() {
           onClick={handleLogout}
         >
           <LogOut className="w-5 h-5" />
-          Déconnexion
+          Logout
         </Button>
       </div>
     </aside>

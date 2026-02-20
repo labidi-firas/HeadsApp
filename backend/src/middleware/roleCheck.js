@@ -1,57 +1,45 @@
 /**
  * Role verification middleware
- * Checks if user has the required role
+ * Uses new role names: ADMIN, LABORATORY, PARTICIPANT
  */
 const checkRole = (...allowedRoles) => {
   return (req, res, next) => {
     if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Authentication required',
-      });
+      return res.status(401).json({ success: false, message: 'Authentication required' });
     }
-
     if (!allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        message: 'Access denied. Insufficient permissions',
-      });
+      return res.status(403).json({ success: false, message: 'Access denied. Insufficient permissions' });
     }
-
     next();
   };
 };
 
 /**
- * Middleware to check Laboratory role
+ * authorizeRoles - Modern role authorization middleware
+ * @param {Array<string>} roles - Array of allowed role names (e.g., ["ADMIN", "LABORATORY"])
+ * @returns {Function} Express middleware function
  */
-const isLaboratoire = checkRole('LABORATOIRE');
+const authorizeRoles = (roles) => {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return res.status(403).json({ error: "Access denied" });
+    }
+    next();
+  };
+};
 
-/**
- * Middleware pour vérifier le rôle Participant
- */
+const isAdmin = checkRole('ADMIN');
+const isLaboratory = checkRole('LABORATORY');
 const isParticipant = checkRole('PARTICIPANT');
-
-/**
- * Middleware pour vérifier le rôle Administrateur
- */
-const isAdministrateur = checkRole('ADMINISTRATEUR');
-
-/**
- * Middleware pour vérifier si l'utilisateur est Participant ou Administrateur
- */
-const isParticipantOrAdmin = checkRole('PARTICIPANT', 'ADMINISTRATEUR');
-
-/**
- * Middleware pour vérifier si l'utilisateur est Laboratoire ou Administrateur
- */
-const isLaboratoireOrAdmin = checkRole('LABORATOIRE', 'ADMINISTRATEUR');
+const isLaboratoryOrAdmin = checkRole('LABORATORY', 'ADMIN');
+const isParticipantOrAdmin = checkRole('PARTICIPANT', 'ADMIN');
 
 module.exports = {
   checkRole,
-  isLaboratoire,
+  authorizeRoles,
+  isAdmin,
+  isLaboratory,
   isParticipant,
-  isAdministrateur,
+  isLaboratoryOrAdmin,
   isParticipantOrAdmin,
-  isLaboratoireOrAdmin,
 };
