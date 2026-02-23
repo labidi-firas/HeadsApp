@@ -177,7 +177,7 @@ export default function EventRegister() {
           </div>
           <h2 className="text-xl font-bold mb-2">Event Not Found</h2>
           <p className="text-gray-600 mb-6">This event does not exist or has been removed.</p>
-          <Button onClick={() => navigate('/')} className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600">
+          <Button onClick={() => navigate('/laboratory/events')} className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Events
           </Button>

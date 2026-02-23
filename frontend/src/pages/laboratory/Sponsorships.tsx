@@ -1,29 +1,185 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { SponsorshipTable } from '@/components/sponsorship/SponsorshipTable';
 import { MatchComparison } from '@/components/sponsorship/MatchComparison';
-import { mockSponsorships, mockEvents } from '@/data/mockData';
-import { Sponsorship } from '@/types';
+import { Sponsorship, Event } from '@/types';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { 
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog';
-import { Plus, Upload, ArrowLeft, CheckCircle, XCircle, Edit } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Plus, Upload, ArrowLeft, CheckCircle, XCircle, Edit, Loader2, Trash2, Save } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { getPrisesEnChargeByLab, deletePriseEnCharge, updatePriseEnCharge } from '@/lib/api/prisesEnCharge';
+import { getEventById, getAllEvents } from '@/lib/api/events';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+
+const editSchema = z.object({
+  prenom: z.string().min(2, 'Le prénom doit contenir au moins 2 caractères'),
+  nom: z.string().min(2, 'Le nom doit contenir au moins 2 caractères'),
+  dateNaissance: z.string().optional(),
+  carteIdentite: z.string().optional(),
+  email: z.string().email('Email invalide').optional().or(z.literal('')),
+  specialite: z.string().optional(),
+});
 
 export default function Sponsorships() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuth();
+  const [sponsorships, setSponsorships] = useState<Sponsorship[]>([]);
+  const [event, setEvent] = useState<Event | null>(null);
+  const [allEvents, setAllEvents] = useState<Event[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingEvents, setIsLoadingEvents] = useState(false);
   const eventId = searchParams.get('eventId');
   
   const [selectedSponsorship, setSelectedSponsorship] = useState<Sponsorship | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [deletingSponsorship, setDeletingSponsorship] = useState<Sponsorship | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const event = mockEvents.find(e => e.id === eventId) || mockEvents[0];
+  const editForm = useForm<z.infer<typeof editSchema>>({
+    resolver: zodResolver(editSchema),
+    defaultValues: {
+      prenom: '',
+      nom: '',
+      dateNaissance: '',
+      carteIdentite: '',
+      email: '',
+      specialite: '',
+    },
+  });
+
+  // Load all events for selection
+  useEffect(() => {
+    const loadAllEvents = async () => {
+      setIsLoadingEvents(true);
+      try {
+        const response = await getAllEvents({ limit: 100 });
+        setAllEvents(response.events);
+      } catch (error) {
+        console.error('Error loading events:', error);
+        toast.error('Erreur lors du chargement des événements');
+      } finally {
+        setIsLoadingEvents(false);
+      }
+    };
+
+    loadAllEvents();
+  }, []);
+
+  // Load event data
+  useEffect(() => {
+    const loadEvent = async () => {
+      if (!eventId) {
+        setEvent(null);
+        return;
+      }
+
+      try {
+        const eventData = await getEventById(eventId);
+        setEvent(eventData);
+      } catch (error) {
+        console.error('Error loading event:', error);
+        toast.error('Erreur lors du chargement de l\'événement');
+      }
+    };
+
+    loadEvent();
+  }, [eventId]);
+
+  // Load sponsorships from API
+  useEffect(() => {
+    const loadSponsorships = async () => {
+      const labId = user?.laboratoireId || user?.laboratoire?.id;
+      if (!labId) {
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const prisesEnCharge = await getPrisesEnChargeByLab(
+          labId,
+          { eventId: eventId || undefined }
+        );
+
+        // Map PriseEnCharge to Sponsorship format
+        const mappedSponsorships: Sponsorship[] = prisesEnCharge.map(pec => ({
+          id: pec.id,
+          eventId: pec.eventId,
+          laboratoryId: pec.laboratoireId,
+          participant: {
+            id: pec.id,
+            prenom: pec.prenom,
+            nom: pec.nom,
+            dateOfBirth: pec.dateNaissance || '',
+            identityCard: pec.carteIdentite || '',
+            email: pec.email || '',
+            specialty: pec.specialite || '',
+          },
+          status: pec.statut === 'VALIDE' ? 'validated' : 
+                  pec.statut === 'REJETE' ? 'rejected' : 'pending',
+          similarityScore: pec.scoreSimilarite || 0,
+          matchDetails: {
+            nameScore: pec.scoreSimilarite || 0,
+            dateOfBirthScore: 0,
+            identityCardScore: 0,
+            overallScore: pec.scoreSimilarite || 0,
+            explanation: 'Déclaration manuelle',
+          },
+          createdAt: pec.dateCreation,
+        }));
+
+        setSponsorships(mappedSponsorships);
+      } catch (error) {
+        console.error('Error loading sponsorships:', error);
+        toast.error('Erreur lors du chargement des déclarations');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadSponsorships();
+  }, [user?.laboratoireId, user?.laboratoire?.id, eventId]);
 
   const handleViewDetails = (sponsorship: Sponsorship) => {
     setSelectedSponsorship(sponsorship);
@@ -40,43 +196,261 @@ export default function Sponsorships() {
     setIsDetailOpen(false);
   };
 
+  const handleEdit = (sponsorship: Sponsorship) => {
+    setSelectedSponsorship(sponsorship);
+    editForm.reset({
+      prenom: sponsorship.participant.prenom,
+      nom: sponsorship.participant.nom,
+      dateNaissance: sponsorship.participant.dateOfBirth || '',
+      carteIdentite: sponsorship.participant.identityCard || '',
+      email: sponsorship.participant.email || '',
+      specialite: sponsorship.participant.specialty || '',
+    });
+    setIsEditOpen(true);
+  };
+
+  const handleDelete = (sponsorship: Sponsorship) => {
+    setDeletingSponsorship(sponsorship);
+    setIsDeleteOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!deletingSponsorship) return;
+
+    setIsDeleting(true);
+    try {
+      await deletePriseEnCharge(deletingSponsorship.id);
+      toast.success('Déclaration supprimée avec succès');
+      
+      // Refresh the list
+      setSponsorships(prev => prev.filter(s => s.id !== deletingSponsorship.id));
+      setIsDeleteOpen(false);
+      setDeletingSponsorship(null);
+    } catch (error: any) {
+      console.error('Error deleting sponsorship:', error);
+      toast.error(error.response?.data?.message || 'Erreur lors de la suppression');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const onEditSubmit = async (values: z.infer<typeof editSchema>) => {
+    if (!selectedSponsorship) return;
+
+    setIsSaving(true);
+    try {
+      await updatePriseEnCharge(selectedSponsorship.id, {
+        prenom: values.prenom,
+        nom: values.nom,
+        dateNaissance: values.dateNaissance || undefined,
+        carteIdentite: values.carteIdentite || undefined,
+        email: values.email || undefined,
+        specialite: values.specialite || undefined,
+      });
+
+      toast.success('Déclaration mise à jour avec succès');
+      
+      // Update the local state
+      setSponsorships(prev => prev.map(s => 
+        s.id === selectedSponsorship.id 
+          ? {
+              ...s,
+              participant: {
+                ...s.participant,
+                prenom: values.prenom,
+                nom: values.nom,
+                dateOfBirth: values.dateNaissance || '',
+                identityCard: values.carteIdentite || '',
+                email: values.email || '',
+                specialty: values.specialite || '',
+              }
+            }
+          : s
+      ));
+      
+      setIsEditOpen(false);
+      setSelectedSponsorship(null);
+    } catch (error: any) {
+      console.error('Error updating sponsorship:', error);
+      toast.error(error.response?.data?.message || 'Erreur lors de la mise à jour');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleEventSelect = (selectedEventId: string) => {
+    setSearchParams({ eventId: selectedEventId });
+  };
+
+  if (!eventId) {
+    return (
+      <AppLayout 
+        title="Sponsorship Declarations"
+        subtitle="Select an event to manage your declarations"
+      >
+        <div className="max-w-3xl mx-auto py-8 animate-fade-in-up">
+          <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-2xl p-8 border border-primary/20 shadow-lg">
+            <div className="space-y-6">
+              {/* Header with icon */}
+              <div className="text-center space-y-2">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
+                  <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    className="w-8 h-8 text-primary" 
+                    fill="none" 
+                    viewBox="0 0 24 24" 
+                    stroke="currentColor"
+                  >
+                    <path 
+                      strokeLinecap="round" 
+                      strokeLinejoin="round" 
+                      strokeWidth={2} 
+                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" 
+                    />
+                  </svg>
+                </div>
+                <h3 className="text-2xl font-semibold text-foreground">
+                  Choose an Event
+                </h3>
+                <p className="text-muted-foreground">
+                  Select the event for which you want to manage declarations
+                </p>
+              </div>
+
+              {/* Event Selector */}
+              <div className="space-y-3">
+                <label className="text-sm font-medium text-foreground flex items-center gap-2">
+                  <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    className="w-4 h-4 text-primary" 
+                    fill="none" 
+                    viewBox="0 0 24 24" 
+                    stroke="currentColor"
+                  >
+                    <path 
+                      strokeLinecap="round" 
+                      strokeLinejoin="round" 
+                      strokeWidth={2} 
+                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" 
+                    />
+                  </svg>
+                  Event
+                </label>
+                <Select onValueChange={handleEventSelect}>
+                  <SelectTrigger className="w-full h-12 bg-background border-2 hover:border-primary/50 transition-colors">
+                    <SelectValue placeholder="Select an event..." />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]" position="popper" sideOffset={4}>
+                    {isLoadingEvents ? (
+                      <div className="flex items-center justify-center py-8">
+                        <div className="space-y-2 text-center">
+                          <Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" />
+                          <p className="text-sm text-muted-foreground">Loading events...</p>
+                        </div>
+                      </div>
+                    ) : allEvents.filter(e => e.status === 'PUBLISHED').length === 0 ? (
+                      <div className="py-8 text-center">
+                        <div className="space-y-2">
+                          <svg 
+                            xmlns="http://www.w3.org/2000/svg" 
+                            className="w-12 h-12 mx-auto text-muted-foreground/50" 
+                            fill="none" 
+                            viewBox="0 0 24 24" 
+                            stroke="currentColor"
+                          >
+                            <path 
+                              strokeLinecap="round" 
+                              strokeLinejoin="round" 
+                              strokeWidth={2} 
+                              d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" 
+                            />
+                          </svg>
+                          <p className="text-sm text-muted-foreground font-medium">No events available</p>
+                        </div>
+                      </div>
+                    ) : (
+                      allEvents
+                        .filter(e => e.status === 'PUBLISHED')
+                        .map((evt) => (
+                          <SelectItem key={evt.id} value={evt.id} className="py-3">
+                            <div className="flex flex-col">
+                              <span className="font-medium">{evt.nom}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {new Date(evt.dateDebut).toLocaleDateString('fr-FR', { 
+                                  day: 'numeric', 
+                                  month: 'long', 
+                                  year: 'numeric' 
+                                })}
+                              </span>
+                            </div>
+                          </SelectItem>
+                        ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
+
   return (
     <AppLayout 
-      title="Déclarations de prise en charge"
-      subtitle={event.name}
+      title="Sponsorship Declarations"
+      subtitle={event?.nom || 'Loading...'}
     >
       <div className="space-y-6 animate-fade-in-up">
         {/* Header with actions */}
         <div className="flex items-center justify-between">
-          <Button variant="ghost" onClick={() => navigate('/events')}>
+          <Button variant="ghost" onClick={() => navigate('/laboratory/events')}>
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Retour aux événements
+            Back to Events
           </Button>
           
           <div className="flex gap-3">
             <Button variant="outline" onClick={() => navigate('/import')}>
               <Upload className="w-4 h-4 mr-2" />
-              Importer
+              Import
             </Button>
-            <Button onClick={() => navigate('/declare')}>
+            <Button onClick={() => navigate(`/declare?eventId=${eventId}`)}>
               <Plus className="w-4 h-4 mr-2" />
-              Nouvelle déclaration
+              New Declaration
             </Button>
           </div>
         </div>
 
         {/* Sponsorship Table */}
-        <SponsorshipTable 
-          sponsorships={mockSponsorships} 
-          onViewDetails={handleViewDetails}
-        />
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          </div>
+        ) : sponsorships.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground mb-4">
+              No declarations found
+            </p>
+            <Button onClick={() => navigate(`/declare?eventId=${eventId}`)}>
+              <Plus className="w-4 h-4 mr-2" />
+              Create Declaration
+            </Button>
+          </div>
+        ) : (
+          <SponsorshipTable 
+            sponsorships={sponsorships} 
+            onViewDetails={handleViewDetails}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
+        )}
 
         {/* Detail Dialog */}
         <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
-                Détail de la déclaration
+                Declaration Details
               </DialogTitle>
             </DialogHeader>
 
@@ -93,15 +467,15 @@ export default function Sponsorships() {
                   <div className="flex justify-end gap-3 pt-4 border-t">
                     <Button variant="outline">
                       <Edit className="w-4 h-4 mr-2" />
-                      Modifier
+                      Edit
                     </Button>
                     <Button variant="destructive" onClick={handleReject}>
                       <XCircle className="w-4 h-4 mr-2" />
-                      Rejeter
+                      Reject
                     </Button>
                     <Button onClick={handleValidate}>
                       <CheckCircle className="w-4 h-4 mr-2" />
-                      Valider
+                      Validate
                     </Button>
                   </div>
                 )}
@@ -109,6 +483,168 @@ export default function Sponsorships() {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Edit Dialog */}
+        <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Modifier la Déclaration</DialogTitle>
+              <DialogDescription>
+                Modifiez les informations du participant
+              </DialogDescription>
+            </DialogHeader>
+
+            <Form {...editForm}>
+              <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={editForm.control}
+                    name="prenom"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Prénom *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Prénom" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={editForm.control}
+                    name="nom"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nom *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Nom" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={editForm.control}
+                    name="dateNaissance"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Date de Naissance</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={editForm.control}
+                    name="carteIdentite"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Carte d'Identité</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Numéro de carte d'identité" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={editForm.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input type="email" placeholder="email@example.com" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={editForm.control}
+                    name="specialite"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Spécialité Médicale</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Entrez votre spécialité médicale" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsEditOpen(false)}
+                    disabled={isSaving}
+                  >
+                    Annuler
+                  </Button>
+                  <Button type="submit" disabled={isSaving}>
+                    {isSaving ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Enregistrement...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4 mr-2" />
+                        Enregistrer
+                      </>
+                    )}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
+              <AlertDialogDescription>
+                Êtes-vous sûr de vouloir supprimer la déclaration de{' '}
+                <strong>
+                  {deletingSponsorship?.participant.prenom} {deletingSponsorship?.participant.nom}
+                </strong>
+                ? Cette action est irréversible.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isDeleting}>Annuler</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={confirmDelete}
+                disabled={isDeleting}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Suppression...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Supprimer
+                  </>
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </AppLayout>
   );

@@ -10,6 +10,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import {
   Select,
@@ -19,39 +20,44 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Save, UserPlus } from 'lucide-react';
+import { Save, UserPlus, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useState } from 'react';
 
 const declarationSchema = z.object({
-  prenom: z.string().min(2, 'First name must contain at least 2 characters'),
-  nom: z.string().min(2, 'Last name must contain at least 2 characters'),
-  dateNaissance: z.string().regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Format: DD/MM/YYYY'),
-  carteIdentite: z.string().min(5, 'Invalid identity card number'),
-  email: z.string().email('Invalid email address'),
-  specialite: z.string().min(1, 'Please select a specialty'),
+  prenom: z.string().min(2, 'Le prénom doit contenir au moins 2 caractères'),
+  nom: z.string().min(2, 'Le nom doit contenir au moins 2 caractères'),
+  dateNaissance: z.string().optional(),
+  carteIdentite: z.string().optional(),
+  email: z.string().email('Adresse email invalide').optional().or(z.literal('')),
+  specialite: z.string().optional(),
 });
 
 type DeclarationFormData = z.infer<typeof declarationSchema>;
 
 const specialties = [
-  'Cardiology',
-  'Dermatology',
-  'Endocrinology',
-  'Gastroenterology',
-  'General Medicine',
-  'Neurology',
-  'Oncology',
-  'Pediatrics',
-  'Psychiatry',
-  'Rheumatology',
+  'Cardiologie',
+  'Dermatologie',
+  'Endocrinologie',
+  'Gastro-entérologie',
+  'Médecine générale',
+  'Neurologie',
+  'Oncologie',
+  'Pédiatrie',
+  'Psychiatrie',
+  'Rhumatologie',
+  'Chirurgie',
+  'Anesthésie',
+  'Radiologie',
 ];
 
 interface DeclarationFormProps {
-  onSubmit: (data: DeclarationFormData) => void;
-  onSaveAndContinue?: (data: DeclarationFormData) => void;
+  onSubmit: (data: DeclarationFormData) => Promise<void>;
+  onSaveAndContinue?: (data: DeclarationFormData) => Promise<void>;
+  isLoading?: boolean;
 }
 
-export function DeclarationForm({ onSubmit, onSaveAndContinue }: DeclarationFormProps) {
+export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false }: DeclarationFormProps) {
   const form = useForm<DeclarationFormData>({
     resolver: zodResolver(declarationSchema),
     defaultValues: {
@@ -64,20 +70,30 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue }: DeclarationForm
     },
   });
 
-  const handleSubmit = (data: DeclarationFormData) => {
-    onSubmit(data);
-    toast.success('Sponsorship declaration saved successfully');
-    form.reset();
+  const handleSubmit = async (data: DeclarationFormData) => {
+    try {
+      await onSubmit(data);
+      toast.success('Déclaration de prise en charge enregistrée avec succès');
+      form.reset();
+    } catch (error) {
+      toast.error('Erreur lors de l\'enregistrement de la déclaration');
+    }
   };
 
-  const handleSaveAndContinue = () => {
-    form.handleSubmit((data) => {
+  const handleSaveAndContinue = async () => {
+    const isValid = await form.trigger();
+    if (!isValid) return;
+
+    const data = form.getValues();
+    try {
       if (onSaveAndContinue) {
-        onSaveAndContinue(data);
-        toast.success('Declaration saved. You can continue.');
+        await onSaveAndContinue(data);
+        toast.success('Déclaration enregistrée. Vous pouvez continuer.');
         form.reset();
       }
-    })();
+    } catch (error) {
+      toast.error('Erreur lors de l\'enregistrement de la déclaration');
+    }
   };
 
   return (
@@ -85,10 +101,10 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue }: DeclarationForm
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <UserPlus className="w-5 h-5" />
-          New Sponsorship Declaration
+          Nouvelle Déclaration de Prise en Charge
         </CardTitle>
         <CardDescription>
-          Fill in the participant information to declare
+          Remplissez les informations du participant à déclarer
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -100,9 +116,9 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue }: DeclarationForm
                 name="nom"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Last Name</FormLabel>
+                    <FormLabel>Nom</FormLabel>
                     <FormControl>
-                      <Input placeholder="Smith" {...field} />
+                      <Input placeholder="Dupont" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -114,9 +130,9 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue }: DeclarationForm
                 name="prenom"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>First Name</FormLabel>
+                    <FormLabel>Prénom</FormLabel>
                     <FormControl>
-                      <Input placeholder="John" {...field} />
+                      <Input placeholder="Jean" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -128,7 +144,7 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue }: DeclarationForm
                 name="dateNaissance"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Date of Birth</FormLabel>
+                    <FormLabel>Date de Naissance</FormLabel>
                     <FormControl>
                       <Input placeholder="15/06/1980" {...field} />
                     </FormControl>
@@ -142,7 +158,7 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue }: DeclarationForm
                 name="carteIdentite"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Identity Card Number</FormLabel>
+                    <FormLabel>Numéro de Carte d'Identité</FormLabel>
                     <FormControl>
                       <Input placeholder="AB123456" {...field} />
                     </FormControl>
@@ -158,7 +174,7 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue }: DeclarationForm
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="john.smith@email.com" {...field} />
+                      <Input type="email" placeholder="jean.dupont@email.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -170,21 +186,13 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue }: DeclarationForm
                 name="specialite"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Medical Specialty</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a specialty" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {specialties.map((specialty) => (
-                          <SelectItem key={specialty} value={specialty}>
-                            {specialty}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Spécialité Médicale</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Entrez votre spécialité médicale" 
+                        {...field} 
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -193,13 +201,23 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue }: DeclarationForm
 
             <div className="flex justify-end gap-3 pt-4 border-t">
               {onSaveAndContinue && (
-                <Button type="button" variant="outline" onClick={handleSaveAndContinue}>
-                  Save and Continue
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={handleSaveAndContinue}
+                  disabled={isLoading}
+                >
+                  {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  Enregistrer et Continuer
                 </Button>
               )}
-              <Button type="submit">
-                <Save className="w-4 h-4 mr-2" />
-                Save
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4 mr-2" />
+                )}
+                Enregistrer
               </Button>
             </div>
           </form>

@@ -31,13 +31,13 @@ export function AIScoreCard({ averageScore, validationRate, totalAnalyzed }: AIS
         <div className="p-2 rounded-lg bg-primary/10">
           <Brain className="w-5 h-5 text-primary" />
         </div>
-        <h3 className="font-semibold">Statistiques IA</h3>
+        <h3 className="font-semibold">AI Statistics</h3>
         <Tooltip>
           <TooltipTrigger>
             <Info className="w-4 h-4 text-muted-foreground" />
           </TooltipTrigger>
           <TooltipContent className="max-w-xs">
-            <p>L'IA compare les déclarations avec la liste officielle des inscrits pour calculer un score de similarité.</p>
+            <p>The AI compares declarations with the official participant list to calculate a similarity score.</p>
           </TooltipContent>
         </Tooltip>
       </div>
@@ -45,7 +45,7 @@ export function AIScoreCard({ averageScore, validationRate, totalAnalyzed }: AIS
       <div className="space-y-4">
         <div>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-muted-foreground">Score moyen de similarité</span>
+            <span className="text-sm text-muted-foreground">Average similarity score</span>
             <span className={`font-bold ${getScoreColor(averageScore)}`}>
               {averageScore}%
             </span>
@@ -60,7 +60,7 @@ export function AIScoreCard({ averageScore, validationRate, totalAnalyzed }: AIS
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-muted-foreground">Taux de validation automatique</span>
+            <span className="text-sm text-muted-foreground">Automatic validation rate</span>
             <span className={`font-bold ${getScoreColor(validationRate)}`}>
               {validationRate}%
             </span>
@@ -75,7 +75,7 @@ export function AIScoreCard({ averageScore, validationRate, totalAnalyzed }: AIS
 
         <div className="pt-2 border-t">
           <p className="text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground">{totalAnalyzed}</span> déclarations analysées
+            <span className="font-semibold text-foreground">{totalAnalyzed}</span> declarations analyzed
           </p>
         </div>
       </div>

@@ -1,90 +1,273 @@
+import { useState, useEffect } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { EventCard } from '@/components/events/EventCard';
-import { mockEvents } from '@/data/mockData';
 import { Event } from '@/types';
 import { useNavigate } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
+import { getAllEvents } from '@/lib/api/events';
+import { toast } from 'sonner';
+
+const ITEMS_PER_PAGE = 6;
 
 export default function Events() {
   const navigate = useNavigate();
+  const [events, setEvents] = useState<Event[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalEvents, setTotalEvents] = useState(0);
+
+  useEffect(() => {
+    loadEvents();
+  }, [currentPage]);
+
+  const loadEvents = async () => {
+    try {
+      setIsLoading(true);
+      const offset = (currentPage - 1) * ITEMS_PER_PAGE;
+      const response = await getAllEvents({ 
+        limit: ITEMS_PER_PAGE,
+        offset 
+      });
+      setEvents(response.events);
+      setTotalEvents(response.total);
+    } catch (error: any) {
+      console.error('Error loading events:', error);
+      toast.error('Error loading events');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleSelectEvent = (event: Event) => {
     navigate(`/sponsorships?eventId=${event.id}`);
   };
 
-  const activeEvents = mockEvents.filter(e => e.status === 'active');
-  const upcomingEvents = mockEvents.filter(e => e.status === 'upcoming');
-  const completedEvents = mockEvents.filter(e => e.status === 'completed');
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const totalPages = Math.ceil(totalEvents / ITEMS_PER_PAGE);
+
+  const renderPaginationItems = () => {
+    const items = [];
+    const showEllipsisStart = currentPage > 3;
+    const showEllipsisEnd = currentPage < totalPages - 2;
+
+    // First page
+    items.push(
+      <PaginationItem key={1}>
+        <PaginationLink
+          onClick={() => handlePageChange(1)}
+          isActive={currentPage === 1}
+          className="cursor-pointer"
+        >
+          1
+        </PaginationLink>
+      </PaginationItem>
+    );
+
+    // Ellipsis at start
+    if (showEllipsisStart) {
+      items.push(
+        <PaginationItem key="ellipsis-start">
+          <PaginationEllipsis />
+        </PaginationItem>
+      );
+    }
+
+    // Pages around current
+    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+      items.push(
+        <PaginationItem key={i}>
+          <PaginationLink
+            onClick={() => handlePageChange(i)}
+            isActive={currentPage === i}
+            className="cursor-pointer"
+          >
+            {i}
+          </PaginationLink>
+        </PaginationItem>
+      );
+    }
+
+    // Ellipsis at end
+    if (showEllipsisEnd) {
+      items.push(
+        <PaginationItem key="ellipsis-end">
+          <PaginationEllipsis />
+        </PaginationItem>
+      );
+    }
+
+    // Last page
+    if (totalPages > 1) {
+      items.push(
+        <PaginationItem key={totalPages}>
+          <PaginationLink
+            onClick={() => handlePageChange(totalPages)}
+            isActive={currentPage === totalPages}
+            className="cursor-pointer"
+          >
+            {totalPages}
+          </PaginationLink>
+        </PaginationItem>
+      );
+    }
+
+    return items;
+  };
+
+  // Categorize events
+  const now = new Date();
+  const publishedEvents = events.filter(e => {
+    if (e.status !== 'PUBLISHED') return false;
+    const endDate = new Date(e.dateFin);
+    return endDate >= now;
+  });
+  
+  const upcomingEvents = events.filter(e => {
+    if (e.status !== 'PUBLISHED') return false;
+    const startDate = new Date(e.dateDebut);
+    return startDate > now;
+  });
+  
+  const completedEvents = events.filter(e => {
+    if (e.status === 'COMPLETED') return true;
+    if (e.status === 'PUBLISHED') {
+      const endDate = new Date(e.dateFin);
+      return endDate < now;
+    }
+    return false;
+  });
+
+  if (isLoading) {
+    return (
+      <AppLayout 
+        title="Events" 
+        subtitle="Select an event to manage your declarations"
+      >
+        <div className="flex items-center justify-center py-12">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+            <p className="mt-4 text-muted-foreground">Loading events...</p>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout 
-      title="Événements" 
-      subtitle="Sélectionnez un événement pour gérer vos déclarations"
+      title="Events" 
+      subtitle="Select an event to manage your declarations"
     >
-      <Tabs defaultValue="active" className="animate-fade-in-up">
-        <TabsList className="mb-6">
-          <TabsTrigger value="active">
-            En cours ({activeEvents.length})
-          </TabsTrigger>
-          <TabsTrigger value="upcoming">
-            À venir ({upcomingEvents.length})
-          </TabsTrigger>
-          <TabsTrigger value="completed">
-            Terminés ({completedEvents.length})
-          </TabsTrigger>
-        </TabsList>
+      <div className="space-y-6 animate-fade-in-up">
+        <Tabs defaultValue="published">
+          <TabsList className="mb-6">
+            <TabsTrigger value="published">
+              Published ({publishedEvents.length})
+            </TabsTrigger>
+            <TabsTrigger value="upcoming">
+              Upcoming ({upcomingEvents.length})
+            </TabsTrigger>
+            <TabsTrigger value="completed">
+              Completed ({completedEvents.length})
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="active">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {activeEvents.map((event) => (
-              <EventCard 
-                key={event.id} 
-                event={event} 
-                onSelect={handleSelectEvent} 
-              />
-            ))}
-          </div>
-          {activeEvents.length === 0 && (
-            <p className="text-center text-muted-foreground py-12">
-              Aucun événement en cours
-            </p>
-          )}
-        </TabsContent>
+          <TabsContent value="published" className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {publishedEvents.map((event) => (
+                <EventCard 
+                  key={event.id} 
+                  event={event} 
+                  onSelect={handleSelectEvent} 
+                />
+              ))}
+            </div>
+            {publishedEvents.length === 0 && (
+              <p className="text-center text-muted-foreground py-12">
+                No published events
+              </p>
+            )}
+          </TabsContent>
 
-        <TabsContent value="upcoming">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {upcomingEvents.map((event) => (
-              <EventCard 
-                key={event.id} 
-                event={event} 
-                onSelect={handleSelectEvent} 
-              />
-            ))}
-          </div>
-          {upcomingEvents.length === 0 && (
-            <p className="text-center text-muted-foreground py-12">
-              Aucun événement à venir
-            </p>
-          )}
-        </TabsContent>
+          <TabsContent value="upcoming" className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {upcomingEvents.map((event) => (
+                <EventCard 
+                  key={event.id} 
+                  event={event} 
+                  onSelect={handleSelectEvent} 
+                />
+              ))}
+            </div>
+            {upcomingEvents.length === 0 && (
+              <p className="text-center text-muted-foreground py-12">
+                No upcoming events
+              </p>
+            )}
+          </TabsContent>
 
-        <TabsContent value="completed">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {completedEvents.map((event) => (
-              <EventCard 
-                key={event.id} 
-                event={event} 
-                onSelect={handleSelectEvent} 
-              />
-            ))}
+          <TabsContent value="completed" className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {completedEvents.map((event) => (
+                <EventCard 
+                  key={event.id} 
+                  event={event} 
+                  onSelect={handleSelectEvent} 
+                />
+              ))}
+            </div>
+            {completedEvents.length === 0 && (
+              <p className="text-center text-muted-foreground py-12">
+                No completed events
+              </p>
+            )}
+          </TabsContent>
+        </Tabs>
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between gap-4 pt-4 border-t">
+            <div className="text-sm text-muted-foreground hidden sm:block">
+              Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to{' '}
+              {Math.min(currentPage * ITEMS_PER_PAGE, totalEvents)} of{' '}
+              {totalEvents} events
+            </div>
+            
+            <Pagination>
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    onClick={() => currentPage > 1 && handlePageChange(currentPage - 1)}
+                    className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                  />
+                </PaginationItem>
+                
+                {renderPaginationItems()}
+                
+                <PaginationItem>
+                  <PaginationNext
+                    onClick={() => currentPage < totalPages && handlePageChange(currentPage + 1)}
+                    className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
           </div>
-          {completedEvents.length === 0 && (
-            <p className="text-center text-muted-foreground py-12">
-              Aucun événement terminé
-            </p>
-          )}
-        </TabsContent>
-      </Tabs>
+        )}
+      </div>
     </AppLayout>
   );
 }

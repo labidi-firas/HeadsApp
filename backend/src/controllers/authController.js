@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const prisma = require('../config/database');
-const { generateTokenAndSetCookie } = require('../config/jwt');
+const { generateTokenAndSetCookie, generateTokensAndSetCookies, REFRESH_TOKEN_EXPIRES_IN } = require('../config/jwt');
 const { sendVerificationCode, sendPasswordResetEmail } = require('../config/email');
 const axios = require('axios');
 
@@ -204,13 +204,43 @@ exports.login = async (req, res) => {
       });
     }
 
-    // Update last login
+    // Generate both access and refresh tokens
+    const { accessToken, refreshToken } = generateTokensAndSetCookies(res, user);
+
+    // Hash and store refresh token in database
+    const hashedRefreshToken = await bcrypt.hash(refreshToken, 10);
+    const refreshTokenExpiresAt = new Date(Date.now() + (7 * 24 * 60 * 60 * 1000)); // 7 days
+
+    // Update lastLogin and refresh token
     await prisma.user.update({
       where: { id: user.id },
-      data: { lastLogin: new Date() },
+      data: {
+        lastLogin: new Date(),
+        refreshToken: hashedRefreshToken,
+        refreshTokenExpiresAt,
+      },
     });
 
-    const token = generateTokenAndSetCookie(res, user);
+    // If user is LABORATORY, fetch the associated laboratoire
+    if (user.role === 'LABORATORY') {
+      const laboratoire = await prisma.laboratoire.findUnique({
+        where: { userId: user.id },
+        select: {
+          id: true,
+          nomLaboratoire: true,
+          contactEmail: true,
+          telephone: true,
+          adresse: true,
+        },
+      });
+
+      if (laboratoire) {
+        user.laboratoireId = laboratoire.id;
+        user.laboratoire = laboratoire;
+      }
+    }
+
+    const token = accessToken;
 
     res.status(200).json({
       success: true,
@@ -219,6 +249,90 @@ exports.login = async (req, res) => {
     });
   } catch (error) {
     console.error('❌ [AuthController] Login error:', error.message);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ─── Refresh Token ────────────────────────────────────────────────────────────
+
+/**
+ * POST /api/auth/refresh
+ * Exchange refresh token for new access token
+ */
+exports.refresh = async (req, res) => {
+  try {
+    const { refreshToken } = req.cookies;
+
+    if (!refreshToken) {
+      return res.status(401).json({ success: false, message: 'Refresh token missing' });
+    }
+
+    // Find user with a refresh token that hasn't expired
+    const users = await prisma.user.findMany({
+      where: {
+        refreshTokenExpiresAt: {
+          gte: new Date(),
+        },
+      },
+    });
+
+    // Check which user has the matching refresh token
+    let matchedUser = null;
+    for (const user of users) {
+      if (user.refreshToken) {
+        const isValid = await bcrypt.compare(refreshToken, user.refreshToken);
+        if (isValid) {
+          matchedUser = user;
+          break;
+        }
+      }
+    }
+
+    if (!matchedUser || matchedUser.statut !== 'ACTIVE') {
+      return res.status(401).json({ success: false, message: 'Invalid or expired refresh token' });
+    }
+
+    // Generate new access and refresh token pair
+    const { accessToken, refreshToken: newRefreshToken } = generateTokensAndSetCookies(res, matchedUser);
+
+    // Hash and store new refresh token
+    const hashedRefreshToken = await bcrypt.hash(newRefreshToken, 10);
+    const refreshTokenExpiresAt = new Date(Date.now() + (7 * 24 * 60 * 60 * 1000)); // 7 days
+
+    await prisma.user.update({
+      where: { id: matchedUser.id },
+      data: {
+        refreshToken: hashedRefreshToken,
+        refreshTokenExpiresAt,
+      },
+    });
+
+    // If user is LABORATORY, fetch the associated laboratoire
+    if (matchedUser.role === 'LABORATORY') {
+      const laboratoire = await prisma.laboratoire.findUnique({
+        where: { userId: matchedUser.id },
+        select: {
+          id: true,
+          nomLaboratoire: true,
+          contactEmail: true,
+          telephone: true,
+          adresse: true,
+        },
+      });
+
+      if (laboratoire) {
+        matchedUser.laboratoireId = laboratoire.id;
+        matchedUser.laboratoire = laboratoire;
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Token refreshed successfully',
+      data: { user: sanitizeUser(matchedUser), token: accessToken },
+    });
+  } catch (error) {
+    console.error('❌ [AuthController] Refresh token error:', error.message);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -250,6 +364,25 @@ exports.completeProfile = async (req, res) => {
       },
     });
 
+    // If user is LABORATORY, fetch the associated laboratoire
+    if (user.role === 'LABORATORY') {
+      const laboratoire = await prisma.laboratoire.findUnique({
+        where: { userId: user.id },
+        select: {
+          id: true,
+          nomLaboratoire: true,
+          contactEmail: true,
+          telephone: true,
+          adresse: true,
+        },
+      });
+
+      if (laboratoire) {
+        user.laboratoireId = laboratoire.id;
+        user.laboratoire = laboratoire;
+      }
+    }
+
     const token = generateTokenAndSetCookie(res, user);
 
     res.status(200).json({
@@ -271,6 +404,7 @@ exports.completeProfile = async (req, res) => {
 exports.logout = async (req, res) => {
   try {
     res.clearCookie('token');
+    res.clearCookie('refreshToken');
     res.status(200).json({ success: true, message: 'Logged out successfully' });
   } catch (error) {
     console.error('❌ [AuthController] Logout error:', error.message);
@@ -499,6 +633,25 @@ exports.getProfile = async (req, res) => {
 
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    // If user is LABORATORY, fetch the associated laboratoire
+    if (user.role === 'LABORATORY') {
+      const laboratoire = await prisma.laboratoire.findUnique({
+        where: { userId: userId },
+        select: {
+          id: true,
+          nomLaboratoire: true,
+          contactEmail: true,
+          telephone: true,
+          adresse: true,
+        },
+      });
+
+      if (laboratoire) {
+        user.laboratoireId = laboratoire.id;
+        user.laboratoire = laboratoire;
+      }
     }
 
     res.json({ success: true, data: { user } });

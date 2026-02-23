@@ -51,6 +51,8 @@ function mapBackendUser(raw: Record<string, unknown>): User {
     createdAt: raw.createdAt as string | undefined,
     updatedAt: raw.updatedAt as string | undefined,
     image: raw.image as string | undefined,
+    laboratoireId: raw.laboratoireId as string | undefined,
+    laboratoire: raw.laboratoire as any,
   } as User;
 }
 
@@ -78,7 +80,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       try {
         console.log('🔄 [AuthContext] Attempting to restore session...');
-        const response = await axios.get(`${API_URL}/me`, { withCredentials: true });
+        // Add a custom config to prevent axios interceptor from redirecting on 401
+        const response = await axios.get(`${API_URL}/me`, { 
+          withCredentials: true,
+          headers: { 'X-Skip-Interceptor': 'true' }
+        });
         if (response.data.success && response.data.data?.user) {
           const mappedUser = mapBackendUser(response.data.data.user);
           setUser(mappedUser);

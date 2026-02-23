@@ -1,0 +1,119 @@
+import axiosInstance from '../axios';
+
+export interface PriseEnCharge {
+  id: string;
+  nom: string;
+  prenom: string;
+  dateNaissance?: string;
+  carteIdentite?: string;
+  email?: string;
+  specialite?: string;
+  source: string;
+  statut: string;
+  scoreSimilarite?: number;
+  dateCreation: string;
+  dateValidation?: string;
+  laboratoireId: string;
+  eventId: string;
+  valideParId?: string;
+  event?: {
+    nom: string;
+    dateDebut: string;
+    dateFin: string;
+    location: any;
+  };
+  laboratoire?: {
+    nomLaboratoire: string;
+    contactEmail: string;
+  };
+  correspondances?: any[];
+}
+
+export interface CreatePriseEnChargeData {
+  nom: string;
+  prenom: string;
+  dateNaissance?: string;
+  carteIdentite?: string;
+  email?: string;
+  specialite?: string;
+  eventId: string;
+  laboratoireId: string;
+}
+
+export interface UpdatePriseEnChargeData {
+  nom?: string;
+  prenom?: string;
+  dateNaissance?: string;
+  carteIdentite?: string;
+  email?: string;
+  specialite?: string;
+  statut?: string;
+}
+
+export interface PriseEnChargeStats {
+  total: number;
+  enAttente: number;
+  valide: number;
+  rejete: number;
+}
+
+/**
+ * Create a new manual prise en charge
+ */
+export async function createPriseEnCharge(data: CreatePriseEnChargeData): Promise<PriseEnCharge> {
+  const response = await axiosInstance.post('/prises-en-charge', data);
+  return response.data.data;
+}
+
+/**
+ * Get all prises en charge for a laboratory
+ */
+export async function getPrisesEnChargeByLab(
+  laboratoireId: string,
+  filters?: { eventId?: string; statut?: string }
+): Promise<PriseEnCharge[]> {
+  const params = new URLSearchParams();
+  if (filters?.eventId) params.append('eventId', filters.eventId);
+  if (filters?.statut) params.append('statut', filters.statut);
+
+  const response = await axiosInstance.get(
+    `/prises-en-charge/laboratory/${laboratoireId}?${params.toString()}`
+  );
+  return response.data.data;
+}
+
+/**
+ * Get a single prise en charge by ID
+ */
+export async function getPriseEnChargeById(id: string): Promise<PriseEnCharge> {
+  const response = await axiosInstance.get(`/prises-en-charge/${id}`);
+  return response.data.data;
+}
+
+/**
+ * Update a prise en charge
+ */
+export async function updatePriseEnCharge(
+  id: string,
+  data: UpdatePriseEnChargeData
+): Promise<PriseEnCharge> {
+  const response = await axiosInstance.put(`/prises-en-charge/${id}`, data);
+  return response.data.data;
+}
+
+/**
+ * Delete a prise en charge
+ */
+export async function deletePriseEnCharge(id: string): Promise<void> {
+  await axiosInstance.delete(`/prises-en-charge/${id}`);
+}
+
+/**
+ * Get statistics for a laboratory's prises en charge
+ */
+export async function getPriseEnChargeStats(laboratoireId: string): Promise<PriseEnChargeStats> {
+  const response = await axiosInstance.get(
+    `/prises-en-charge/laboratory/${laboratoireId}/stats`
+  );
+  return response.data.data;
+}

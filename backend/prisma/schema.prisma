@@ -64,6 +64,10 @@ model User {
   resetPasswordToken     String?
   resetPasswordExpiresAt DateTime?
 
+  // Refresh token for secure session management
+  refreshToken          String?
+  refreshTokenExpiresAt DateTime?
+
   // Timestamps
   lastLogin DateTime?
   createdAt DateTime  @default(now())

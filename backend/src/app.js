@@ -9,6 +9,8 @@ const oauthRoutes = require('./routes/oauthRoutes');
 const eventRoutes = require('./routes/eventRoutes');
 const userRoutes = require('./routes/userRoutes');
 const sponsorshipRoutes = require('./routes/sponsorshipRoutes');
+const priseEnChargeRoutes = require('./routes/priseEnChargeRoutes');
+const laboratoryRoutes = require('./routes/laboratoryRoutes');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 // Initialiser la connexion MongoDB via Prisma
 require('./config/database');
@@ -34,7 +36,8 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-skip-interceptor'],
+  exposedHeaders: ['Set-Cookie'],
 }));
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
@@ -71,6 +74,8 @@ app.use('/api/oauth', oauthRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/sponsorships', sponsorshipRoutes);
+app.use('/api/prises-en-charge', priseEnChargeRoutes);
+app.use('/api/laboratories', laboratoryRoutes);
 
 // Middleware de gestion des erreurs
 app.use(notFound);

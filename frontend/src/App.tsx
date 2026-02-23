@@ -24,6 +24,7 @@ import Events from "./pages/laboratory/Events";
 import Sponsorships from "./pages/laboratory/Sponsorships";
 import Declare from "./pages/laboratory/Declare";
 import Import from "./pages/laboratory/Import";
+import LaboratoryProfile from "./pages/laboratory/Profile";
 
 // Participant Pages
 import ParticipantEvents from "./pages/participant/Events";
@@ -42,7 +43,12 @@ import AIConfig from "./pages/admin/AIConfig";
 const queryClient = new QueryClient();
 
 function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isLoading } = useAuth();
+
+  // Show nothing while checking authentication
+  if (isLoading) {
+    return null;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
@@ -122,6 +128,11 @@ function AppRoutes() {
       <Route path="/import" element={
         <ProtectedRoute allowedRoles={['LABORATORY']}>
           <Import />
+        </ProtectedRoute>
+      } />
+      <Route path="/laboratory/profile" element={
+        <ProtectedRoute allowedRoles={['LABORATORY']}>
+          <LaboratoryProfile />
         </ProtectedRoute>
       } />
 

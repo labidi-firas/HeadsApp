@@ -25,6 +25,7 @@ export interface User {
   createdAt?: string;
   updatedAt?: string;
   image?: string;
+  laboratoireId?: string;   // For LABORATORY role users
   laboratoire?: Laboratoire;
 }
 

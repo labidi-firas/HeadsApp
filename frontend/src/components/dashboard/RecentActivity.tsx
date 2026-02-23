@@ -2,7 +2,7 @@ import { Activity } from '@/types';
 import { CheckCircle, XCircle, FileUp, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
-import { fr } from 'date-fns/locale';
+import { enUS } from 'date-fns/locale';
 
 interface RecentActivityProps {
   activities: Activity[];
@@ -35,7 +35,7 @@ export function RecentActivity({ activities }: RecentActivityProps) {
 
   return (
     <div className="kpi-card">
-      <h3 className="font-semibold mb-4">Activité récente</h3>
+      <h3 className="font-semibold mb-4">Recent Activity</h3>
       
       <div className="space-y-3">
         {activities.map((activity) => (
@@ -61,7 +61,7 @@ export function RecentActivity({ activities }: RecentActivityProps) {
               <p className="text-xs text-muted-foreground mt-1">
                 {formatDistanceToNow(new Date(activity.timestamp), { 
                   addSuffix: true,
-                  locale: fr 
+                  locale: enUS 
                 })}
               </p>
             </div>

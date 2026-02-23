@@ -33,6 +33,7 @@ const navItems: NavItem[] = [
   { icon: Calendar, label: 'Events', path: '/laboratory/events', roles: ['LABORATORY'] },
   { icon: FileText, label: 'Sponsorships', path: '/sponsorships', roles: ['LABORATORY'] },
   { icon: Upload, label: 'Import', path: '/import', roles: ['LABORATORY'] },
+  { icon: User, label: 'Profile', path: '/laboratory/profile', roles: ['LABORATORY'] },
   
   // Participant items
   { icon: Calendar, label: 'Events', path: '/participant/events', roles: ['PARTICIPANT'] },

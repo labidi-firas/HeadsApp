@@ -10,7 +10,7 @@ import {
 import { ScoreBadge } from './ScoreBadge';
 import { StatusBadge } from './StatusBadge';
 import { Button } from '@/components/ui/button';
-import { Eye, Filter } from 'lucide-react';
+import { Eye, Filter, Edit, Trash2 } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -23,9 +23,11 @@ import { useState } from 'react';
 interface SponsorshipTableProps {
   sponsorships: Sponsorship[];
   onViewDetails: (sponsorship: Sponsorship) => void;
+  onEdit?: (sponsorship: Sponsorship) => void;
+  onDelete?: (sponsorship: Sponsorship) => void;
 }
 
-export function SponsorshipTable({ sponsorships, onViewDetails }: SponsorshipTableProps) {
+export function SponsorshipTable({ sponsorships, onViewDetails, onEdit, onDelete }: SponsorshipTableProps) {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [scoreFilter, setScoreFilter] = useState<string>('all');
 
@@ -107,17 +109,43 @@ export function SponsorshipTable({ sponsorships, onViewDetails }: SponsorshipTab
                   <StatusBadge status={sponsorship.status} />
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onViewDetails(sponsorship);
-                    }}
-                  >
-                    <Eye className="w-4 h-4 mr-1" />
-                    Détails
-                  </Button>
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewDetails(sponsorship);
+                      }}
+                    >
+                      <Eye className="w-4 h-4" />
+                    </Button>
+                    {onEdit && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEdit(sponsorship);
+                        }}
+                      >
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                    )}
+                    {onDelete && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(sponsorship);
+                        }}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

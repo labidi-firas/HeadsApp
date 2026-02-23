@@ -12,6 +12,7 @@ router.post('/resend-verification', authController.resendVerificationCode);
 
 // ─── FLOW B — Login ───────────────────────────────────────────────────────────
 router.post('/login', authController.login);
+router.post('/refresh', authController.refresh); // Refresh access token
 
 // ─── FLOW C — Complete profile ────────────────────────────────────────────────
 router.post('/complete-profile', authenticate, authController.completeProfile);

@@ -9,41 +9,33 @@ const axiosInstance = axios.create({
   },
 });
 
-// Track if we've already handled a 401 to prevent redirect loops
-let hasHandled401 = false;
+// Track if we're currently refreshing to prevent multiple simultaneous refresh requests
+let isRefreshing = false;
+let refreshSubscribers: ((token: string) => void)[] = [];
 
-// Reset the flag when navigating
-if (typeof window !== 'undefined') {
-  window.addEventListener('popstate', () => {
-    hasHandled401 = false;
-  });
+// Function to subscribe to token refresh
+function subscribeTokenRefresh(callback: (token: string) => void) {
+  refreshSubscribers.push(callback);
 }
 
-// Add request interceptor for debugging (only in development)
-axiosInstance.interceptors.request.use(
-  (config) => {
-    // No logging for cleaner console
-    return config;
-  },
-  (error) => {
-    console.error('❌ Request Error:', error);
-    return Promise.reject(error);
-  }
-);
+// Function to notify all subscribers when token is refreshed
+function onRefreshed(token: string) {
+  refreshSubscribers.forEach((callback) => callback(token));
+  refreshSubscribers = [];
+}
 
 // Add response interceptor for error handling
 axiosInstance.interceptors.response.use(
   (response) => {
-    // Reset 401 flag on successful response
-    hasHandled401 = false;
     return response;
   },
-  (error) => {
+  async (error) => {
     const status = error.response?.status;
     const url = error.response?.config.url;
+    const originalRequest = error.config;
 
-    // Handle 401 Unauthorized
-    if (status === 401) {
+    // Handle 401 Unauthorized - Try to refresh token
+    if (status === 401 && !originalRequest._retry) {
       const currentPath = window.location.pathname;
       
       console.log('🔒 401 Response:', {
@@ -51,26 +43,32 @@ axiosInstance.interceptors.response.use(
         currentPath,
         timestamp: new Date().toISOString()
       });
+
+      // Skip interceptor logic if custom header is present (session restoration)
+      if (originalRequest.headers?.['X-Skip-Interceptor']) {
+        console.log('⏭️ Skipping interceptor - session restoration failed gracefully');
+        return Promise.reject(error);
+      }
       
       // CRITICAL: If we're on event registration page, NEVER redirect
       if (currentPath.startsWith('/event/register')) {
         console.log('✅ On event registration page - NOT redirecting');
         localStorage.removeItem('hasSession');
-        localStorage.removeItem('token');
         localStorage.removeItem('user');
         return Promise.reject(error);
       }
       
-      // Public API endpoints that should NOT trigger redirect
+      // Public API endpoints that should NOT trigger refresh
       const publicEndpoints = [
-        '/events',
-        '/users/laboratories/public',
-        '/auth/me'
+        '/auth/login',
+        '/auth/register',
+        '/auth/refresh',
+        '/auth/forgot-password',
       ];
       
       const isPublicEndpoint = publicEndpoints.some(endpoint => url?.includes(endpoint));
       
-      // Public pages that should NOT trigger redirect
+      // Public pages that should NOT trigger refresh
       const publicPages = [
         '/login',
         '/register', 
@@ -86,26 +84,53 @@ axiosInstance.interceptors.response.use(
       );
 
       if (isPublicEndpoint || isPublicPage) {
-        console.log('✅ Public endpoint/page - NOT redirecting');
+        console.log('✅ Public endpoint/page - NOT refreshing');
         localStorage.removeItem('hasSession');
-        localStorage.removeItem('token');
         localStorage.removeItem('user');
         return Promise.reject(error);
       }
 
-      // Only redirect protected pages
-      if (!hasHandled401) {
-        hasHandled401 = true;
-        console.log('🔄 Protected page - Redirecting to login');
+      // Protected route - Try to refresh token
+      originalRequest._retry = true;
+
+      if (!isRefreshing) {
+        isRefreshing = true;
         
-        localStorage.removeItem('hasSession');
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        
-        window.location.href = `/login?returnUrl=${encodeURIComponent(currentPath)}`;
+        try {
+          console.log('🔄 Attempting to refresh token...');
+          const refreshResponse = await axios.post(
+            'http://localhost:5001/api/auth/refresh',
+            {},
+            { withCredentials: true }
+          );
+
+          if (refreshResponse.data.success) {
+            console.log('✅ Token refreshed successfully');
+            isRefreshing = false;
+            onRefreshed(refreshResponse.data.data.token);
+            
+            // Retry the original request
+            return axiosInstance(originalRequest);
+          }
+        } catch (refreshError) {
+          console.log('❌ Token refresh failed - Redirecting to login');
+          isRefreshing = false;
+          refreshSubscribers = [];
+          
+          localStorage.removeItem('hasSession');
+          localStorage.removeItem('user');
+          
+          window.location.href = `/login?returnUrl=${encodeURIComponent(currentPath)}`;
+          return Promise.reject(refreshError);
+        }
       }
 
-      return Promise.reject(error);
+      // If already refreshing, queue this request
+      return new Promise((resolve) => {
+        subscribeTokenRefresh(() => {
+          resolve(axiosInstance(originalRequest));
+        });
+      });
     }
 
     // Handle 403 Forbidden
