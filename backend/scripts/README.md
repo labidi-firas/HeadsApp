@@ -1,102 +1,42 @@
 # Backend Scripts Documentation
 
-This folder contains utility scripts for development, database management, and testing.
+This folder contains essential utility scripts for the HeadsApp backend.
 
-## 📁 Folder Structure
+## 📁 Clean Architecture Structure
 
-### `database/` - Database Management Scripts
-Scripts for database migrations, fixes, and data management.
+### `database/` - Database Setup Scripts
+Essential scripts for database initialization and testing.
 
-- **`migrate_db.js`** - Database migration script
-- **`migrate-users.js`** - User data migration
-- **`hash_existing_passwords.js`** - Hash plain text passwords in database
-- **`fix-emailverified.js`** - Fix email verification status
-- **`fix-role-typo.js`** - Fix role field typos
-- **`fix_lab_links.js`** - Fix laboratory links
-- **`force-fix-users.js`** - Force fix user data issues
-- **`seed-events.js`** - Seed sample events into database (for testing)
+- **`seed-events.js`** - Seed sample events into database for testing purposes
 
 **Usage:**
 ```bash
-node scripts/database/migrate_db.js
-node scripts/database/hash_existing_passwords.js
 node scripts/database/seed-events.js
-```
-
-### `dev/` - Development Tools
-Utility scripts for checking data and debugging during development.
-
-- **`check_labs.js`** - Check laboratory data
-- **`check_roles.js`** - Check user roles
-- **`check-emailverified.js`** - Check email verification status
-- **`activate_labs.js`** - Activate laboratories
-- **`create-lab.js`** - Create new laboratory
-- **`debug-labs.js`** - Debug laboratory issues
-
-**Usage:**
-```bash
-node scripts/dev/check_labs.js
-node scripts/dev/create-lab.js
-```
-
-### `mongodb/` - MongoDB Setup Scripts
-Scripts for setting up MongoDB replica sets and configuration.
-
-- **`init-replica-set.js`** - Initialize MongoDB replica set
-- **`configure-mongodb-replica.ps1`** - Configure MongoDB replica set (PowerShell)
-- **`setup-mongodb-replica.ps1`** - Setup MongoDB replica set (PowerShell)
-- **`setup-mongodb-replicaset-simple.ps1`** - Simplified setup script
-- **`mongod.cfg.new`** - MongoDB configuration file
-
-**Usage:**
-```powershell
-# Windows PowerShell
-.\scripts\mongodb\setup-mongodb-replicaset-simple.ps1
-
-# Or with Node.js
-node scripts/mongodb/init-replica-set.js
-```
-
-### `test/` - Test Scripts
-Scripts for testing API and server functionality.
-
-- **`test-server.js`** - Test server startup
-- **`test-api.ps1`** - API endpoint tests (PowerShell)
-
-**Usage:**
-```bash
-node scripts/test/test-server.js
-```
-
-```powershell
-.\scripts\test\test-api.ps1
 ```
 
 ## 🚀 Quick Commands
 
 ### Database Operations
 ```bash
-# Migrate database
+# Seed sample events for testing
+node scripts/database/seed-events.js
+
+# Standard Prisma commands
 npm run prisma:migrate
-
-# Hash passwords
-node scripts/database/hash_existing_passwords.js
-
-# Fix user data
-node scripts/database/force-fix-users.js
+npm run prisma:generate
+npm run prisma:studio
+npm run prisma:seed
 ```
 
-### Development
-```bash
-# Check laboratories
-node scripts/dev/check_labs.js
+## 📝 Notes
 
-# Create new lab
-node scripts/dev/create-lab.js
+This scripts folder has been cleaned to maintain a minimal, production-ready architecture. 
+- Only essential scripts are kept
+- One-time migration scripts have been removed
+- Development debug tools have been removed
+- MongoDB setup scripts have been removed (setup is complete)
 
-# Debug labs
-node scripts/dev/debug-labs.js
-```
+For production deployment, ensure you run proper Prisma migrations instead of utility scripts.
 
 ### MongoDB Setup
 ```powershell

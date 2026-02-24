@@ -12,11 +12,6 @@ import { getEventById, type Event } from '@/lib/api/events';
 import { getPublicLaboratories } from '@/lib/api/users';
 import axiosInstance from '@/lib/axios';
 
-const specialties = [
-  'Cardiology', 'Dermatology', 'Neurology', 'Oncology', 'Pediatrics',
-  'General Surgery', 'Internal Medicine', 'Radiology', 'Anesthesiology', 'Other',
-];
-
 interface FieldErrors {
   prenom?: string;
   nom?: string;
@@ -222,6 +217,8 @@ export default function EventRegister() {
 
       case 'specialty':
         if (!value.trim()) return 'Specialty is required';
+        if (value.trim().length < 2) return 'Specialty must contain at least 2 characters';
+        if (value.trim().length > 100) return 'Specialty cannot exceed 100 characters';
         break;
 
       case 'fonction':
@@ -650,26 +647,16 @@ export default function EventRegister() {
             {/* Professional */}
             <FieldSection icon={<Stethoscope className="w-4 h-4 text-purple-600" />} title="Professional Background">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-gray-700">Specialty *</Label>
-                  <Select
-                    value={formData.specialty}
-                    onValueChange={v => handleChange('specialty', v)}
-                  >
-                    <SelectTrigger className={`h-10 ${fieldErrors.specialty && touched.specialty ? 'border-red-500' : ''}`}>
-                      <SelectValue placeholder="Select specialty" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {specialties.map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}
-                    </SelectContent>
-                  </Select>
-                  {fieldErrors.specialty && touched.specialty && (
-                    <div className="flex items-center gap-1 text-red-500 text-[10px] mt-1">
-                      <XCircle className="w-3 h-3" />
-                      <span>{fieldErrors.specialty}</span>
-                    </div>
-                  )}
-                </div>
+                <FormField
+                  label="Specialty *"
+                  id="specialty"
+                  placeholder="e.g., Cardiology, Dermatology"
+                  value={formData.specialty}
+                  onChange={v => handleChange('specialty', v)}
+                  onBlur={() => handleBlur('specialty')}
+                  error={fieldErrors.specialty}
+                  touched={touched.specialty}
+                />
                 <FormField
                   label="Function/Position *"
                   id="fonction"

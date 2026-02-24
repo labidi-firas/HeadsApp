@@ -10,7 +10,7 @@ import {
   XCircle
 } from 'lucide-react';
 
-export default function LaboratoryDashboard() {
+function LaboratoryDashboard() {
   const stats = mockDashboardStats;
 
   return (
@@ -62,3 +62,5 @@ export default function LaboratoryDashboard() {
     </AppLayout>
   );
 }
+
+export default LaboratoryDashboard;

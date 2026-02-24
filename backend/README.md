@@ -211,11 +211,9 @@ backend/
 │   ├── schema.prisma         # Schéma de la base de données
 │   └── seed.js               # Script de seed
 │
-├── scripts/                  # Scripts utilitaires
-│   ├── database/            # Migrations & corrections DB
-│   ├── dev/                 # Outils de développement
-│   ├── mongodb/             # Configuration MongoDB
-│   ├── test/                # Scripts de test
+├── scripts/                  # Scripts utilitaires (clean architecture)
+│   ├── database/            # Scripts essentiels de base de données
+│   │   └── seed-events.js   # Seed des événements de test
 │   └── README.md            # Documentation des scripts
 │
 ├── docs/                     # Documentation
