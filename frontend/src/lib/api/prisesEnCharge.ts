@@ -109,6 +109,14 @@ export async function deletePriseEnCharge(id: string): Promise<void> {
 }
 
 /**
+ * Bulk delete multiple prises en charge
+ */
+export async function bulkDeletePrisesEnCharge(ids: string[]): Promise<{ deletedCount: number }> {
+  const response = await axiosInstance.post('/prises-en-charge/bulk-delete', { ids });
+  return response.data.data;
+}
+
+/**
  * Get statistics for a laboratory's prises en charge
  */
 export async function getPriseEnChargeStats(laboratoireId: string): Promise<PriseEnChargeStats> {

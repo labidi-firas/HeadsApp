@@ -41,6 +41,30 @@ router.get(
 );
 
 /**
+ * @route   POST /api/prises-en-charge/import
+ * @desc    Import multiple participants from CSV/Excel
+ * @access  Private (Laboratory or Admin)
+ */
+router.post(
+  '/import',
+  verifyToken,
+  authorizeRoles(['LABORATORY', 'ADMIN']),
+  priseEnChargeController.importParticipants
+);
+
+/**
+ * @route   POST /api/prises-en-charge/bulk-delete
+ * @desc    Bulk delete multiple prises en charge
+ * @access  Private (Laboratory or Admin)
+ */
+router.post(
+  '/bulk-delete',
+  verifyToken,
+  authorizeRoles(['LABORATORY', 'ADMIN']),
+  priseEnChargeController.bulkDeletePrisesEnCharge
+);
+
+/**
  * @route   GET /api/prises-en-charge/:id
  * @desc    Get a single prise en charge by ID
  * @access  Private (Laboratory or Admin)

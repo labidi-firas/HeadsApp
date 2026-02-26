@@ -42,7 +42,7 @@ import { Plus, Upload, ArrowLeft, CheckCircle, XCircle, Edit, Loader2, Trash2, S
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
-import { getPrisesEnChargeByLab, deletePriseEnCharge, updatePriseEnCharge } from '@/lib/api/prisesEnCharge';
+import { getPrisesEnChargeByLab, deletePriseEnCharge, updatePriseEnCharge, bulkDeletePrisesEnCharge } from '@/lib/api/prisesEnCharge';
 import { getEventById, getAllEvents } from '@/lib/api/events';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -67,6 +67,7 @@ export default function Sponsorships() {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
   const eventId = searchParams.get('eventId');
+  const refreshParam = searchParams.get('refresh');
   
   const [selectedSponsorship, setSelectedSponsorship] = useState<Sponsorship | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -75,6 +76,8 @@ export default function Sponsorships() {
   const [deletingSponsorship, setDeletingSponsorship] = useState<Sponsorship | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+  const [bulkDeleteIds, setBulkDeleteIds] = useState<string[]>([]);
 
   const editForm = useForm<z.infer<typeof editSchema>>({
     resolver: zodResolver(editSchema),
@@ -175,11 +178,18 @@ export default function Sponsorships() {
         toast.error('Erreur lors du chargement des déclarations');
       } finally {
         setIsLoading(false);
+        
+        // Clean up refresh parameter from URL after loading
+        if (refreshParam) {
+          const newSearchParams = new URLSearchParams(searchParams);
+          newSearchParams.delete('refresh');
+          setSearchParams(newSearchParams, { replace: true });
+        }
       }
     };
 
     loadSponsorships();
-  }, [user?.laboratoireId, user?.laboratoire?.id, eventId]);
+  }, [user?.laboratoireId, user?.laboratoire?.id, eventId, refreshParam]);
 
   const handleViewDetails = (sponsorship: Sponsorship) => {
     setSelectedSponsorship(sponsorship);
@@ -229,6 +239,31 @@ export default function Sponsorships() {
     } catch (error: any) {
       console.error('Error deleting sponsorship:', error);
       toast.error(error.response?.data?.message || 'Erreur lors de la suppression');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleBulkDelete = (ids: string[]) => {
+    setBulkDeleteIds(ids);
+    setIsBulkDeleteOpen(true);
+  };
+
+  const confirmBulkDelete = async () => {
+    if (bulkDeleteIds.length === 0) return;
+
+    setIsDeleting(true);
+    try {
+      const result = await bulkDeletePrisesEnCharge(bulkDeleteIds);
+      toast.success(`${result.deletedCount} declaration(s) deleted successfully`);
+      
+      // Refresh the list
+      setSponsorships(prev => prev.filter(s => !bulkDeleteIds.includes(s.id)));
+      setIsBulkDeleteOpen(false);
+      setBulkDeleteIds([]);
+    } catch (error: any) {
+      console.error('Error bulk deleting sponsorships:', error);
+      toast.error(error.response?.data?.message || 'Error during bulk deletion');
     } finally {
       setIsDeleting(false);
     }
@@ -410,7 +445,7 @@ export default function Sponsorships() {
           </Button>
           
           <div className="flex gap-3">
-            <Button variant="outline" onClick={() => navigate('/import')}>
+            <Button variant="outline" onClick={() => navigate(`/import?eventId=${eventId}`)}>
               <Upload className="w-4 h-4 mr-2" />
               Import
             </Button>
@@ -442,6 +477,7 @@ export default function Sponsorships() {
             onViewDetails={handleViewDetails}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onBulkDelete={handleBulkDelete}
           />
         )}
 
@@ -639,6 +675,39 @@ export default function Sponsorships() {
                   <>
                     <Trash2 className="w-4 h-4 mr-2" />
                     Supprimer
+                  </>
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Bulk Delete Confirmation Dialog */}
+        <AlertDialog open={isBulkDeleteOpen} onOpenChange={setIsBulkDeleteOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirm Bulk Deletion</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete <strong>{bulkDeleteIds.length} declaration(s)</strong>?
+                This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={confirmBulkDelete}
+                disabled={isDeleting}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Delete All
                   </>
                 )}
               </AlertDialogAction>

@@ -298,6 +298,48 @@ exports.deletePriseEnCharge = async (req, res) => {
 };
 
 /**
+ * Bulk delete multiple prises en charge
+ */
+exports.bulkDeletePrisesEnCharge = async (req, res) => {
+  try {
+    const { ids } = req.body;
+
+    if (!ids || !Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide an array of IDs to delete',
+      });
+    }
+
+    console.log('🗑️ [PriseEnCharge] Bulk deleting:', ids.length, 'records');
+
+    // Delete all records with the given IDs
+    const result = await prisma.priseEnCharge.deleteMany({
+      where: {
+        id: { in: ids },
+      },
+    });
+
+    console.log('✅ [PriseEnCharge] Bulk deleted successfully:', result.count);
+
+    res.status(200).json({
+      success: true,
+      message: `${result.count} declaration(s) deleted successfully`,
+      data: {
+        deletedCount: result.count,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [PriseEnCharge] Error bulk deleting:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete prises en charge',
+      error: error.message,
+    });
+  }
+};
+
+/**
  * Get statistics for prises en charge
  */
 exports.getPriseEnChargeStats = async (req, res) => {
@@ -331,6 +373,130 @@ exports.getPriseEnChargeStats = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to fetch statistics',
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Import multiple participants from CSV/Excel
+ */
+exports.importParticipants = async (req, res) => {
+  try {
+    const { participants } = req.body;
+
+    console.log(`📤 [PriseEnCharge] Importing ${participants.length} participants`);
+
+    if (!participants || !Array.isArray(participants) || participants.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No participants data provided',
+      });
+    }
+
+    // Validate required fields for all participants
+    const errors = [];
+    participants.forEach((participant, index) => {
+      const { nom, prenom, email, specialite, eventId, laboratoireId } = participant;
+      
+      if (!nom || !prenom || !email || !specialite) {
+        errors.push(`Participant ${index + 1}: Missing required fields`);
+      }
+      
+      if (!eventId) {
+        errors.push(`Participant ${index + 1}: Missing eventId`);
+      }
+      
+      if (!laboratoireId) {
+        errors.push(`Participant ${index + 1}: Missing laboratoireId`);
+      }
+
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (email && !emailRegex.test(email)) {
+        errors.push(`Participant ${index + 1}: Invalid email format`);
+      }
+    });
+
+    if (errors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation errors',
+        errors: errors,
+      });
+    }
+
+    // Verify all events and laboratories exist
+    const eventIds = [...new Set(participants.map(p => p.eventId))];
+    const laboratoireIds = [...new Set(participants.map(p => p.laboratoireId))];
+
+    const events = await prisma.event.findMany({
+      where: { id: { in: eventIds } },
+    });
+
+    const laboratoires = await prisma.laboratoire.findMany({
+      where: { id: { in: laboratoireIds } },
+    });
+
+    if (events.length !== eventIds.length) {
+      return res.status(404).json({
+        success: false,
+        message: 'One or more events not found',
+      });
+    }
+
+    if (laboratoires.length !== laboratoireIds.length) {
+      return res.status(404).json({
+        success: false,
+        message: 'One or more laboratories not found',
+      });
+    }
+
+    // Create all PriseEnCharge records
+    const created = [];
+    const failed = [];
+
+    for (const participant of participants) {
+      try {
+        const priseEnCharge = await prisma.priseEnCharge.create({
+          data: {
+            nom: participant.nom,
+            prenom: participant.prenom,
+            email: participant.email,
+            specialite: participant.specialite,
+            eventId: participant.eventId,
+            laboratoireId: participant.laboratoireId,
+            source: 'import',
+            statut: 'en_attente',
+          },
+        });
+        created.push(priseEnCharge);
+      } catch (error) {
+        console.error(`❌ Failed to create participant: ${participant.nom} ${participant.prenom}`, error);
+        failed.push({
+          nom: participant.nom,
+          prenom: participant.prenom,
+          error: error.message,
+        });
+      }
+    }
+
+    console.log(`✅ [PriseEnCharge] Import complete: ${created.length} created, ${failed.length} failed`);
+
+    res.status(201).json({
+      success: true,
+      message: `Successfully imported ${created.length} participants`,
+      data: {
+        created: created.length,
+        failed: failed.length,
+        failedDetails: failed,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [PriseEnCharge] Error importing participants:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to import participants',
       error: error.message,
     });
   }
