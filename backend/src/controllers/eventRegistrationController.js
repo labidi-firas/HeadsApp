@@ -9,7 +9,7 @@ const { sendEventRegistrationCredentials } = require('../config/email');
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function validateRegistrationData(data) {
-  const { prenom, nom, email, phone, specialty, fonction, institution, motivation } = data;
+  const { prenom, nom, email, phone, specialty, fonction, institution, motivation, requestedLaboratoryId } = data;
   const errors = [];
 
   if (!prenom || !prenom.trim()) {
@@ -42,14 +42,24 @@ function validateRegistrationData(data) {
     if (/\s/.test(email)) errors.push('Email cannot contain spaces');
   }
 
-  if (phone && phone.trim()) {
+  if (!phone || !phone.trim()) {
+    errors.push('Phone number is required');
+  } else {
     const cleanPhone = phone.replace(/[\s\-\(\)\.]/g, '');
     if (!/^\+?[0-9]{8,15}$/.test(cleanPhone)) {
       errors.push('Invalid phone format (8-15 digits, optional + prefix)');
     }
   }
 
-  if (!specialty || !specialty.trim()) errors.push('Specialty is required');
+  if (!specialty || !specialty.trim()) {
+    errors.push('Specialty is required');
+  } else if (specialty.trim().length < 3) {
+    errors.push('Specialty must contain at least 3 characters');
+  } else if (specialty.trim().length > 100) {
+    errors.push('Specialty cannot exceed 100 characters');
+  } else if (!/^[a-zA-ZÀ-ÿ\s\-,.'/()]+$/.test(specialty)) {
+    errors.push('Specialty contains invalid characters');
+  }
 
   if (!fonction || !fonction.trim()) {
     errors.push('Function/Position is required');
@@ -59,9 +69,16 @@ function validateRegistrationData(data) {
     errors.push('Function cannot exceed 100 characters');
   }
 
-  if (institution && institution.trim()) {
-    if (institution.trim().length < 2) errors.push('Institution must contain at least 2 characters');
-    else if (institution.trim().length > 150) errors.push('Institution cannot exceed 150 characters');
+  if (!institution || !institution.trim()) {
+    errors.push('Institution is required');
+  } else if (institution.trim().length < 2) {
+    errors.push('Institution must contain at least 2 characters');
+  } else if (institution.trim().length > 150) {
+    errors.push('Institution cannot exceed 150 characters');
+  }
+
+  if (!requestedLaboratoryId || !requestedLaboratoryId.trim()) {
+    errors.push('Laboratory sponsorship selection is required');
   }
 
   if (motivation && motivation.trim()) {

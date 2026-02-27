@@ -46,6 +46,11 @@ export default function CompleteProfile() {
     const prenom = searchParams.get('firstName') || searchParams.get('prenom');
     const nom = searchParams.get('lastName') || searchParams.get('nom');
     const provider = searchParams.get('provider');
+    const returnUrlParam = searchParams.get('returnUrl');
+    
+    console.log('📝 CompleteProfile loaded');
+    console.log('  - returnUrl from URL params:', returnUrlParam);
+    console.log('  - returnUrl from sessionStorage:', sessionStorage.getItem('returnUrl'));
 
     if (email && (prenom || nom)) {
       setUserInfo({
@@ -106,11 +111,16 @@ export default function CompleteProfile() {
 
         // Check for returnUrl from event registration flow (URL param or sessionStorage)
         const returnUrl = searchParams.get('returnUrl') || sessionStorage.getItem('returnUrl');
+        
+        console.log('✅ Profile completed successfully');
+        console.log('  - Checking returnUrl:', returnUrl);
 
         if (returnUrl) {
+          console.log('✅ Redirecting to returnUrl:', returnUrl);
           sessionStorage.removeItem('returnUrl');
           navigate(returnUrl, { state: { fromRegistration: true }, replace: true });
         } else {
+          console.log('ℹ️ No returnUrl - redirecting to dashboard for role:', updatedUser.role);
           const roleRoutes: Record<string, string> = {
             LABORATORY: '/dashboard',
             PARTICIPANT: '/participant/events',

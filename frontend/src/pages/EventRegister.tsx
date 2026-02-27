@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Calendar, MapPin, Users, ArrowLeft, CheckCircle, User, Mail, Phone, Building2, Stethoscope, Loader2, Shield, XCircle } from 'lucide-react';
+import { Calendar, MapPin, Users, ArrowLeft, CheckCircle, User, Mail, Phone, Building2, Stethoscope, Loader2, Shield, XCircle, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { getEventById, type Event } from '@/lib/api/events';
@@ -21,6 +21,7 @@ interface FieldErrors {
   fonction?: string;
   institution?: string;
   motivation?: string;
+  requestedLaboratoryId?: string;
 }
 
 export default function EventRegister() {
@@ -208,17 +209,17 @@ export default function EventRegister() {
         break;
 
       case 'phone':
-        if (value.trim()) {
-          // Remove spaces, dashes, parentheses for validation
-          const cleanPhone = value.replace(/[\s\-\(\)\.]/g, '');
-          if (!/^\+?[0-9]{8,15}$/.test(cleanPhone)) return 'Invalid phone format (8-15 digits, optional + prefix)';
-        }
+        if (!value.trim()) return 'Phone number is required';
+        // Remove spaces, dashes, parentheses for validation
+        const cleanPhone = value.replace(/[\s\-\(\)\.]/g, '');
+        if (!/^\+?[0-9]{8,15}$/.test(cleanPhone)) return 'Invalid phone format (8-15 digits, optional + prefix)';
         break;
 
       case 'specialty':
         if (!value.trim()) return 'Specialty is required';
-        if (value.trim().length < 2) return 'Specialty must contain at least 2 characters';
+        if (value.trim().length < 3) return 'Specialty must contain at least 3 characters';
         if (value.trim().length > 100) return 'Specialty cannot exceed 100 characters';
+        if (!/^[a-zA-ZÀ-ÿ\s\-,.'/()]+$/.test(value)) return 'Specialty contains invalid characters';
         break;
 
       case 'fonction':
@@ -229,17 +230,20 @@ export default function EventRegister() {
         break;
 
       case 'institution':
-        if (value.trim()) {
-          if (value.trim().length < 2) return 'Institution must contain at least 2 characters';
-          if (value.trim().length > 150) return 'Institution cannot exceed 150 characters';
-          if (!/^[a-zA-ZÀ-ÿ0-9\s\-,.'/()&]+$/.test(value)) return 'Institution contains invalid characters';
-        }
+        if (!value.trim()) return 'Institution is required';
+        if (value.trim().length < 2) return 'Institution must contain at least 2 characters';
+        if (value.trim().length > 150) return 'Institution cannot exceed 150 characters';
+        if (!/^[a-zA-ZÀ-ÿ0-9\s\-,.'/()&]+$/.test(value)) return 'Institution contains invalid characters';
         break;
 
       case 'motivation':
         if (value.trim()) {
           if (value.trim().length > 500) return 'Motivation cannot exceed 500 characters';
         }
+        break;
+      
+      case 'requestedLaboratoryId':
+        if (!value || !value.trim()) return 'Laboratory sponsorship selection is required';
         break;
     }
     return undefined;
@@ -248,9 +252,11 @@ export default function EventRegister() {
   const handleAccountOptionChange = (option: 'auto' | 'manual' | 'existing') => {
     if (option === 'manual') {
       // Redirect to register page to create new account
+      console.log('🚀 Navigating to /register with eventId:', eventId, 'returnUrl:', `/event/register/${eventId}`);
       navigate('/register', { state: { eventId, returnUrl: `/event/register/${eventId}` } });
     } else if (option === 'existing') {
       // Redirect to login page for existing users
+      console.log('🚀 Navigating to /login with returnUrl:', `/event/register/${eventId}`);
       sessionStorage.setItem('returnUrl', `/event/register/${eventId}`);
       navigate(`/login?returnUrl=/event/register/${eventId}`, { state: { returnUrl: `/event/register/${eventId}` } });
     } else {
@@ -285,7 +291,7 @@ export default function EventRegister() {
     let isValid = true;
 
     // Validate required fields
-    const requiredFields = ['prenom', 'nom', 'email', 'specialty', 'fonction'];
+    const requiredFields = ['prenom', 'nom', 'email', 'phone', 'specialty', 'fonction', 'institution', 'requestedLaboratoryId'];
     requiredFields.forEach((field) => {
       const error = validateField(field, formData[field as keyof typeof formData]);
       if (error) {
@@ -631,7 +637,7 @@ export default function EventRegister() {
                   touched={touched.email}
                 />
                 <FormField
-                  label="Phone"
+                  label="Phone *"
                   id="phone"
                   type="tel"
                   placeholder="+216 XX XXX XXX"
@@ -644,13 +650,21 @@ export default function EventRegister() {
               </div>
             </FieldSection>
 
+            {/* Professional Background Note */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
+              <p className="text-xs text-blue-800">
+                <strong>Professional Information:</strong> Please provide your full medical specialty (e.g., Cardiology, General Surgery) and professional position. Generic terms like "doctor" are not sufficient.
+              </p>
+            </div>
+
             {/* Professional */}
             <FieldSection icon={<Stethoscope className="w-4 h-4 text-purple-600" />} title="Professional Background">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                   label="Specialty *"
                   id="specialty"
-                  placeholder="e.g., Cardiology, Dermatology"
+                  placeholder="e.g., Cardiology, General Surgery, Pediatrics"
                   value={formData.specialty}
                   onChange={v => handleChange('specialty', v)}
                   onBlur={() => handleBlur('specialty')}
@@ -660,7 +674,7 @@ export default function EventRegister() {
                 <FormField
                   label="Function/Position *"
                   id="fonction"
-                  placeholder="e.g., Doctor, Surgeon"
+                  placeholder="e.g., Consultant, Resident, Surgeon"
                   value={formData.fonction}
                   onChange={v => handleChange('fonction', v)}
                   onBlur={() => handleBlur('fonction')}
@@ -669,9 +683,9 @@ export default function EventRegister() {
                 />
               </div>
               <FormField
-                label="Institution"
+                label="Institution *"
                 id="institution"
-                placeholder="Hospital / Clinic"
+                placeholder="e.g., University Hospital, Private Clinic"
                 value={formData.institution}
                 onChange={v => handleChange('institution', v)}
                 onBlur={() => handleBlur('institution')}
@@ -683,19 +697,22 @@ export default function EventRegister() {
             {/* Sponsorship Request */}
             <FieldSection
               icon={<Building2 className="w-4 h-4 text-purple-600" />}
-              title="Sponsorship Request (Optional)"
+              title="Sponsorship Request *"
             >
               <div className="space-y-2">
                 <Label className="text-xs font-medium text-gray-700">
-                  Request Sponsorship from Laboratory
+                  Request Sponsorship from Laboratory *
                 </Label>
                 <Select
                   value={formData.requestedLaboratoryId}
-                  onValueChange={v => handleChange('requestedLaboratoryId', v)}
+                  onValueChange={v => {
+                    handleChange('requestedLaboratoryId', v);
+                    setTouched(prev => ({ ...prev, requestedLaboratoryId: true }));
+                  }}
                   disabled={isLoadingLabs}
                 >
-                  <SelectTrigger className="h-10">
-                    <SelectValue placeholder={isLoadingLabs ? "Loading laboratories..." : "Select a laboratory (optional)"} />
+                  <SelectTrigger className={`h-10 ${fieldErrors.requestedLaboratoryId && touched.requestedLaboratoryId ? 'border-red-500' : ''}`}>
+                    <SelectValue placeholder={isLoadingLabs ? "Loading laboratories..." : "Select a laboratory"} />
                   </SelectTrigger>
                   <SelectContent>
                     {laboratories.map(lab => (
@@ -703,8 +720,13 @@ export default function EventRegister() {
                     ))}
                   </SelectContent>
                 </Select>
+                {fieldErrors.requestedLaboratoryId && touched.requestedLaboratoryId && (
+                  <div className="flex items-center gap-1 text-red-500 text-[10px] mt-1">
+                    <span>{fieldErrors.requestedLaboratoryId}</span>
+                  </div>
+                )}
                 <p className="text-xs text-gray-500">
-                  💡 If you select a laboratory, they will receive your sponsorship request and can approve or reject it.
+                  💡 The selected laboratory will receive your sponsorship request and can approve or reject it.
                 </p>
               </div>
             </FieldSection>
@@ -801,22 +823,32 @@ function FormField({
   touched?: boolean;
   type?: string;
 }) {
+  const isValid = touched && !error && value.trim().length > 0;
+  const hasError = error && touched;
+  
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id} className="text-xs font-medium text-gray-700">{label}</Label>
-      <Input
-        id={id}
-        type={type}
-        placeholder={placeholder}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        onBlur={onBlur}
-        className={`h-10 ${error && touched ? 'border-red-500 focus:ring-red-500' : ''}`}
-        required={label.includes('*')}
-      />
-      {error && touched && (
+      <div className="relative">
+        <Input
+          id={id}
+          type={type}
+          placeholder={placeholder}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          onBlur={onBlur}
+          className={`h-10 pr-9 ${hasError ? 'border-red-500 focus:ring-red-500' : ''} ${isValid ? 'border-green-500 focus:ring-green-500' : ''}`}
+          required={label.includes('*')}
+        />
+        {isValid && (
+          <CheckCircle className="w-4 h-4 text-green-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
+        )}
+        {hasError && (
+          <XCircle className="w-4 h-4 text-red-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
+        )}
+      </div>
+      {hasError && (
         <div className="flex items-center gap-1 text-red-500 text-[10px] mt-1">
-          <XCircle className="w-3 h-3" />
           <span>{error}</span>
         </div>
       )}

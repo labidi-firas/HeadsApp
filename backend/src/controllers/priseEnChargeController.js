@@ -1,6 +1,90 @@
 const prisma = require('../config/database');
 
 /**
+ * Validate prise en charge data
+ */
+function validatePriseEnChargeData(data) {
+  const { nom, prenom, dateNaissance, carteIdentite, email, specialite } = data;
+  const errors = [];
+
+  // Last name validation
+  if (!nom || !nom.trim()) {
+    errors.push('Last name is required');
+  } else if (nom.trim().length < 2) {
+    errors.push('Last name must contain at least 2 characters');
+  } else if (nom.trim().length > 50) {
+    errors.push('Last name cannot exceed 50 characters');
+  } else if (!/^[a-zA-ZÀ-ÿ\s\-']+$/.test(nom)) {
+    errors.push('Last name can only contain letters, spaces, hyphens or apostrophes');
+  }
+
+  // First name validation
+  if (!prenom || !prenom.trim()) {
+    errors.push('First name is required');
+  } else if (prenom.trim().length < 2) {
+    errors.push('First name must contain at least 2 characters');
+  } else if (prenom.trim().length > 50) {
+    errors.push('First name cannot exceed 50 characters');
+  } else if (!/^[a-zA-ZÀ-ÿ\s\-']+$/.test(prenom)) {
+    errors.push('First name can only contain letters, spaces, hyphens or apostrophes');
+  }
+
+  // Date of birth validation
+  if (!dateNaissance || !dateNaissance.trim()) {
+    errors.push('Date of birth is required');
+  } else if (!/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[012])\/(19|20)\d{2}$/.test(dateNaissance)) {
+    errors.push('Invalid date format (DD/MM/YYYY)');
+  }
+
+  // ID card validation
+  if (!carteIdentite || !carteIdentite.trim()) {
+    errors.push('ID card number is required');
+  } else if (carteIdentite.trim().length < 5) {
+    errors.push('ID card number must contain at least 5 characters');
+  } else if (carteIdentite.trim().length > 20) {
+    errors.push('ID card number cannot exceed 20 characters');
+  }
+
+  // Email validation
+  if (!email || !email.trim()) {
+    errors.push('Email is required');
+  } else if (email.length > 100) {
+    errors.push('Email cannot exceed 100 characters');
+  } else {
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailRegex.test(email)) errors.push('Invalid email format');
+    if (/\s/.test(email)) errors.push('Email cannot contain spaces');
+  }
+
+  // Specialty validation
+  if (!specialite || !specialite.trim()) {
+    errors.push('Medical specialty is required');
+  } else if (specialite.trim().length < 3) {
+    errors.push('Medical specialty must contain at least 3 characters');
+  } else if (specialite.trim().length > 100) {
+    errors.push('Medical specialty cannot exceed 100 characters');
+  } else if (!/^[a-zA-ZÀ-ÿ\s\-,.'/()]+$/.test(specialite)) {
+    errors.push('Medical specialty contains invalid characters');
+  }
+
+  return { isValid: errors.length === 0, errors };
+}
+
+/**
+ * Parse DD/MM/YYYY date format to Date object
+ */
+function parseDateDDMMYYYY(dateString) {
+  if (!dateString) return null;
+  const parts = dateString.split('/');
+  if (parts.length !== 3) return null;
+  // JS Date expects: new Date(year, month - 1, day)
+  const day = parseInt(parts[0], 10);
+  const month = parseInt(parts[1], 10) - 1; // Month is 0-indexed
+  const year = parseInt(parts[2], 10);
+  return new Date(year, month, day);
+}
+
+/**
  * Create a new manual sponsorship declaration (PriseEnCharge)
  */
 exports.createPriseEnCharge = async (req, res) => {
@@ -17,6 +101,16 @@ exports.createPriseEnCharge = async (req, res) => {
     } = req.body;
 
     console.log('📝 [PriseEnCharge] Creating new manual declaration');
+
+    // Validate input data
+    const validation = validatePriseEnChargeData(req.body);
+    if (!validation.isValid) {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation failed',
+        errors: validation.errors,
+      });
+    }
 
     // Verify the event exists
     const event = await prisma.event.findUnique({
@@ -47,10 +141,10 @@ exports.createPriseEnCharge = async (req, res) => {
       data: {
         nom,
         prenom,
-        dateNaissance: dateNaissance ? new Date(dateNaissance) : null,
-        carteIdentite: carteIdentite || null,
-        email: email || null,
-        specialite: specialite || null,
+        dateNaissance: dateNaissance ? parseDateDDMMYYYY(dateNaissance) : null,
+        carteIdentite,
+        email,
+        specialite,
         source: 'manuel',
         statut: 'en_attente',
         laboratoireId,
@@ -79,7 +173,7 @@ exports.createPriseEnCharge = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Prise en charge créée avec succès',
+      message: 'Declaration created successfully',
       data: priseEnCharge,
     });
   } catch (error) {
@@ -212,6 +306,27 @@ exports.updatePriseEnCharge = async (req, res) => {
 
     console.log('📝 [PriseEnCharge] Updating:', id);
 
+    // If updating data fields, validate them
+    if (nom || prenom || dateNaissance || carteIdentite || email || specialite) {
+      const dataToValidate = {
+        nom: nom || 'dummy', // Provide dummy values for fields not being updated
+        prenom: prenom || 'dummy',
+        dateNaissance: dateNaissance || '01/01/2000',
+        carteIdentite: carteIdentite || 'dummy',
+        email: email || 'dummy@email.com',
+        specialite: specialite || 'dummy',
+      };
+      
+      const validation = validatePriseEnChargeData(dataToValidate);
+      if (!validation.isValid) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: validation.errors,
+        });
+      }
+    }
+
     const priseEnCharge = await prisma.priseEnCharge.findUnique({
       where: { id },
     });
@@ -227,7 +342,7 @@ exports.updatePriseEnCharge = async (req, res) => {
     if (nom !== undefined) updateData.nom = nom;
     if (prenom !== undefined) updateData.prenom = prenom;
     if (dateNaissance !== undefined)
-      updateData.dateNaissance = dateNaissance ? new Date(dateNaissance) : null;
+      updateData.dateNaissance = dateNaissance ? parseDateDDMMYYYY(dateNaissance) : null;
     if (carteIdentite !== undefined) updateData.carteIdentite = carteIdentite;
     if (email !== undefined) updateData.email = email;
     if (specialite !== undefined) updateData.specialite = specialite;
@@ -246,7 +361,7 @@ exports.updatePriseEnCharge = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: 'Prise en charge mise à jour avec succès',
+      message: 'Declaration updated successfully',
       data: updated,
     });
   } catch (error) {
@@ -285,7 +400,7 @@ exports.deletePriseEnCharge = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: 'Prise en charge supprimée avec succès',
+      message: 'Declaration deleted successfully',
     });
   } catch (error) {
     console.error('❌ [PriseEnCharge] Error deleting:', error);

@@ -28,7 +28,7 @@ exports.getPendingSponsorships = async (req, res) => {
       },
     });
 
-    console.log(`✅ [SponsorshipController] Found ${sponsorships.length} pending sponsorships`);
+    console.log(`[SponsorshipController] Found ${sponsorships.length} pending sponsorships`);
 
     res.status(200).json({
       success: true,
@@ -36,7 +36,7 @@ exports.getPendingSponsorships = async (req, res) => {
       count: sponsorships.length,
     });
   } catch (error) {
-    console.error('❌ [SponsorshipController] Error fetching sponsorships:', error);
+    console.error(' [SponsorshipController] Error fetching sponsorships:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to fetch sponsorship requests',
@@ -52,7 +52,7 @@ exports.getAllSponsorshipsByLab = async (req, res) => {
   try {
     const { laboratoryId } = req.params;
 
-    console.log('🔍 [SponsorshipController] Fetching all sponsorships for lab:', laboratoryId);
+    console.log(' [SponsorshipController] Fetching all sponsorships for lab:', laboratoryId);
 
     const sponsorships = await prisma.eventRegistration.findMany({
       where: {
@@ -75,14 +75,14 @@ exports.getAllSponsorshipsByLab = async (req, res) => {
       },
     });
 
-    console.log(`✅ [SponsorshipController] Found ${sponsorships.length} total sponsorships`);
+    console.log(` [SponsorshipController] Found ${sponsorships.length} total sponsorships`);
 
     res.status(200).json({
       success: true,
       data: sponsorships,
     });
   } catch (error) {
-    console.error('❌ [SponsorshipController] Error fetching all sponsorships:', error);
+    console.error(' [SponsorshipController] Error fetching all sponsorships:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to fetch sponsorship history',
@@ -99,7 +99,7 @@ exports.approveSponorship = async (req, res) => {
     const { registrationId } = req.params;
     const { note } = req.body;
 
-    console.log('✅ [SponsorshipController] Approving sponsorship:', registrationId);
+    console.log(' [SponsorshipController] Approving sponsorship:', registrationId);
 
     // Check if registration exists
     const registration = await prisma.eventRegistration.findUnique({
@@ -138,7 +138,7 @@ exports.approveSponorship = async (req, res) => {
       },
     });
 
-    console.log('✅ [SponsorshipController] Sponsorship approved successfully');
+    console.log(' [SponsorshipController] Sponsorship approved successfully');
 
     // TODO: Send email notification to participant
 
@@ -148,7 +148,7 @@ exports.approveSponorship = async (req, res) => {
       data: updatedRegistration,
     });
   } catch (error) {
-    console.error('❌ [SponsorshipController] Error approving sponsorship:', error);
+    console.error(' [SponsorshipController] Error approving sponsorship:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to approve sponsorship',
@@ -165,7 +165,7 @@ exports.rejectSponorship = async (req, res) => {
     const { registrationId } = req.params;
     const { note } = req.body;
 
-    console.log('❌ [SponsorshipController] Rejecting sponsorship:', registrationId);
+    console.log(' [SponsorshipController] Rejecting sponsorship:', registrationId);
 
     // Check if registration exists
     const registration = await prisma.eventRegistration.findUnique({

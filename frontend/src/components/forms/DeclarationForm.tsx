@@ -25,30 +25,48 @@ import { toast } from 'sonner';
 import { useState } from 'react';
 
 const declarationSchema = z.object({
-  prenom: z.string().min(2, 'Le prénom doit contenir au moins 2 caractères'),
-  nom: z.string().min(2, 'Le nom doit contenir au moins 2 caractères'),
-  dateNaissance: z.string().optional(),
-  carteIdentite: z.string().optional(),
-  email: z.string().email('Adresse email invalide').optional().or(z.literal('')),
-  specialite: z.string().optional(),
+  prenom: z.string()
+    .min(2, 'First name must contain at least 2 characters')
+    .max(50, 'First name cannot exceed 50 characters')
+    .regex(/^[a-zA-ZÀ-ÿ\s\-']+$/, 'First name can only contain letters, spaces, hyphens or apostrophes'),
+  nom: z.string()
+    .min(2, 'Last name must contain at least 2 characters')
+    .max(50, 'Last name cannot exceed 50 characters')
+    .regex(/^[a-zA-ZÀ-ÿ\s\-']+$/, 'Last name can only contain letters, spaces, hyphens or apostrophes'),
+  dateNaissance: z.string()
+    .min(1, 'Date of birth is required')
+    .regex(/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[012])\/(19|20)\d{2}$/, 'Invalid date format (DD/MM/YYYY)'),
+  carteIdentite: z.string()
+    .min(5, 'ID card number must contain at least 5 characters')
+    .max(20, 'ID card number cannot exceed 20 characters'),
+  email: z.string()
+    .min(1, 'Email is required')
+    .email('Invalid email address')
+    .max(100, 'Email cannot exceed 100 characters'),
+  specialite: z.string()
+    .min(3, 'Medical specialty must contain at least 3 characters')
+    .max(100, 'Medical specialty cannot exceed 100 characters')
+    .regex(/^[a-zA-ZÀ-ÿ\s\-,.'/()]+$/, 'Medical specialty contains invalid characters'),
 });
 
 type DeclarationFormData = z.infer<typeof declarationSchema>;
 
 const specialties = [
-  'Cardiologie',
-  'Dermatologie',
-  'Endocrinologie',
-  'Gastro-entérologie',
-  'Médecine générale',
-  'Neurologie',
-  'Oncologie',
-  'Pédiatrie',
-  'Psychiatrie',
-  'Rhumatologie',
-  'Chirurgie',
-  'Anesthésie',
-  'Radiologie',
+  'Cardiology',
+  'Dermatology',
+  'Endocrinology',
+  'Gastroenterology',
+  'General Medicine',
+  'Neurology',
+  'Oncology',
+  'Pediatrics',
+  'Psychiatry',
+  'Rheumatology',
+  'Surgery',
+  'Anesthesia',
+  'Radiology',
+  'Internal Medicine',
+  'Emergency Medicine',
 ];
 
 interface DeclarationFormProps {
@@ -73,10 +91,10 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false
   const handleSubmit = async (data: DeclarationFormData) => {
     try {
       await onSubmit(data);
-      toast.success('Déclaration de prise en charge enregistrée avec succès');
+      toast.success('Declaration saved successfully');
       form.reset();
     } catch (error) {
-      toast.error('Erreur lors de l\'enregistrement de la déclaration');
+      toast.error('Error saving declaration');
     }
   };
 
@@ -88,11 +106,11 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false
     try {
       if (onSaveAndContinue) {
         await onSaveAndContinue(data);
-        toast.success('Déclaration enregistrée. Vous pouvez continuer.');
+        toast.success('Declaration saved. You can continue.');
         form.reset();
       }
     } catch (error) {
-      toast.error('Erreur lors de l\'enregistrement de la déclaration');
+      toast.error('Error saving declaration');
     }
   };
 
@@ -101,10 +119,10 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <UserPlus className="w-5 h-5" />
-          Nouvelle Déclaration de Prise en Charge
+          New Participant Declaration
         </CardTitle>
         <CardDescription>
-          Remplissez les informations du participant à déclarer
+          Fill in the participant information to declare
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -116,9 +134,9 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false
                 name="nom"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nom</FormLabel>
+                    <FormLabel>Last Name *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Dupont" {...field} />
+                      <Input placeholder="Doe" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -130,9 +148,9 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false
                 name="prenom"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Prénom</FormLabel>
+                    <FormLabel>First Name *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Jean" {...field} />
+                      <Input placeholder="John" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -144,9 +162,9 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false
                 name="dateNaissance"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Date de Naissance</FormLabel>
+                    <FormLabel>Date of Birth *</FormLabel>
                     <FormControl>
-                      <Input placeholder="15/06/1980" {...field} />
+                      <Input placeholder="DD/MM/YYYY (e.g., 15/06/1980)" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -158,7 +176,7 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false
                 name="carteIdentite"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Numéro de Carte d'Identité</FormLabel>
+                    <FormLabel>ID Card Number *</FormLabel>
                     <FormControl>
                       <Input placeholder="AB123456" {...field} />
                     </FormControl>
@@ -172,9 +190,9 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>Email *</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="jean.dupont@email.com" {...field} />
+                      <Input type="email" placeholder="john.doe@email.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -186,10 +204,10 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false
                 name="specialite"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Spécialité Médicale</FormLabel>
+                    <FormLabel>Medical Specialty *</FormLabel>
                     <FormControl>
                       <Input 
-                        placeholder="Entrez votre spécialité médicale" 
+                        placeholder="Enter your medical specialty" 
                         {...field} 
                       />
                     </FormControl>
@@ -208,7 +226,7 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false
                   disabled={isLoading}
                 >
                   {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  Enregistrer et Continuer
+                  Save and Continue
                 </Button>
               )}
               <Button type="submit" disabled={isLoading}>
@@ -217,7 +235,7 @@ export function DeclarationForm({ onSubmit, onSaveAndContinue, isLoading = false
                 ) : (
                   <Save className="w-4 h-4 mr-2" />
                 )}
-                Enregistrer
+                Save
               </Button>
             </div>
           </form>

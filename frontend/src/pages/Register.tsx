@@ -23,6 +23,8 @@ export default function Register() {
   const eventId = location.state?.eventId;
   const returnUrl = location.state?.returnUrl;
 
+  console.log('📄 Register page loaded - eventId:', eventId, 'returnUrl:', returnUrl);
+
   const [formData, setFormData] = useState({
     nom: '',
     prenom: '',
@@ -483,8 +485,12 @@ export default function Register() {
                 type="button"
                 onClick={() => {
                   // Preserve returnUrl through OAuth flow
+                  console.log('🔍 Register page - returnUrl from state:', returnUrl);
                   if (returnUrl) {
+                    console.log('✅ Saving returnUrl to sessionStorage:', returnUrl);
                     sessionStorage.setItem('returnUrl', returnUrl);
+                  } else {
+                    console.log('⚠️ No returnUrl to save - user may go to dashboard after OAuth');
                   }
                   window.location.href = 'http://localhost:5001/api/oauth/google';
                 }}

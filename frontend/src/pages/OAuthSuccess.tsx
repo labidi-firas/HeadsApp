@@ -36,8 +36,10 @@ export default function OAuthSuccess() {
 
           // Check for pending returnUrl (e.g., from event registration flow)
           const pendingReturnUrl = sessionStorage.getItem('returnUrl');
+          console.log('🔍 OAuthSuccess - pendingReturnUrl from sessionStorage:', pendingReturnUrl);
 
           if (!isComplete) {
+            console.log('⚠️ Profile incomplete - redirecting to CompleteProfile');
             // Rediriger vers complete-profile avec les infos du profil
             const params = new URLSearchParams();
             if (userId) params.append('userId', userId);
@@ -50,11 +52,14 @@ export default function OAuthSuccess() {
 
             navigate(`/complete-profile?${params.toString()}`, { replace: true });
           } else {
+            console.log('✅ Profile complete');
             // If there's a pending returnUrl (e.g. event registration), go there
             if (pendingReturnUrl) {
+              console.log('✅ Redirecting to returnUrl:', pendingReturnUrl);
               sessionStorage.removeItem('returnUrl');
               navigate(pendingReturnUrl, { state: { fromRegistration: true }, replace: true });
             } else {
+              console.log('ℹ️ No returnUrl - redirecting to dashboard for role:', user.role);
               // Rediriger vers le dashboard approprié
               const roleRoutes: Record<string, string> = {
                 LABORATORY: '/dashboard',

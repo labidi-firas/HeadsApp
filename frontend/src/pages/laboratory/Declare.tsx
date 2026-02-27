@@ -102,7 +102,7 @@ export default function Declare() {
       <div className="max-w-3xl mx-auto space-y-6 animate-fade-in-up">
         <Button variant="ghost" onClick={() => navigate(-1)}>
           <ArrowLeft className="w-4 h-4 mr-2" />
-          Retour
+          Back
         </Button>
 
         <DeclarationForm 
