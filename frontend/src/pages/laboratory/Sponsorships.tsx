@@ -158,6 +158,13 @@ export default function Sponsorships() {
             identityCard: pec.carteIdentite || '',
             email: pec.email || '',
             specialty: pec.specialite || '',
+            telephone: pec.telephone || '',
+            ville: pec.ville || '',
+            codePostal: pec.codePostal || '',
+            adresse: pec.adresse || '',
+            institution: pec.institution || '',
+            fonction: pec.fonction || '',
+            notes: pec.notes || '',
           },
           status: pec.statut === 'VALIDE' ? 'validated' : 
                   pec.statut === 'REJETE' ? 'rejected' : 'pending',

@@ -8,6 +8,13 @@ export interface PriseEnCharge {
   carteIdentite?: string;
   email?: string;
   specialite?: string;
+  telephone?: string;
+  ville?: string;
+  codePostal?: string;
+  adresse?: string;
+  institution?: string;
+  fonction?: string;
+  notes?: string;
   source: string;
   statut: string;
   scoreSimilarite?: number;
@@ -36,6 +43,13 @@ export interface CreatePriseEnChargeData {
   carteIdentite?: string;
   email?: string;
   specialite?: string;
+  telephone?: string;
+  ville?: string;
+  codePostal?: string;
+  adresse?: string;
+  institution?: string;
+  fonction?: string;
+  notes?: string;
   eventId: string;
   laboratoireId: string;
 }
@@ -47,6 +61,13 @@ export interface UpdatePriseEnChargeData {
   carteIdentite?: string;
   email?: string;
   specialite?: string;
+  telephone?: string;
+  ville?: string;
+  codePostal?: string;
+  adresse?: string;
+  institution?: string;
+  fonction?: string;
+  notes?: string;
   statut?: string;
 }
 

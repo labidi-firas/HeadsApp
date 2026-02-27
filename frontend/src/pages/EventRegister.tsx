@@ -32,7 +32,7 @@ export default function EventRegister() {
   const { isAuthenticated } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [accountOption, setAccountOption] = useState<'auto' | 'manual' | 'existing'>('auto');
+  const [accountOption, setAccountOption] = useState<'auto' | 'manual' | 'existing' | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [event, setEvent] = useState<Event | null>(null);
@@ -588,7 +588,8 @@ export default function EventRegister() {
           </div>
         )}
 
-        {/* Form */}
+        {/* Form - Only show if account option selected OR user is authenticated */}
+        {(accountOption || isAuthenticated || fromRegistration) && (
         <div className="rounded-2xl border border-gray-200 bg-white shadow-lg">
           <div className="px-6 sm:px-8 py-5 border-b border-gray-200">
             <h2 className="text-lg font-semibold text-gray-900">Registration Details</h2>
@@ -785,6 +786,7 @@ export default function EventRegister() {
             </div>
           </form>
         </div>
+        )}
       </div>
     </div>
   );

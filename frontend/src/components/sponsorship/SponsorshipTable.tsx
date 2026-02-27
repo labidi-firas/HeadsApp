@@ -159,6 +159,11 @@ export function SponsorshipTable({
               <TableHead>Name</TableHead>
               <TableHead>Date of Birth</TableHead>
               <TableHead>ID Card</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Phone</TableHead>
+              <TableHead>Institution</TableHead>
+              <TableHead>Function</TableHead>
+              <TableHead>City</TableHead>
               <TableHead>AI Score</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -181,9 +186,26 @@ export function SponsorshipTable({
                 <TableCell className="font-medium">
                   {sponsorship.participant.prenom} {sponsorship.participant.nom}
                 </TableCell>
-                <TableCell>{sponsorship.participant.dateOfBirth}</TableCell>
+                <TableCell>
+                  {sponsorship.participant.dateOfBirth || <span className="text-muted-foreground">-</span>}
+                </TableCell>
                 <TableCell className="font-mono text-sm">
-                  {sponsorship.participant.identityCard}
+                  {sponsorship.participant.identityCard || <span className="text-muted-foreground">-</span>}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {sponsorship.participant.email || <span className="text-muted-foreground">-</span>}
+                </TableCell>
+                <TableCell className="text-sm whitespace-nowrap">
+                  {sponsorship.participant.telephone || <span className="text-muted-foreground">-</span>}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {sponsorship.participant.institution || <span className="text-muted-foreground">-</span>}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {sponsorship.participant.fonction || <span className="text-muted-foreground">-</span>}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {sponsorship.participant.ville || <span className="text-muted-foreground">-</span>}
                 </TableCell>
                 <TableCell>
                   <ScoreBadge score={sponsorship.similarityScore} />

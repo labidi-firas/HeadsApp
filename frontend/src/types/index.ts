@@ -118,6 +118,13 @@ export interface Participant {
   identityCard: string;
   email: string;
   specialty: string;
+  telephone?: string;
+  ville?: string;
+  codePostal?: string;
+  adresse?: string;
+  institution?: string;
+  fonction?: string;
+  notes?: string;
 }
 
 export interface MatchDetails {

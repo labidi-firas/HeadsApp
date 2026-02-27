@@ -96,6 +96,13 @@ exports.createPriseEnCharge = async (req, res) => {
       carteIdentite,
       email,
       specialite,
+      telephone,
+      ville,
+      codePostal,
+      adresse,
+      institution,
+      fonction,
+      notes,
       eventId,
       laboratoireId,
     } = req.body;
@@ -145,6 +152,13 @@ exports.createPriseEnCharge = async (req, res) => {
         carteIdentite,
         email,
         specialite,
+        telephone: telephone || null,
+        ville: ville || null,
+        codePostal: codePostal || null,
+        adresse: adresse || null,
+        institution: institution || null,
+        fonction: fonction || null,
+        notes: notes || null,
         source: 'manuel',
         statut: 'en_attente',
         laboratoireId,
@@ -230,12 +244,24 @@ exports.getPrisesEnChargeByLab = async (req, res) => {
       },
     });
 
+    // Format dates for frontend display
+    const formattedPrisesEnCharge = prisesEnCharge.map(pec => ({
+      ...pec,
+      dateNaissance: pec.dateNaissance 
+        ? new Date(pec.dateNaissance).toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+          }).replace(/\//g, '/') // DD/MM/YYYY format
+        : null,
+    }));
+
     console.log(`✅ [PriseEnCharge] Found ${prisesEnCharge.length} declarations`);
 
     res.status(200).json({
       success: true,
-      data: prisesEnCharge,
-      count: prisesEnCharge.length,
+      data: formattedPrisesEnCharge,
+      count: formattedPrisesEnCharge.length,
     });
   } catch (error) {
     console.error('❌ [PriseEnCharge] Error fetching:', error);
@@ -301,6 +327,13 @@ exports.updatePriseEnCharge = async (req, res) => {
       carteIdentite,
       email,
       specialite,
+      telephone,
+      ville,
+      codePostal,
+      adresse,
+      institution,
+      fonction,
+      notes,
       statut,
     } = req.body;
 
@@ -346,6 +379,13 @@ exports.updatePriseEnCharge = async (req, res) => {
     if (carteIdentite !== undefined) updateData.carteIdentite = carteIdentite;
     if (email !== undefined) updateData.email = email;
     if (specialite !== undefined) updateData.specialite = specialite;
+    if (telephone !== undefined) updateData.telephone = telephone;
+    if (ville !== undefined) updateData.ville = ville;
+    if (codePostal !== undefined) updateData.codePostal = codePostal;
+    if (adresse !== undefined) updateData.adresse = adresse;
+    if (institution !== undefined) updateData.institution = institution;
+    if (fonction !== undefined) updateData.fonction = fonction;
+    if (notes !== undefined) updateData.notes = notes;
     if (statut !== undefined) updateData.statut = statut;
 
     const updated = await prisma.priseEnCharge.update({
@@ -512,7 +552,7 @@ exports.importParticipants = async (req, res) => {
     // Validate required fields for all participants
     const errors = [];
     participants.forEach((participant, index) => {
-      const { nom, prenom, email, specialite, eventId, laboratoireId } = participant;
+      const { nom, prenom, email, specialite, eventId, laboratoireId, dateNaissance } = participant;
       
       if (!nom || !prenom || !email || !specialite) {
         errors.push(`Participant ${index + 1}: Missing required fields`);
@@ -530,6 +570,11 @@ exports.importParticipants = async (req, res) => {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (email && !emailRegex.test(email)) {
         errors.push(`Participant ${index + 1}: Invalid email format`);
+      }
+
+      // Validate date format if provided
+      if (dateNaissance && !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[012])\/(19|20)\d{2}$/.test(dateNaissance)) {
+        errors.push(`Participant ${index + 1}: Invalid date format (DD/MM/YYYY)`);
       }
     });
 
@@ -579,6 +624,15 @@ exports.importParticipants = async (req, res) => {
             prenom: participant.prenom,
             email: participant.email,
             specialite: participant.specialite,
+            dateNaissance: participant.dateNaissance ? parseDateDDMMYYYY(participant.dateNaissance) : null,
+            carteIdentite: participant.carteIdentite || null,
+            telephone: participant.telephone || null,
+            ville: participant.ville || null,
+            codePostal: participant.codePostal || participant.code_postal || null,
+            adresse: participant.adresse || null,
+            institution: participant.institution || null,
+            fonction: participant.fonction || null,
+            notes: participant.notes || null,
             eventId: participant.eventId,
             laboratoireId: participant.laboratoireId,
             source: 'import',

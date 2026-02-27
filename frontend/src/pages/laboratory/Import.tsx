@@ -33,8 +33,27 @@ export default function Import() {
   const [isParsing, setIsParsing] = useState(false);
   const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>({});
 
   const requiredFields = ['nom', 'prenom', 'email', 'specialite'];
+  const optionalFields = ['dateNaissance', 'carteIdentite', 'telephone', 'ville', 'codePostal', 'adresse', 'institution', 'fonction', 'notes'];
+
+  // Field labels mapping (internal name -> display label)
+  const fieldLabels: Record<string, string> = {
+    nom: 'Last Name',
+    prenom: 'First Name',
+    email: 'Email',
+    specialite: 'Specialty',
+    dateNaissance: 'Date of Birth',
+    carteIdentite: 'ID Card',
+    telephone: 'Phone',
+    ville: 'City',
+    codePostal: 'Postal Code',
+    adresse: 'Address',
+    institution: 'Institution',
+    fonction: 'Function',
+    notes: 'Notes',
+  };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -159,6 +178,15 @@ export default function Import() {
       prenom: ['prenom', 'prénom', 'first name', 'firstname', 'given name'],
       email: ['email', 'e-mail', 'mail', 'courriel'],
       specialite: ['specialite', 'spécialité', 'specialty', 'speciality', 'spécialité médicale'],
+      dateNaissance: ['date_naissance', 'date de naissance', 'date of birth', 'dob', 'birth date', 'naissance'],
+      carteIdentite: ['carte_identite', 'carte identite', 'carte d\'identité', 'id card', 'identity card', 'cin', 'cni'],
+      telephone: ['telephone', 'téléphone', 'phone', 'tel', 'mobile', 'gsm'],
+      ville: ['ville', 'city', 'town'],
+      codePostal: ['code_postal', 'code postal', 'postal code', 'zip code', 'zip', 'postcode'],
+      adresse: ['adresse', 'address', 'street', 'rue'],
+      institution: ['institution', 'organization', 'organisation', 'company', 'etablissement'],
+      fonction: ['fonction', 'function', 'position', 'job title', 'title', 'poste'],
+      notes: ['notes', 'note', 'comments', 'remarques', 'observations'],
     };
 
     headers.forEach(header => {
@@ -173,6 +201,13 @@ export default function Import() {
     });
 
     setColumnMapping(mapping);
+    
+    // Initialize all columns as visible by default
+    const visibility: Record<string, boolean> = {};
+    headers.forEach(header => {
+      visibility[header] = true;
+    });
+    setVisibleColumns(visibility);
   };
 
   const validateData = (): boolean => {
@@ -181,7 +216,7 @@ export default function Import() {
     // Check if all required fields are mapped
     requiredFields.forEach(field => {
       if (!columnMapping[field]) {
-        errors.push(`Required field "${field}" is not mapped`);
+        errors.push(`Required field "${fieldLabels[field] || field}" is not mapped`);
       }
     });
 
@@ -198,7 +233,7 @@ export default function Import() {
         const value = row[columnName];
         
         if (!value || String(value).trim() === '') {
-          dataErrors.push(`Row ${index + 1}: Missing ${field}`);
+          dataErrors.push(`Row ${index + 1}: Missing ${fieldLabels[field] || field}`);
         }
       });
 
@@ -378,27 +413,110 @@ export default function Import() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
-                  {requiredFields.map(field => (
-                    <div key={field} className="flex items-center gap-4">
-                      <label className="w-32 text-sm font-medium flex items-center gap-1">
-                        {field}
-                        {requiredFields.includes(field) && (
-                          <span className="text-red-500">*</span>
-                        )}
-                      </label>
-                      <select
-                        value={columnMapping[field] || ''}
-                        onChange={(e) => setColumnMapping({ ...columnMapping, [field]: e.target.value })}
-                        className="flex-1 px-3 py-2 border rounded-md"
+                {/* Column Visibility Controls */}
+                <div className="mb-6 p-4 bg-muted/30 rounded-lg border">
+                  <h4 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                    <FileSpreadsheet className="h-4 w-4" />
+                    Column Visibility
+                  </h4>
+                  <p className="text-xs text-muted-foreground mb-3">
+                    Select which columns to display in the mapping and preview
+                  </p>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    {headers.map(header => (
+                      <label
+                        key={header}
+                        className="flex items-center gap-2 cursor-pointer hover:bg-background/50 p-2 rounded transition-colors"
                       >
-                        <option value="">-- Select column --</option>
-                        {headers.map(header => (
-                          <option key={header} value={header}>{header}</option>
-                        ))}
-                      </select>
-                    </div>
-                  ))}
+                        <input
+                          type="checkbox"
+                          checked={visibleColumns[header] ?? true}
+                          onChange={(e) => setVisibleColumns({
+                            ...visibleColumns,
+                            [header]: e.target.checked
+                          })}
+                          className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
+                        />
+                        <span className="text-sm truncate" title={header}>
+                          {header}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const allVisible: Record<string, boolean> = {};
+                        headers.forEach(h => allVisible[h] = true);
+                        setVisibleColumns(allVisible);
+                      }}
+                    >
+                      Select All
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const allHidden: Record<string, boolean> = {};
+                        headers.forEach(h => allHidden[h] = false);
+                        setVisibleColumns(allHidden);
+                      }}
+                    >
+                      Deselect All
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Field Mapping */}
+                <div className="space-y-3">
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-semibold text-foreground">Required Fields</h4>
+                    {requiredFields.map(field => (
+                      <div key={field} className="flex items-center gap-4">
+                        <label className="w-32 text-sm font-medium flex items-center gap-1">
+                          {fieldLabels[field] || field}
+                          {requiredFields.includes(field) && (
+                            <span className="text-red-500">*</span>
+                          )}
+                        </label>
+                        <select
+                          value={columnMapping[field] || ''}
+                          onChange={(e) => setColumnMapping({ ...columnMapping, [field]: e.target.value })}
+                          className="flex-1 px-3 py-2 border rounded-md"
+                        >
+                          <option value="">-- Select column --</option>
+                          {headers.filter(h => visibleColumns[h] ?? true).map(header => (
+                            <option key={header} value={header}>{header}</option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-3 pt-4 border-t">
+                    <h4 className="text-sm font-semibold text-foreground">Optional Fields</h4>
+                    {optionalFields.map(field => (
+                      <div key={field} className="flex items-center gap-4">
+                        <label className="w-32 text-sm font-medium">
+                          {fieldLabels[field] || field}
+                        </label>
+                        <select
+                          value={columnMapping[field] || ''}
+                          onChange={(e) => setColumnMapping({ ...columnMapping, [field]: e.target.value })}
+                          className="flex-1 px-3 py-2 border rounded-md"
+                        >
+                          <option value="">-- Select column --</option>
+                          {headers.filter(h => visibleColumns[h] ?? true).map(header => (
+                            <option key={header} value={header}>{header}</option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -436,25 +554,29 @@ export default function Import() {
                     <thead className="border-b bg-muted/50">
                       <tr>
                         <th className="px-3 py-2 text-left font-medium">#</th>
-                        {Object.keys(columnMapping).map(field => (
-                          <th key={field} className="px-3 py-2 text-left font-medium">
-                            {field}
-                            {requiredFields.includes(field) && (
-                              <span className="text-red-500 ml-1">*</span>
-                            )}
-                          </th>
-                        ))}
+                        {Object.entries(columnMapping)
+                          .filter(([_, columnName]) => visibleColumns[columnName] ?? true)
+                          .map(([field]) => (
+                            <th key={field} className="px-3 py-2 text-left font-medium">
+                              {fieldLabels[field] || field}
+                              {requiredFields.includes(field) && (
+                                <span className="text-red-500 ml-1">*</span>
+                              )}
+                            </th>
+                          ))}
                       </tr>
                     </thead>
                     <tbody>
                       {parsedData.slice(0, 10).map((row, index) => (
                         <tr key={index} className="border-b hover:bg-muted/30">
                           <td className="px-3 py-2 text-muted-foreground">{index + 1}</td>
-                          {Object.entries(columnMapping).map(([field, columnName]) => (
-                            <td key={field} className="px-3 py-2">
-                              {row[columnName] || <span className="text-muted-foreground">-</span>}
-                            </td>
-                          ))}
+                          {Object.entries(columnMapping)
+                            .filter(([_, columnName]) => visibleColumns[columnName] ?? true)
+                            .map(([field, columnName]) => (
+                              <td key={field} className="px-3 py-2">
+                                {row[columnName] || <span className="text-muted-foreground">-</span>}
+                              </td>
+                            ))}
                         </tr>
                       ))}
                     </tbody>

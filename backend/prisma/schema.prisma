@@ -202,6 +202,13 @@ model PriseEnCharge {
   carteIdentite   String?
   email           String?
   specialite      String?
+  telephone       String?
+  ville           String?
+  codePostal      String?
+  adresse         String?
+  institution     String?
+  fonction        String?
+  notes           String?
   source          String    @default("manuel")
   statut          String    @default("en_attente")
   scoreSimilarite Float?
