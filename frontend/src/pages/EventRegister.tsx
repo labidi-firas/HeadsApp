@@ -32,7 +32,7 @@ export default function EventRegister() {
   const { isAuthenticated } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [accountOption, setAccountOption] = useState<'auto' | 'manual' | 'existing' | null>(null);
+  const [accountOption, setAccountOption] = useState<'auto' | 'manual' | 'existing' | 'skip' | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [event, setEvent] = useState<Event | null>(null);
@@ -291,7 +291,7 @@ export default function EventRegister() {
     let isValid = true;
 
     // Validate required fields
-    const requiredFields = ['prenom', 'nom', 'email', 'phone', 'specialty', 'fonction', 'institution', 'requestedLaboratoryId'];
+    const requiredFields = ['prenom', 'nom', 'email', 'phone', 'specialty', 'fonction', 'institution'];
     requiredFields.forEach((field) => {
       const error = validateField(field, formData[field as keyof typeof formData]);
       if (error) {
@@ -329,6 +329,9 @@ export default function EventRegister() {
 
     setIsSubmitting(true);
 
+    // If user is authenticated and accountOption is null, set it to 'skip'
+    const finalAccountOption = isAuthenticated && !accountOption ? 'skip' : accountOption;
+
     try {
       // Call API to register for event
       const response = await fetch(`http://localhost:5001/api/events/${eventId}/register`, {
@@ -336,6 +339,7 @@ export default function EventRegister() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Send cookies (authentication token)
         body: JSON.stringify({
           prenom: formData.prenom,
           nom: formData.nom,
@@ -345,7 +349,7 @@ export default function EventRegister() {
           fonction: formData.fonction,
           institution: formData.institution,
           motivation: formData.motivation,
-          accountOption,
+          accountOption: finalAccountOption,
           requestedLaboratoryId: formData.requestedLaboratoryId || undefined,
         }),
       });
@@ -361,7 +365,7 @@ export default function EventRegister() {
 
       toast({
         title: 'Registration submitted!',
-        description: data.data.message || (accountOption === 'auto'
+        description: data.data.message || (finalAccountOption === 'auto'
           ? 'Your account credentials will be sent to your email.'
           : 'Your registration request has been sent successfully.')
       });

@@ -129,3 +129,49 @@ export async function getEventStats(): Promise<EventStats> {
 export async function updateEventStatuses(): Promise<void> {
   await axiosInstance.post(`${API_URL}/update-statuses`);
 }
+
+/**
+ * Event Registration Types
+ */
+export interface EventRegistration {
+  id: string;
+  eventId: string;
+  prenom: string;
+  nom: string;
+  email: string;
+  phone?: string;
+  specialty: string;
+  fonction: string;
+  institution?: string;
+  motivation?: string;
+  accountOption: string;
+  userId?: string;
+  requestedLaboratoryId?: string;
+  sponsorshipStatus: string;
+  sponsorshipNote?: string;
+  sponsorshipDate?: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  event?: {
+    id: string;
+    nom: string;
+    dateDebut: string;
+    dateFin: string;
+    location?: any;
+    statut: string;
+  };
+}
+
+/**
+ * Get user's event registrations
+ */
+export async function getMyRegistrations(userId: string, email?: string): Promise<EventRegistration[]> {
+  const params = new URLSearchParams();
+  params.append('userId', userId);
+  if (email) {
+    params.append('email', email);
+  }
+  const response = await axiosInstance.get(`${API_URL}/my-registrations?${params.toString()}`);
+  return response.data.data;
+}

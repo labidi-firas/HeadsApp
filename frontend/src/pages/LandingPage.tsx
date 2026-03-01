@@ -35,46 +35,58 @@ function HeroSection({ searchQuery, onSearchChange }: { searchQuery: string; onS
   ];
 
   return (
-    <section className="relative overflow-hidden border-b border-border">
-      {/* Subtle grid pattern */}
-      <div
-        className="absolute inset-0 opacity-[0.03]"
-        style={{
-          backgroundImage: `linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)`,
-          backgroundSize: '60px 60px',
-        }}
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-primary/[0.03] via-transparent to-background" />
+    <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {/* Gradient Orbs */}
+        <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute top-1/4 right-0 w-[600px] h-[600px] bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+        <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-gradient-to-br from-indigo-500/20 to-blue-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+        
+        {/* Grid Pattern */}
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:60px_60px]"></div>
+        
+        {/* Floating Particles */}
+        <div className="absolute top-1/4 left-1/4 w-2 h-2 bg-blue-400/60 rounded-full animate-ping" style={{ animationDuration: '3s' }}></div>
+        <div className="absolute top-1/3 right-1/3 w-1.5 h-1.5 bg-purple-400/60 rounded-full animate-ping" style={{ animationDuration: '2.5s', animationDelay: '0.5s' }}></div>
+        <div className="absolute bottom-1/4 left-1/3 w-2 h-2 bg-cyan-400/60 rounded-full animate-ping" style={{ animationDuration: '4s', animationDelay: '1s' }}></div>
+        <div className="absolute top-1/2 right-1/4 w-1 h-1 bg-pink-400/60 rounded-full animate-ping" style={{ animationDuration: '3.5s', animationDelay: '1.5s' }}></div>
+        <div className="absolute bottom-1/3 right-1/2 w-1.5 h-1.5 bg-indigo-400/60 rounded-full animate-ping" style={{ animationDuration: '2.8s', animationDelay: '0.8s' }}></div>
+        
+        {/* Glowing Lines */}
+        <div className="absolute top-0 left-1/2 w-px h-full bg-gradient-to-b from-transparent via-blue-500/20 to-transparent"></div>
+        <div className="absolute top-1/2 left-0 w-full h-px bg-gradient-to-r from-transparent via-purple-500/20 to-transparent"></div>
+      </div>
       
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16 sm:pt-28 sm:pb-20">
         <div className="text-center max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-2 bg-primary/[0.08] border border-primary/[0.12] rounded-md px-3 py-1.5 mb-8">
-            <Activity className="w-3.5 h-3.5 text-primary" />
-            <span className="text-[11px] font-semibold text-primary uppercase tracking-[0.15em]">Medical Events Platform</span>
+          <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-md px-3 py-1.5 mb-8 backdrop-blur-sm">
+            <Activity className="w-3.5 h-3.5 text-blue-300" />
+            <span className="text-[11px] font-semibold text-blue-100 uppercase tracking-[0.15em]">Medical Events Platform</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold text-foreground leading-[1.15] tracking-tight mb-4">
+          <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold text-white leading-[1.15] tracking-tight mb-4">
             Discover & Register for
             <br />
-            <span className="text-primary">Medical Events</span>
+            <span className="text-blue-300">Medical Events</span>
           </h1>
 
-          <p className="text-[15px] text-muted-foreground max-w-lg mx-auto mb-10 leading-relaxed">
+          <p className="text-[15px] text-blue-100/80 max-w-lg mx-auto mb-10 leading-relaxed">
             Browse upcoming medical congresses, symposiums, and forums. 
             Register with one click and manage your participation seamlessly.
           </p>
 
           {/* Search */}
           <div className="relative max-w-lg mx-auto mb-14">
-            <div className="relative flex items-center bg-card border border-border rounded-lg shadow-sm">
-              <Search className="absolute left-3.5 text-muted-foreground w-4 h-4" />
+            <div className="relative flex items-center bg-white/95 backdrop-blur-sm border border-white/20 rounded-lg shadow-lg">
+              <Search className="absolute left-3.5 text-slate-500 w-4 h-4" />
               <Input
                 placeholder="Search events by name or location..."
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="border-0 h-12 text-sm pl-10 pr-24 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"
+                className="border-0 h-12 text-sm pl-10 pr-24 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent text-slate-900 placeholder:text-slate-500"
               />
-              <Button size="sm" className="absolute right-1.5 h-9 px-4 rounded-md text-xs font-semibold">
+              <Button size="sm" className="absolute right-1.5 h-9 px-4 rounded-md text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white">
                 Search
               </Button>
             </div>
@@ -86,11 +98,11 @@ function HeroSection({ searchQuery, onSearchChange }: { searchQuery: string; onS
           {stats.map((stat) => (
             <div
               key={stat.label}
-              className="flex flex-col items-center gap-1.5 p-4 rounded-lg border border-border/60 bg-card/50"
+              className="flex flex-col items-center gap-1.5 p-4 rounded-lg border border-white/20 bg-white/10 backdrop-blur-sm"
             >
-              <stat.icon className="w-4 h-4 text-primary" />
-              <span className="text-xl font-bold text-foreground leading-none">{stat.value}</span>
-              <span className="text-[11px] text-muted-foreground font-medium">{stat.label}</span>
+              <stat.icon className="w-4 h-4 text-blue-300" />
+              <span className="text-xl font-bold text-white leading-none">{stat.value}</span>
+              <span className="text-[11px] text-blue-100/70 font-medium">{stat.label}</span>
             </div>
           ))}
         </div>

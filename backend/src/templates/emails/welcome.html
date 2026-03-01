@@ -5,88 +5,144 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Welcome to HeadsApp</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f4f6fb;font-family:'Segoe UI',Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6fb;padding:40px 20px;">
+<body style="margin:0;padding:0;background:linear-gradient(135deg,#E9D7FE 0%,#DDD6FE 50%,#FED7E2 100%);font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:40px 20px;">
     <tr>
       <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;box-shadow:0 4px 6px rgba(0,0,0,0.1);">
 
-          <!-- HEADER -->
+          <!-- LOGO HEADER -->
           <tr>
-            <td style="background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);padding:40px 48px;border-radius:12px 12px 0 0;text-align:center;">
-              <div style="display:inline-block;background:rgba(255,255,255,0.15);border-radius:50%;width:64px;height:64px;line-height:64px;font-size:32px;margin-bottom:16px;">🎉</div>
-              <h1 style="color:#ffffff;font-size:28px;margin:0;letter-spacing:-0.3px;">Welcome to HeadsApp!</h1>
-              <p style="color:rgba(255,255,255,0.85);margin:8px 0 0;font-size:15px;">Your account is ready</p>
+            <td style="background:#8B5CF6;padding:32px 48px;border-radius:16px 16px 0 0;text-align:center;">
+              <div style="background:#ffffff;display:inline-block;padding:12px 24px;border-radius:8px;">
+                <span style="color:#8B5CF6;font-size:22px;font-weight:800;letter-spacing:-0.5px;">HEADSAPP</span>
+              </div>
+            </td>
+          </tr>
+
+          <!-- ILLUSTRATION -->
+          <tr>
+            <td style="background:#F5F3FF;padding:40px 48px 20px;text-align:center;">
+              <!-- Party Celebration SVG -->
+              <svg width="120" height="90" viewBox="0 0 120 90" style="margin-bottom:16px;">
+                <circle cx="60" cy="45" r="35" fill="#DDD6FE" stroke="#8B5CF6" stroke-width="3"/>
+                <path d="M40 45 L50 55 L75 30" fill="none" stroke="#8B5CF6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Stars -->
+                <circle cx="25" cy="20" r="3" fill="#FCD34D" opacity="0.8"/>
+                <circle cx="95" cy="25" r="4" fill="#FCD34D" opacity="0.6"/>
+                <circle cx="80" cy="12" r="2" fill="#FCD34D" opacity="0.9"/>
+                <circle cx="30" cy="70" r="2" fill="#FCD34D" opacity="0.7"/>
+                <circle cx="90" cy="65" r="3" fill="#FCD34D" opacity="0.8"/>
+              </svg>
+              <h1 style="color:#1F2937;font-size:28px;margin:16px 0 8px;font-weight:700;">Welcome to HeadsApp! 🎉</h1>
+              <p style="color:#6B7280;margin:0;font-size:15px;line-height:1.5;">Your account is ready to use</p>
             </td>
           </tr>
 
           <!-- BODY -->
           <tr>
-            <td style="background:#ffffff;padding:40px 48px;">
-              <p style="color:#374151;font-size:16px;line-height:1.7;margin:0 0 16px;">
-                Hello <strong>{{USER_NAME}}</strong>,
+            <td style="background:#ffffff;padding:32px 48px;">
+              <p style="color:#4B5563;font-size:15px;line-height:1.6;margin:0 0 24px;text-align:center;">
+                Hello <strong style="color:#1F2937;">{{USER_NAME}}</strong>, welcome aboard! We're excited to have you join the HeadsApp community.
               </p>
 
               <!-- SUCCESS BOX -->
               <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
                 <tr>
-                  <td style="background:#ecfdf5;border-left:4px solid #10b981;border-radius:4px;padding:16px 20px;">
-                    <p style="color:#065f46;font-size:15px;margin:0;font-weight:600;">✅ Your account has been created successfully!</p>
+                  <td style="background:#ECFDF5;border:2px solid #10B981;border-radius:8px;padding:16px 20px;text-align:center;">
+                    <p style="color:#065F46;font-size:15px;margin:0;font-weight:600;">✅ Your account is active and ready!</p>
                   </td>
                 </tr>
               </table>
 
               <!-- ACCOUNT INFO -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;margin:0 0 28px;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F3FF;border:2px solid #C4B5FD;border-radius:12px;margin:0 0 28px;">
                 <tr>
-                  <td style="padding:20px 24px;">
-                    <p style="color:#374151;font-size:14px;font-weight:600;margin:0 0 12px;">Your account details</p>
+                  <td style="padding:24px 28px;">
+                    <p style="color:#1F2937;font-size:15px;font-weight:700;margin:0 0 16px;">📄 Account Details</p>
                     <table width="100%" cellpadding="0" cellspacing="0">
                       <tr>
-                        <td style="padding:6px 0;color:#6b7280;font-size:14px;width:40%;">Email</td>
-                        <td style="padding:6px 0;color:#111827;font-size:14px;font-weight:500;">{{USER_EMAIL}}</td>
+                        <td style="padding:8px 0;color:#6B7280;font-size:14px;width:35%;font-weight:500;">Email</td>
+                        <td style="padding:8px 0;color:#1F2937;font-size:14px;font-weight:600;">{{USER_EMAIL}}</td>
                       </tr>
                       <tr>
-                        <td style="padding:6px 0;color:#6b7280;font-size:14px;">Role</td>
-                        <td style="padding:6px 0;color:#111827;font-size:14px;font-weight:500;">{{USER_ROLE}}</td>
+                        <td style="padding:8px 0;color:#6B7280;font-size:14px;font-weight:500;">Role</td>
+                        <td style="padding:8px 0;color:#1F2937;font-size:14px;font-weight:600;">{{USER_ROLE}}</td>
                       </tr>
                       <tr>
-                        <td style="padding:6px 0;color:#6b7280;font-size:14px;">Status</td>
-                        <td style="padding:6px 0;font-size:14px;"><span style="color:#059669;font-weight:600;">Active</span></td>
+                        <td style="padding:8px 0;color:#6B7280;font-size:14px;font-weight:500;">Status</td>
+                        <td style="padding:8px 0;font-size:14px;"><span style="background:#10B981;color:#ffffff;padding:4px 12px;border-radius:4px;font-weight:600;font-size:12px;">ACTIVE</span></td>
                       </tr>
                     </table>
                   </td>
                 </tr>
               </table>
 
-              <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 28px;">
-                You can now log in and access all platform features. If you have any questions, don't hesitate to reach out to our support team.
-              </p>
-
               <!-- CTA BUTTON -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 32px;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
                 <tr>
                   <td align="center">
                     <a href="{{LOGIN_URL}}"
-                       style="display:inline-block;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#ffffff;text-decoration:none;padding:16px 40px;border-radius:8px;font-size:16px;font-weight:600;">
-                      Sign In to HeadsApp
+                       style="display:inline-block;background:#8B5CF6;color:#ffffff;text-decoration:none;padding:14px 48px;border-radius:8px;font-size:15px;font-weight:600;box-shadow:0 2px 4px rgba(139,92,246,0.3);">
+                      Sign In to HeadsApp →
                     </a>
                   </td>
                 </tr>
               </table>
 
-              <p style="color:#6b7280;font-size:14px;line-height:1.6;margin:0;">
-                Best regards,<br>
-                <strong style="color:#374151;">The HeadsApp Team</strong>
-              </p>
+              <!-- INFO BOX -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+                <tr>
+                  <td style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:8px;padding:16px 20px;">
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td width="32" valign="top">
+                          <div style="background:#8B5CF6;color:#ffffff;width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font-size:16px;font-weight:bold;">i</div>
+                        </td>
+                        <td valign="top">
+                          <p style="color:#4338CA;font-size:13px;margin:0;line-height:1.6;">
+                            <strong style="display:block;margin-bottom:4px;">Getting Started</strong>
+                            Log in to explore all features and customize your profile. If you need help, our support team is here for you!
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
 
           <!-- FOOTER -->
           <tr>
-            <td style="background:#f9fafb;padding:24px 48px;border-radius:0 0 12px 12px;border-top:1px solid #e5e7eb;text-align:center;">
-              <p style="color:#9ca3af;font-size:12px;margin:0;line-height:1.6;">
-                This email was sent automatically — please do not reply.<br>
+            <td style="background:#F9FAFB;padding:32px 48px;border-radius:0 0 16px 16px;border-top:1px solid #E5E7EB;text-align:center;">
+              <!-- Logo -->
+              <div style="background:#8B5CF6;display:inline-block;padding:8px 16px;border-radius:6px;margin-bottom:16px;">
+                <span style="color:#ffffff;font-size:16px;font-weight:800;letter-spacing:-0.3px;">HEADSAPP</span>
+              </div>
+              
+              <!-- Links -->
+              <p style="margin:0 0 12px;">
+                <a href="#" style="color:#8B5CF6;text-decoration:none;font-size:13px;margin:0 8px;">Home</a>
+                <span style="color:#D1D5DB;">|</span>
+                <a href="#" style="color:#8B5CF6;text-decoration:none;font-size:13px;margin:0 8px;">About</a>
+                <span style="color:#D1D5DB;">|</span>
+                <a href="#" style="color:#8B5CF6;text-decoration:none;font-size:13px;margin:0 8px;">Settings</a>
+                <span style="color:#D1D5DB;">|</span>
+                <a href="#" style="color:#8B5CF6;text-decoration:none;font-size:13px;margin:0 8px;">Contact</a>
+              </p>
+              
+              <!-- Social Icons -->
+              <div style="margin:16px 0;">
+                <a href="#" style="display:inline-block;width:32px;height:32px;background:#E5E7EB;border-radius:50%;text-align:center;line-height:32px;margin:0 4px;text-decoration:none;">📘</a>
+                <a href="#" style="display:inline-block;width:32px;height:32px;background:#E5E7EB;border-radius:50%;text-align:center;line-height:32px;margin:0 4px;text-decoration:none;">🐦</a>
+                <a href="#" style="display:inline-block;width:32px;height:32px;background:#E5E7EB;border-radius:50%;text-align:center;line-height:32px;margin:0 4px;text-decoration:none;">📷</a>
+                <a href="#" style="display:inline-block;width:32px;height:32px;background:#E5E7EB;border-radius:50%;text-align:center;line-height:32px;margin:0 4px;text-decoration:none;">💼</a>
+              </div>
+              
+              <p style="color:#9CA3AF;font-size:11px;margin:12px 0 0;line-height:1.5;">
+                This email was sent by HeadsApp. For more information, visit <a href="#" style="color:#8B5CF6;text-decoration:underline;">our website</a><br>
+                If you no longer wish to receive these emails, <a href="#" style="color:#8B5CF6;text-decoration:underline;">click here</a> to unsubscribe.<br>
                 &copy; {{YEAR}} HeadsApp. All rights reserved.
               </p>
             </td>

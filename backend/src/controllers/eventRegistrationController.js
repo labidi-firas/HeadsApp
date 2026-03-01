@@ -77,9 +77,7 @@ function validateRegistrationData(data) {
     errors.push('Institution cannot exceed 150 characters');
   }
 
-  if (!requestedLaboratoryId || !requestedLaboratoryId.trim()) {
-    errors.push('Laboratory sponsorship selection is required');
-  }
+  // requestedLaboratoryId is optional - no validation needed
 
   if (motivation && motivation.trim()) {
     if (motivation.trim().length > 500) errors.push('Motivation cannot exceed 500 characters');
@@ -128,8 +126,14 @@ exports.registerForEvent = async (req, res) => {
     let userId = null;
     let generatedPassword = null;
 
-    // Option: Auto-create account
-    if (accountOption === 'auto') {
+    // Check if user is already authenticated (logged in)
+    if (req.user && req.user.id) {
+      userId = req.user.id;
+      console.log('✅ [EventRegistrationController] User is authenticated, using userId:', userId);
+    }
+
+    // Option: Auto-create account (only if not already logged in)
+    if (!userId && accountOption === 'auto') {
       console.log('🔄 [EventRegistrationController] Auto-creating account...');
 
       const existingUser = await prisma.user.findFirst({ where: { email } });
@@ -176,7 +180,9 @@ exports.registerForEvent = async (req, res) => {
     // Create event registration record
     const registration = await prisma.eventRegistration.create({
       data: {
-        eventId,
+        event: {
+          connect: { id: eventId }
+        },
         prenom,
         nom,
         email,
@@ -240,23 +246,79 @@ exports.getEventRegistrations = async (req, res) => {
 };
 
 /**
- * GET /api/events/my-registrations?email=...
- * Get registrations by email (public)
+ * GET /api/events/my-registrations?email=...&userId=...
+ * Get registrations by email or userId (public for email, authenticated for userId)
  */
 exports.getMyRegistrations = async (req, res) => {
   try {
-    const { email } = req.query;
+    const { email, userId } = req.query;
 
-    if (!email) {
-      return res.status(400).json({ success: false, message: 'Email query parameter is required' });
+    if (!email && !userId) {
+      return res.status(400).json({ success: false, message: 'Email or userId query parameter is required' });
     }
 
-    const registrations = await prisma.eventRegistration.findMany({
-      where: { email },
-      orderBy: { createdAt: 'desc' },
+    // Build MongoDB query with aggregation to filter out null values
+    const { ObjectId } = require('mongodb');
+    const matchConditions = [];
+    
+    if (userId) {
+      matchConditions.push({ userId: new ObjectId(userId) });
+    }
+    if (email) {
+      matchConditions.push({ email: email });
+    }
+
+    // Use raw MongoDB aggregation to filter nulls at database level
+    const registrations = await prisma.eventRegistration.aggregateRaw({
+      pipeline: [
+        {
+          $match: {
+            $and: [
+              { $or: matchConditions },
+              { prenom: { $ne: null } },
+              { nom: { $ne: null } }
+            ]
+          }
+        },
+        { $sort: { createdAt: -1 } }
+      ]
     });
 
-    res.status(200).json({ success: true, data: registrations });
+    // Manually fetch event details for each registration
+    const registrationsWithEvents = await Promise.all(
+      registrations.map(async (reg) => {
+        // Extract ObjectId string from MongoDB format
+        const eventIdStr = reg.eventId?.$oid || reg.eventId;
+        const userIdStr = reg.userId?.$oid || reg.userId;
+        const labIdStr = reg.requestedLaboratoryId?.$oid || reg.requestedLaboratoryId;
+        const regIdStr = reg._id?.$oid || reg._id;
+        
+        const event = await prisma.event.findUnique({
+          where: { id: eventIdStr },
+          select: {
+            id: true,
+            nom: true,
+            dateDebut: true,
+            dateFin: true,
+            location: true,
+            status: true,
+          }
+        });
+        
+        return {
+          ...reg,
+          id: regIdStr,
+          userId: userIdStr || null,
+          eventId: eventIdStr,
+          requestedLaboratoryId: labIdStr || null,
+          createdAt: reg.createdAt,
+          updatedAt: reg.updatedAt,
+          event
+        };
+      })
+    );
+
+    res.status(200).json({ success: true, data: registrationsWithEvents });
   } catch (error) {
     console.error('❌ [EventRegistrationController] Get user registrations error:', error.message);
     res.status(400).json({ success: false, message: error.message });
