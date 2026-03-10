@@ -22,6 +22,7 @@ import AuthCallback from "./pages/AuthCallback";
 import LaboratoryDashboard from "./pages/laboratory/Dashboard";
 import Events from "./pages/laboratory/Events";
 import Sponsorships from "./pages/laboratory/Sponsorships";
+import SponsorshipRequests from "./pages/laboratory/SponsorshipRequests";
 import Declare from "./pages/laboratory/Declare";
 import Import from "./pages/laboratory/Import";
 import LaboratoryProfile from "./pages/laboratory/Profile";
@@ -118,6 +119,11 @@ function AppRoutes() {
       <Route path="/sponsorships" element={
         <ProtectedRoute allowedRoles={['LABORATORY']}>
           <Sponsorships />
+        </ProtectedRoute>
+      } />
+      <Route path="/sponsorship-requests" element={
+        <ProtectedRoute allowedRoles={['LABORATORY']}>
+          <SponsorshipRequests />
         </ProtectedRoute>
       } />
       <Route path="/declare" element={

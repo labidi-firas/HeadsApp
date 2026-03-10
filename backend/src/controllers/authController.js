@@ -421,6 +421,8 @@ exports.forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
 
+    console.log('📧 [ForgotPassword] Request received for:', email);
+
     if (!email) {
       return res.status(400).json({ success: false, message: 'Email is required' });
     }
@@ -429,11 +431,14 @@ exports.forgotPassword = async (req, res) => {
 
     // Always return same message for security
     if (!user) {
+      console.log('⚠️ [ForgotPassword] No user found with email:', email);
       return res.status(200).json({
         success: true,
         message: 'If this email exists, a reset link has been sent',
       });
     }
+
+    console.log('✅ [ForgotPassword] User found:', user.id);
 
     // 6-char hex token, 10-minute expiry
     const resetToken = crypto.randomBytes(3).toString('hex').toUpperCase();
@@ -444,7 +449,23 @@ exports.forgotPassword = async (req, res) => {
       data: { resetPasswordToken: resetToken, resetPasswordExpiresAt: resetExpires },
     });
 
-    await sendPasswordResetEmail(user.email, resetToken, user.prenom);
+    console.log('📝 [ForgotPassword] Reset token generated:', resetToken);
+
+    try {
+      await sendPasswordResetEmail(user.email, resetToken, user.prenom);
+      console.log('✅ [ForgotPassword] Email sent successfully to:', user.email);
+    } catch (emailError) {
+      console.error('❌ [ForgotPassword] Email send error:', emailError);
+      // Rollback token if email fails
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { resetPasswordToken: null, resetPasswordExpiresAt: null },
+      });
+      return res.status(500).json({ 
+        success: false, 
+        message: 'Failed to send reset email. Please try again later.' 
+      });
+    }
 
     res.status(200).json({
       success: true,
@@ -452,6 +473,7 @@ exports.forgotPassword = async (req, res) => {
     });
   } catch (error) {
     console.error('❌ [AuthController] Forgot password error:', error.message);
+    console.error('Stack:', error.stack);
     res.status(500).json({ success: false, message: 'Error processing password reset request' });
   }
 };
@@ -744,54 +766,17 @@ exports.updateProfile = async (req, res) => {
 
 exports.generateAvatar = async (req, res) => {
   try {
-    const { imageBase64, mimeType } = req.body;
-
-    if (!imageBase64) {
-      return res.status(400).json({ success: false, message: 'Image data is required' });
-    }
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey === 'your_gemini_api_key_here') {
-      return res.status(500).json({ success: false, message: 'Gemini API key not configured on server' });
-    }
-
-    const prompt =
-      'Transform this photo into a clean, friendly cartoon flat-illustration avatar. ' +
-      'Keep the person\'s distinctive features (hair color, hairstyle, face shape, skin tone, glasses if any). ' +
-      'Style: modern flat design, vibrant solid colors, simple shapes, white background. ' +
-      'Portrait crop, centered, no text, no watermarks.';
-
-    const geminiRes = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp-image-generation:generateContent?key=${apiKey}`,
-      {
-        contents: [
-          {
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: mimeType || 'image/jpeg', data: imageBase64 } },
-            ],
-          },
-        ],
-        generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
-      },
-      { headers: { 'Content-Type': 'application/json' }, timeout: 60000 }
-    );
-
-    const parts = geminiRes.data?.candidates?.[0]?.content?.parts || [];
-    const imagePart = parts.find((p) => p.inline_data?.data);
-
-    if (!imagePart) {
-      return res.status(500).json({ success: false, message: 'Gemini did not return an image. Try a clearer photo.' });
-    }
-
-    return res.json({
-      success: true,
-      imageBase64: imagePart.inline_data.data,
-      mimeType: imagePart.inline_data.mime_type || 'image/png',
+    // AI Avatar generation temporarily disabled - OpenAI API quota exceeded
+    // To enable this feature, either:
+    // 1. Add billing/credits to OpenAI account at https://platform.openai.com/account/billing
+    // 2. Get a FREE Google Gemini API key from https://aistudio.google.com/app/apikey
+    
+    return res.status(503).json({ 
+      success: false, 
+      message: 'AI avatar generation is temporarily unavailable. Please use the regular upload instead.' 
     });
   } catch (error) {
-    console.error('❌ [AuthController] generateAvatar error:', error?.response?.data || error.message);
-    const msg = error?.response?.data?.error?.message || error.message || 'Failed to generate avatar';
-    res.status(500).json({ success: false, message: msg });
+    console.error('❌ [AuthController] generateAvatar error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to generate avatar' });
   }
 };

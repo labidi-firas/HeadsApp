@@ -1,4 +1,8 @@
 const prisma = require('../config/database');
+const { 
+  sendSponsorshipApprovedEmail, 
+  sendSponsorshipRejectedEmail 
+} = require('../config/email');
 
 /**
  * Get pending sponsorship requests for a laboratory
@@ -104,6 +108,15 @@ exports.approveSponorship = async (req, res) => {
     // Check if registration exists
     const registration = await prisma.eventRegistration.findUnique({
       where: { id: registrationId },
+      include: {
+        event: {
+          select: {
+            nom: true,
+            dateDebut: true,
+            location: true,
+          },
+        },
+      },
     });
 
     if (!registration) {
@@ -140,7 +153,38 @@ exports.approveSponorship = async (req, res) => {
 
     console.log(' [SponsorshipController] Sponsorship approved successfully');
 
-    // TODO: Send email notification to participant
+    // Send email notification to participant
+    try {
+      // Fetch laboratory info
+      const laboratory = await prisma.laboratoire.findUnique({
+        where: { id: registration.requestedLaboratoryId },
+        select: { nomLaboratoire: true },
+      });
+
+      const eventDate = new Date(registration.event.dateDebut).toLocaleDateString('fr-FR', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
+
+      await sendSponsorshipApprovedEmail(
+        registration.email,
+        registration.nom && registration.prenom 
+          ? `${registration.prenom} ${registration.nom}`
+          : registration.email,
+        registration.event.nom,
+        eventDate,
+        registration.event.location,
+        laboratory?.nomLaboratoire || 'Laboratoire',
+        note
+      );
+      
+      console.log('✅ [SponsorshipController] Approval email sent to:', registration.email);
+    } catch (emailError) {
+      console.error('⚠️ [SponsorshipController] Failed to send approval email:', emailError.message);
+      // Don't fail the request if email fails
+    }
 
     res.status(200).json({
       success: true,
@@ -170,6 +214,15 @@ exports.rejectSponorship = async (req, res) => {
     // Check if registration exists
     const registration = await prisma.eventRegistration.findUnique({
       where: { id: registrationId },
+      include: {
+        event: {
+          select: {
+            nom: true,
+            dateDebut: true,
+            location: true,
+          },
+        },
+      },
     });
 
     if (!registration) {
@@ -206,7 +259,38 @@ exports.rejectSponorship = async (req, res) => {
 
     console.log('✅ [SponsorshipController] Sponsorship rejected successfully');
 
-    // TODO: Send email notification to participant
+    // Send email notification to participant
+    try {
+      // Fetch laboratory info
+      const laboratory = await prisma.laboratoire.findUnique({
+        where: { id: registration.requestedLaboratoryId },
+        select: { nomLaboratoire: true },
+      });
+
+      const eventDate = new Date(registration.event.dateDebut).toLocaleDateString('fr-FR', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
+
+      await sendSponsorshipRejectedEmail(
+        registration.email,
+        registration.nom && registration.prenom 
+          ? `${registration.prenom} ${registration.nom}`
+          : registration.email,
+        registration.event.nom,
+        eventDate,
+        registration.event.location,
+        laboratory?.nomLaboratoire || 'Laboratoire',
+        note
+      );
+      
+      console.log('✅ [SponsorshipController] Rejection email sent to:', registration.email);
+    } catch (emailError) {
+      console.error('⚠️ [SponsorshipController] Failed to send rejection email:', emailError.message);
+      // Don't fail the request if email fails
+    }
 
     res.status(200).json({
       success: true,

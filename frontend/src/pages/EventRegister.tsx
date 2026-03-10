@@ -102,13 +102,17 @@ export default function EventRegister() {
     const fetchLaboratories = async () => {
       try {
         setIsLoadingLabs(true);
-        console.log('🔬 Fetching laboratories...');
+        console.log('🔬 Fetching laboratories from /api/laboratories/public...');
         const labs = await getPublicLaboratories();
-        console.log('✅ Laboratories loaded:', labs.length);
+        console.log('✅ Laboratories loaded:', labs.length, labs);
         setLaboratories(labs);
       } catch (error) {
         console.error('❌ Error fetching laboratories:', error);
-        // Don't show error toast - labs are optional
+        toast({
+          title: 'Warning',
+          description: 'Could not load laboratories. You can skip this field.',
+          variant: 'default',
+        });
         setLaboratories([]);
       } finally {
         setIsLoadingLabs(false);
@@ -116,7 +120,7 @@ export default function EventRegister() {
     };
 
     fetchLaboratories();
-  }, []);
+  }, [toast]);
 
   // Auto-fill form if user just completed registration or logged in
   useEffect(() => {
@@ -243,7 +247,7 @@ export default function EventRegister() {
         break;
       
       case 'requestedLaboratoryId':
-        if (!value || !value.trim()) return 'Laboratory sponsorship selection is required';
+        // Optional field - no validation needed
         break;
     }
     return undefined;
@@ -702,11 +706,11 @@ export default function EventRegister() {
             {/* Sponsorship Request */}
             <FieldSection
               icon={<Building2 className="w-4 h-4 text-purple-600" />}
-              title="Sponsorship Request *"
+              title="Sponsorship Request (Optional)"
             >
               <div className="space-y-2">
                 <Label className="text-xs font-medium text-gray-700">
-                  Request Sponsorship from Laboratory *
+                  Request Sponsorship from Laboratory (Optional)
                 </Label>
                 <Select
                   value={formData.requestedLaboratoryId}
@@ -714,15 +718,27 @@ export default function EventRegister() {
                     handleChange('requestedLaboratoryId', v);
                     setTouched(prev => ({ ...prev, requestedLaboratoryId: true }));
                   }}
-                  disabled={isLoadingLabs}
+                  disabled={isLoadingLabs || laboratories.length === 0}
                 >
                   <SelectTrigger className={`h-10 ${fieldErrors.requestedLaboratoryId && touched.requestedLaboratoryId ? 'border-red-500' : ''}`}>
-                    <SelectValue placeholder={isLoadingLabs ? "Loading laboratories..." : "Select a laboratory"} />
+                    <SelectValue placeholder={
+                      isLoadingLabs 
+                        ? "Loading laboratories..." 
+                        : laboratories.length === 0
+                        ? "No laboratories available"
+                        : "Select a laboratory"
+                    } />
                   </SelectTrigger>
                   <SelectContent>
-                    {laboratories.map(lab => (
-                      <SelectItem key={lab.id} value={lab.id}>{lab.name}</SelectItem>
-                    ))}
+                    {laboratories.length > 0 ? (
+                      laboratories.map(lab => (
+                        <SelectItem key={lab.id} value={lab.id}>{lab.name}</SelectItem>
+                      ))
+                    ) : (
+                      <div className="p-2 text-xs text-gray-500 text-center">
+                        No laboratories found
+                      </div>
+                    )}
                   </SelectContent>
                 </Select>
                 {fieldErrors.requestedLaboratoryId && touched.requestedLaboratoryId && (

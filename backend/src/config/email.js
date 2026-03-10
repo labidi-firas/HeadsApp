@@ -21,13 +21,74 @@ function renderTemplate(name, vars) {
 }
 
 //  Transporter 
-const transporter = nodemailer.createTransport({
-  service: process.env.EMAIL_SERVICE || 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASSWORD,
-  },
-});
+let transporter;
+
+// Create transporter based on environment
+const createTransporter = async () => {
+  // For development without email credentials, use console logging
+  if (process.env.NODE_ENV === 'development' && !process.env.EMAIL_USER) {
+    console.log('📧 Using console-based email logger (no SMTP configured)');
+    
+    // Return a mock transporter that logs to console
+    return {
+      sendMail: async (mailOptions) => {
+        console.log('\n' + '='.repeat(80));
+        console.log('📧 EMAIL SENT (CONSOLE MODE)');
+        console.log('='.repeat(80));
+        console.log('From:', mailOptions.from);
+        console.log('To:', mailOptions.to);
+        console.log('Subject:', mailOptions.subject);
+        console.log('-'.repeat(80));
+        console.log('HTML Preview: Check your code editor or terminal');
+        console.log('-'.repeat(80));
+        
+        // Extract reset URL from HTML if present
+        const resetUrlMatch = mailOptions.html?.match(/href="([^"]*reset-password[^"]*)"/);
+        if (resetUrlMatch) {
+          console.log('🔗 RESET PASSWORD LINK:');
+          console.log('   ', resetUrlMatch[1]);
+          console.log('-'.repeat(80));
+        }
+        
+        console.log('='.repeat(80) + '\n');
+        
+        return {
+          messageId: `<mock-${Date.now()}@headsapp.local>`,
+          accepted: [mailOptions.to],
+          response: '250 Message accepted (console mode)'
+        };
+      }
+    };
+  }
+  
+  // Production: Use Gmail or custom SMTP
+  transporter = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASSWORD,
+    },
+    tls: {
+      rejectUnauthorized: false
+    },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 10000,
+  });
+  
+  console.log('✅ Gmail SMTP configured');
+  return transporter;
+};
+
+// Initialize transporter (synchronous in dev mode)
+let transporterPromise;
+if (process.env.NODE_ENV === 'development' && !process.env.EMAIL_USER) {
+  transporterPromise = Promise.resolve(createTransporter());
+} else {
+  transporterPromise = createTransporter();
+}
 
 //  Base send function 
 /**
@@ -39,8 +100,11 @@ const transporter = nodemailer.createTransport({
  * @param {string} [options.text]
  */
 const sendEmail = async (options) => {
+  // Ensure transporter is initialized
+  const trans = await transporterPromise;
+  
   const mailOptions = {
-    from: `HeadsApp <${process.env.EMAIL_USER}>`,
+    from: `HeadsApp <${process.env.EMAIL_USER || 'noreply@headsapp.com'}>`,
     to: options.to,
     subject: options.subject,
     html: options.html,
@@ -48,7 +112,7 @@ const sendEmail = async (options) => {
   };
 
   try {
-    const info = await transporter.sendMail(mailOptions);
+    const info = await trans.sendMail(mailOptions);
     console.log('✅ Email envoyé:', info.messageId);
     return info;
   } catch (error) {
@@ -246,6 +310,84 @@ const sendAccountUpdate = async (email, nom, prenom, changes) => {
   });
 };
 
+/**
+ * Send a sponsorship approval notification.
+ * @param {string} email
+ * @param {string} userName
+ * @param {string} eventName
+ * @param {string} eventDate
+ * @param {string} eventLocation
+ * @param {string} laboratoryName
+ * @param {string} [note]
+ */
+const sendSponsorshipApprovedEmail = async (email, userName, eventName, eventDate, eventLocation, laboratoryName, note) => {
+  let noteSection = '';
+  if (note) {
+    noteSection = `
+      <div class="note-box">
+        <p><strong>Note du laboratoire:</strong></p>
+        <p>${note}</p>
+      </div>
+    `;
+  }
+
+  const html = renderTemplate('sponsorship-approved', {
+    USER_NAME: userName,
+    EVENT_NAME: eventName,
+    EVENT_DATE: eventDate,
+    EVENT_LOCATION: eventLocation || 'Non spécifié',
+    LABORATORY_NAME: laboratoryName,
+    NOTE_SECTION: noteSection,
+    LOGIN_URL: `${process.env.FRONTEND_URL || 'http://localhost:8080'}/login`,
+    YEAR: new Date().getFullYear(),
+  });
+
+  await sendEmail({
+    to: email,
+    subject: '✅ Prise en charge approuvée - HeadsApp',
+    html,
+  });
+};
+
+/**
+ * Send a sponsorship rejection notification.
+ * @param {string} email
+ * @param {string} userName
+ * @param {string} eventName
+ * @param {string} eventDate
+ * @param {string} eventLocation
+ * @param {string} laboratoryName
+ * @param {string} [note]
+ */
+const sendSponsorshipRejectedEmail = async (email, userName, eventName, eventDate, eventLocation, laboratoryName, note) => {
+  let noteSection = '';
+  if (note) {
+    noteSection = `
+      <div class="note-box">
+        <p><strong>Raison du refus:</strong></p>
+        <p>${note}</p>
+      </div>
+    `;
+  }
+
+  const html = renderTemplate('sponsorship-rejected', {
+    USER_NAME: userName,
+    EVENT_NAME: eventName,
+    EVENT_DATE: eventDate,
+    EVENT_LOCATION: eventLocation || 'Non spécifié',
+    LABORATORY_NAME: laboratoryName,
+    NOTE_SECTION: noteSection,
+    EVENTS_URL: `${process.env.FRONTEND_URL || 'http://localhost:8080'}/events`,
+    YEAR: new Date().getFullYear(),
+  });
+
+  await sendEmail({
+    to: email,
+    subject: '❌ Demande de prise en charge - HeadsApp',
+    html,
+  });
+};
+
 //  Exports 
 module.exports = {
   sendEmail,
@@ -257,5 +399,7 @@ module.exports = {
   sendEventRegistrationCredentials,
   sendAccountCreationCredentials,
   sendAccountUpdate,
+  sendSponsorshipApprovedEmail,
+  sendSponsorshipRejectedEmail,
   transporter,
 };

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sponsorship Approved</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      background-color: #f4f4f4;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+      padding: 40px 30px;
+      text-align: center;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 600;
+    }
+    .header .icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+    .content {
+      padding: 40px 30px;
+    }
+    .content h2 {
+      color: #10b981;
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+    .content p {
+      margin-bottom: 16px;
+      color: #555;
+    }
+    .event-details {
+      background: #f9fafb;
+      border-left: 4px solid #10b981;
+      padding: 20px;
+      margin: 25px 0;
+      border-radius: 8px;
+    }
+    .event-details h3 {
+      margin: 0 0 12px 0;
+      color: #1f2937;
+      font-size: 18px;
+    }
+    .event-details p {
+      margin: 8px 0;
+      color: #4b5563;
+    }
+    .event-details strong {
+      color: #1f2937;
+    }
+    .note-box {
+      background: #fef3c7;
+      border-left: 4px solid #f59e0b;
+      padding: 16px;
+      margin: 20px 0;
+      border-radius: 8px;
+    }
+    .note-box p {
+      margin: 0;
+      color: #92400e;
+    }
+    .note-box strong {
+      color: #78350f;
+    }
+    .button {
+      display: inline-block;
+      padding: 14px 32px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 600;
+      margin: 20px 0;
+      transition: transform 0.2s;
+    }
+    .button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+    .footer {
+      background: #f9fafb;
+      padding: 30px;
+      text-align: center;
+      color: #6b7280;
+      font-size: 14px;
+    }
+    .footer p {
+      margin: 8px 0;
+    }
+    .success-icon {
+      width: 80px;
+      height: 80px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      font-size: 48px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="success-icon">✅</div>
+      <h1>Demande de Prise en Charge Approuvée</h1>
+    </div>
+    
+    <div class="content">
+      <h2>Bonjour {{USER_NAME}},</h2>
+      
+      <p>
+        Nous avons le plaisir de vous informer que votre demande de prise en charge a été <strong style="color: #10b981;">approuvée</strong> !
+      </p>
+      
+      <div class="event-details">
+        <h3>📅 Détails de l'événement</h3>
+        <p><strong>Événement:</strong> {{EVENT_NAME}}</p>
+        <p><strong>Date:</strong> {{EVENT_DATE}}</p>
+        <p><strong>Lieu:</strong> {{EVENT_LOCATION}}</p>
+        <p><strong>Laboratoire sponsor:</strong> {{LABORATORY_NAME}}</p>
+      </div>
+      
+      {{NOTE_SECTION}}
+      
+      <p>
+        Vous pouvez maintenant participer à cet événement avec la prise en charge du laboratoire. 
+        Pour plus de détails, veuillez vous connecter à votre compte HeadsApp.
+      </p>
+      
+      <center>
+        <a href="{{LOGIN_URL}}" class="button">Accéder à mon compte</a>
+      </center>
+      
+      <p style="margin-top: 30px; color: #6b7280; font-size: 14px;">
+        Si vous avez des questions concernant votre participation, n'hésitez pas à contacter l'organisateur de l'événement.
+      </p>
+    </div>
+    
+    <div class="footer">
+      <p><strong>HeadsApp</strong></p>
+      <p>Système de gestion des événements médicaux</p>
+      <p>&copy; {{YEAR}} HeadsApp. Tous droits réservés.</p>
+    </div>
+  </div>
+</body>
+</html>

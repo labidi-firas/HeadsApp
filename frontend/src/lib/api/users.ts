@@ -152,6 +152,11 @@ export async function getUserStats(): Promise<UserStats> {
  * Get public laboratories for registration
  */
 export async function getPublicLaboratories(): Promise<Array<{ id: string, name: string }>> {
-  const response = await axiosInstance.get(`${API_URL}/laboratories/public`);
-  return response.data.data;
+  const response = await axiosInstance.get('/laboratories/public');
+  // Map nomLaboratoire to name for consistency
+  return response.data.data.map((lab: any) => ({
+    id: lab.id,
+    name: lab.nomLaboratoire,
+    email: lab.contactEmail
+  }));
 }
