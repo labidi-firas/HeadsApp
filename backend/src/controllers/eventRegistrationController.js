@@ -122,7 +122,6 @@ exports.registerForEvent = async (req, res) => {
     if (!validation.isValid) {
       return res.status(400).json({ success: false, message: validation.errors.join('. ') });
     }
-
     let userId = null;
     let generatedPassword = null;
 
@@ -324,3 +323,5 @@ exports.getMyRegistrations = async (req, res) => {
     res.status(400).json({ success: false, message: error.message });
   }
 };
+
+

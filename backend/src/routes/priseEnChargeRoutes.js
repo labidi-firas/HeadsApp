@@ -53,6 +53,18 @@ router.post(
 );
 
 /**
+ * @route   GET /api/prises-en-charge/duplicates
+ * @desc    Detect duplicates for an event and laboratory
+ * @access  Private (Laboratory or Admin)
+ */
+router.get(
+  '/duplicates',
+  verifyToken,
+  authorizeRoles(['LABORATORY', 'ADMIN']),
+  priseEnChargeController.detectDuplicates
+);
+
+/**
  * @route   POST /api/prises-en-charge/bulk-delete
  * @desc    Bulk delete multiple prises en charge
  * @access  Private (Laboratory or Admin)

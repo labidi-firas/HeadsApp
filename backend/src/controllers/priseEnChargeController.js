@@ -1,4 +1,12 @@
 const prisma = require('../config/database');
+const { 
+  normalizeName, 
+  normalizeEmail, 
+  normalizePhone,
+  getChangeSummary,
+  findDuplicates,
+  checkDuplicate
+} = require('../utils/dataCleanup');
 
 /**
  * Validate prise en charge data
@@ -109,8 +117,35 @@ exports.createPriseEnCharge = async (req, res) => {
 
     console.log('📝 [PriseEnCharge] Creating new manual declaration');
 
-    // Validate input data
-    const validation = validatePriseEnChargeData(req.body);
+    // Normalize data
+    const normalizedData = {
+      nom: normalizeName(nom),
+      prenom: normalizeName(prenom),
+      email: normalizeEmail(email),
+      telephone: telephone ? normalizePhone(telephone) : null,
+      specialite: specialite ? specialite.trim() : null,
+      ville: ville ? ville.trim() : null,
+      adresse: adresse ? adresse.trim() : null,
+      institution: institution ? institution.trim() : null,
+      fonction: fonction ? fonction.trim() : null,
+    };
+
+    console.log('🔄 [PriseEnCharge] Data normalized:', {
+      nom: `"${nom}" → "${normalizedData.nom}"`,
+      prenom: `"${prenom}" → "${normalizedData.email}"`,
+      email: `"${email}" → "${normalizedData.email}"`,
+    });
+
+    // Get change summary
+    const changes = getChangeSummary(req.body, normalizedData);
+
+    // Validate input data (using normalized data)
+    const validation = validatePriseEnChargeData({
+      ...req.body,
+      nom: normalizedData.nom,
+      prenom: normalizedData.prenom,
+      email: normalizedData.email,
+    });
     if (!validation.isValid) {
       return res.status(400).json({
         success: false,
@@ -143,21 +178,72 @@ exports.createPriseEnCharge = async (req, res) => {
       });
     }
 
+    // Check for duplicates in existing declarations
+    console.log('🔍 [PriseEnCharge] Checking for duplicates...');
+    const existingDeclarations = await prisma.priseEnCharge.findMany({
+      where: {
+        eventId,
+        laboratoireId,
+      },
+      select: {
+        id: true,
+        nom: true,
+        prenom: true,
+        email: true,
+        telephone: true,
+        institution: true,
+        specialite: true,
+        statut: true,
+        dateCreation: true,
+      },
+    });
+
+    const duplicates = findDuplicates(existingDeclarations, {
+      nom: normalizedData.nom,
+      prenom: normalizedData.prenom,
+      email: normalizedData.email,
+      phone: normalizedData.telephone,
+      institution: normalizedData.institution,
+    });
+
+    if (duplicates.length > 0) {
+      console.log(`⚠️  [PriseEnCharge] Found ${duplicates.length} potential duplicate(s)`);
+      return res.status(409).json({
+        success: false,
+        message: 'Potential duplicate(s) found',
+        duplicates: duplicates.map(d => ({
+          id: d.existingRegistration.id,
+          nom: d.existingRegistration.nom,
+          prenom: d.existingRegistration.prenom,
+          email: d.existingRegistration.email,
+          telephone: d.existingRegistration.telephone,
+          statut: d.existingRegistration.statut,
+          confidence: d.confidence,
+          reasons: d.reasons,
+          createdAt: d.existingRegistration.dateCreation,
+        })),
+        changes,
+        normalizedData,
+      });
+    }
+
+    console.log('✅ [PriseEnCharge] No duplicates found, proceeding with creation');
+
     // Create the PriseEnCharge
     const priseEnCharge = await prisma.priseEnCharge.create({
       data: {
-        nom,
-        prenom,
+        nom: normalizedData.nom,
+        prenom: normalizedData.prenom,
         dateNaissance: dateNaissance ? parseDateDDMMYYYY(dateNaissance) : null,
         carteIdentite,
-        email,
-        specialite,
-        telephone: telephone || null,
-        ville: ville || null,
+        email: normalizedData.email,
+        specialite: normalizedData.specialite,
+        telephone: normalizedData.telephone,
+        ville: normalizedData.ville,
         codePostal: codePostal || null,
-        adresse: adresse || null,
-        institution: institution || null,
-        fonction: fonction || null,
+        adresse: normalizedData.adresse,
+        institution: normalizedData.institution,
+        fonction: normalizedData.fonction,
         notes: notes || null,
         source: 'manuel',
         statut: 'en_attente',
@@ -189,6 +275,11 @@ exports.createPriseEnCharge = async (req, res) => {
       success: true,
       message: 'Declaration created successfully',
       data: priseEnCharge,
+      changes: changes.length > 0 ? changes : undefined,
+      normalizedFields: changes.length > 0 ? {
+        applied: changes.length,
+        details: changes
+      } : undefined,
     });
   } catch (error) {
     console.error('❌ [PriseEnCharge] Error creating:', error);
@@ -549,33 +640,60 @@ exports.importParticipants = async (req, res) => {
       });
     }
 
-    // Validate required fields for all participants
+    // Validate required fields for all participants (with normalization)
     const errors = [];
-    participants.forEach((participant, index) => {
+    const normalizedParticipants = participants.map((participant, index) => {
       const { nom, prenom, email, specialite, eventId, laboratoireId, dateNaissance } = participant;
       
-      if (!nom || !prenom || !email || !specialite) {
-        errors.push(`Participant ${index + 1}: Missing required fields`);
+      // Normalize data FIRST before validation (convert to string to handle Excel number conversions)
+      const normalizedNom = nom ? normalizeName(String(nom).trim()) : '';
+      const normalizedPrenom = prenom ? normalizeName(String(prenom).trim()) : '';
+      const normalizedEmail = email ? normalizeEmail(String(email).trim()) : '';
+      const normalizedTelephone = participant.telephone ? normalizePhone(String(participant.telephone).trim()) : null;
+      
+      // Check required fields after normalization
+      if (!normalizedNom || !normalizedPrenom || !normalizedEmail || !specialite) {
+        const missing = [];
+        if (!normalizedNom) missing.push('nom');
+        if (!normalizedPrenom) missing.push('prenom');
+        if (!normalizedEmail) missing.push('email');
+        if (!specialite) missing.push('specialite');
+        errors.push(`Row ${index + 2}: Missing required fields: ${missing.join(', ')}`);
       }
       
       if (!eventId) {
-        errors.push(`Participant ${index + 1}: Missing eventId`);
+        errors.push(`Row ${index + 2}: Missing eventId`);
       }
       
       if (!laboratoireId) {
-        errors.push(`Participant ${index + 1}: Missing laboratoireId`);
+        errors.push(`Row ${index + 2}: Missing laboratoireId`);
       }
 
-      // Validate email format
+      // Validate email format (after normalization)  
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (email && !emailRegex.test(email)) {
-        errors.push(`Participant ${index + 1}: Invalid email format`);
+      if (normalizedEmail && !emailRegex.test(normalizedEmail)) {
+        console.error(`❌ [Import] Email validation failed for Row ${index + 2}:`, {
+          original: email,
+          stringified: String(email).trim(),
+          normalized: normalizedEmail,
+          hasSpaces: normalizedEmail.includes(' '),
+          length: normalizedEmail.length,
+        });
+        errors.push(`Row ${index + 2}: Invalid email format - Original: "${email}" → Normalized: "${normalizedEmail}"`);
       }
 
       // Validate date format if provided
       if (dateNaissance && !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[012])\/(19|20)\d{2}$/.test(dateNaissance)) {
-        errors.push(`Participant ${index + 1}: Invalid date format (DD/MM/YYYY)`);
+        errors.push(`Row ${index + 2}: Invalid date format (expected DD/MM/YYYY, got "${dateNaissance}")`);
       }
+
+      return {
+        ...participant,
+        normalizedNom,
+        normalizedPrenom,
+        normalizedEmail,
+        normalizedTelephone,
+      };
     });
 
     if (errors.length > 0) {
@@ -615,23 +733,105 @@ exports.importParticipants = async (req, res) => {
     // Create all PriseEnCharge records
     const created = [];
     const failed = [];
+    const skippedDuplicates = [];
+    const allChanges = [];
 
-    for (const participant of participants) {
+    // Get all existing declarations for duplicate checking
+    const allExistingDeclarations = await prisma.priseEnCharge.findMany({
+      where: {
+        eventId: { in: eventIds },
+        laboratoireId: { in: laboratoireIds },
+      },
+      select: {
+        id: true,
+        nom: true,
+        prenom: true,
+        email: true,
+        telephone: true,
+        institution: true,
+        eventId: true,
+        laboratoireId: true,
+        statut: true,
+      },
+    });
+
+    for (const participant of normalizedParticipants) {
       try {
+        // Get changes for this participant
+        const participantChanges = getChangeSummary(participant, {
+          nom: participant.normalizedNom,
+          prenom: participant.normalizedPrenom,
+          email: participant.normalizedEmail,
+          phone: participant.normalizedTelephone,
+        });
+
+        if (participantChanges.length > 0) {
+          allChanges.push({
+            participant: `${participant.nom} ${participant.prenom}`,
+            changes: participantChanges
+          });
+        }
+
+        // Check for duplicates
+        const relevantExisting = allExistingDeclarations.filter(
+          d => d.eventId === participant.eventId && d.laboratoireId === participant.laboratoireId
+        );
+
+        const duplicates = findDuplicates(relevantExisting, {
+          nom: participant.normalizedNom,
+          prenom: participant.normalizedPrenom,
+          email: participant.normalizedEmail,
+          phone: participant.normalizedTelephone,
+          institution: participant.institution,
+        });
+
+        // Handle duplicates: DELETE existing records and create new ones from Excel
+        if (duplicates.length > 0) {
+          console.log(`🔄 [Import] Found ${duplicates.length} duplicate(s) for: ${participant.normalizedNom} ${participant.normalizedPrenom}`);
+          
+          // DELETE all duplicate records from database
+          const duplicateIds = duplicates.map(d => d.existingRegistration.id);
+          const deleteResult = await prisma.priseEnCharge.deleteMany({
+            where: {
+              id: { in: duplicateIds }
+            }
+          });
+          
+          console.log(`🗑️  [Import] Deleted ${deleteResult.count} existing duplicate(s)`);
+          
+          // Track what was deleted
+          skippedDuplicates.push({
+            participant: {
+              nom: participant.normalizedNom,
+              prenom: participant.normalizedPrenom,
+              email: participant.normalizedEmail,
+            },
+            deleted: deleteResult.count,
+            replacedWith: 'new record from Excel',
+            duplicates: duplicates.map(d => ({
+              id: d.existingRegistration.id,
+              confidence: d.confidence,
+              reasons: d.reasons,
+            })),
+          });
+        }
+
+        console.log(`✅ [Import] Creating: ${participant.normalizedNom} ${participant.normalizedPrenom} (${participant.normalizedEmail})`);
+
         const priseEnCharge = await prisma.priseEnCharge.create({
           data: {
-            nom: participant.nom,
-            prenom: participant.prenom,
-            email: participant.email,
-            specialite: participant.specialite,
+            nom: participant.normalizedNom,
+            prenom: participant.normalizedPrenom,
+            email: participant.normalizedEmail,
+            specialite: participant.specialite ? participant.specialite.trim() : null,
             dateNaissance: participant.dateNaissance ? parseDateDDMMYYYY(participant.dateNaissance) : null,
             carteIdentite: participant.carteIdentite || null,
-            telephone: participant.telephone || null,
-            ville: participant.ville || null,
+            telephone: participant.normalizedTelephone,
+            ville: participant.ville ? participant.ville.trim() : null,
             codePostal: participant.codePostal || participant.code_postal || null,
-            adresse: participant.adresse || null,
-            institution: participant.institution || null,
-            fonction: participant.fonction || null,
+            adresse: participant.adresse ? participant.adresse.trim() : null,
+            institution: participant.institution ? participant.institution.trim() : null,
+            fonction: participant.fonction ? participant.fonction.trim() : null,
             notes: participant.notes || null,
             eventId: participant.eventId,
             laboratoireId: participant.laboratoireId,
@@ -650,22 +850,185 @@ exports.importParticipants = async (req, res) => {
       }
     }
 
-    console.log(`✅ [PriseEnCharge] Import complete: ${created.length} created, ${failed.length} failed`);
+    console.log(`✅ [PriseEnCharge] Import complete: ${created.length} created, ${failed.length} failed, ${skippedDuplicates.length} duplicate(s) deleted and replaced`);
 
     res.status(201).json({
       success: true,
-      message: `Successfully imported ${created.length} participants`,
+      message: `Successfully imported ${created.length} participant(s)${skippedDuplicates.length > 0 ? ` (deleted ${skippedDuplicates.length} existing duplicate(s))` : ''}`,
       data: {
         created: created.length,
         failed: failed.length,
-        failedDetails: failed,
+        duplicatesDeleted: skippedDuplicates.length,
+        failedDetails: failed.length > 0 ? failed : undefined,
+        duplicatesDetails: skippedDuplicates.length > 0 ? skippedDuplicates : undefined,
+        normalizedFields: allChanges.length > 0 ? {
+          total: allChanges.length,
+          details: allChanges
+        } : undefined,
       },
+      summary: {
+        total: normalizedParticipants.length,
+        created: created.length,
+        failed: failed.length,
+        duplicatesDeleted: skippedDuplicates.length,
+      }
     });
   } catch (error) {
     console.error('❌ [PriseEnCharge] Error importing participants:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to import participants',
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Detect duplicates for a specific event and laboratory
+ * GET /api/prises-en-charge/duplicates?eventId=xxx&laboratoireId=xxx
+ */
+exports.detectDuplicates = async (req, res) => {
+  try {
+    const { eventId, laboratoireId } = req.query;
+
+    if (!eventId || !laboratoireId) {
+      return res.status(400).json({
+        success: false,
+        message: 'eventId and laboratoireId are required',
+      });
+    }
+
+    console.log('🔍 [PriseEnCharge] Detecting duplicates for event:', eventId, 'laboratory:', laboratoireId);
+
+    const declarations = await prisma.priseEnCharge.findMany({
+      where: {
+        eventId,
+        laboratoireId,
+      },
+      select: {
+        id: true,
+        nom: true,
+        prenom: true,
+        email: true,
+        telephone: true,
+        institution: true,
+        specialite: true,
+        statut: true,
+        dateCreation: true,
+      },
+      orderBy: {
+        dateCreation: 'desc',
+      },
+    });
+
+    console.log(`📋 [PriseEnCharge] Found ${declarations.length} declarations to analyze`);
+
+    // Find duplicates
+    const duplicateGroups = [];
+    const processed = new Set();
+
+    for (let i = 0; i < declarations.length; i++) {
+      if (processed.has(declarations[i].id)) continue;
+
+      const currentDeclaration = declarations[i];
+      const potentialDuplicates = [];
+
+      for (let j = i + 1; j < declarations.length; j++) {
+        if (processed.has(declarations[j].id)) continue;
+
+        const result = checkDuplicate(currentDeclaration, {
+          nom: declarations[j].nom,
+          prenom: declarations[j].prenom,
+          email: declarations[j].email,
+          phone: declarations[j].telephone,
+          institution: declarations[j].institution,
+        });
+
+        if (result.isDuplicate) {
+          potentialDuplicates.push({
+            ...declarations[j],
+            confidence: result.confidence,
+            reasons: result.reasons,
+          });
+          processed.add(declarations[j].id);
+        }
+      }
+
+      if (potentialDuplicates.length > 0) {
+        duplicateGroups.push({
+          original: currentDeclaration,
+          duplicates: potentialDuplicates,
+          count: potentialDuplicates.length + 1,
+        });
+        processed.add(currentDeclaration.id);
+      }
+    }
+
+    console.log(`✅ [PriseEnCharge] Found ${duplicateGroups.length} duplicate groups`);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        totalDeclarations: declarations.length,
+        duplicateGroups: duplicateGroups.length,
+        groups: duplicateGroups,
+        uniqueDeclarations: declarations.length - processed.size,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [PriseEnCharge] Error detecting duplicates:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to detect duplicates',
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Delete a duplicate declaration
+ * DELETE /api/prises-en-charge/:id
+ */
+exports.deletePriseEnCharge = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    console.log('🗑️  [PriseEnCharge] Deleting declaration:', id);
+
+    // Check if declaration exists
+    const declaration = await prisma.priseEnCharge.findUnique({
+      where: { id },
+    });
+
+    if (!declaration) {
+      return res.status(404).json({
+        success: false,
+        message: 'Declaration not found',
+      });
+    }
+
+    // Delete the declaration
+    await prisma.priseEnCharge.delete({
+      where: { id },
+    });
+
+    console.log('✅ [PriseEnCharge] Deleted successfully:', id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Declaration deleted successfully',
+      data: {
+        id,
+        nom: declaration.nom,
+        prenom: declaration.prenom,
+        email: declaration.email,
+      },
+    });
+  } catch (error) {
+    console.error('❌ [PriseEnCharge] Error deleting:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete declaration',
       error: error.message,
     });
   }

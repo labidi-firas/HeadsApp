@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Upload, FileSpreadsheet, AlertCircle, CheckCircle2, Download } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ArrowLeft, Upload, FileSpreadsheet, AlertCircle, CheckCircle2, Download, ArrowRight, Trash2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -34,6 +35,8 @@ export default function Import() {
   const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>({});
+  const [showResultsModal, setShowResultsModal] = useState(false);
+  const [importResults, setImportResults] = useState<any>(null);
 
   const requiredFields = ['nom', 'prenom', 'email', 'specialite'];
   const optionalFields = ['dateNaissance', 'carteIdentite', 'telephone', 'ville', 'codePostal', 'adresse', 'institution', 'fonction', 'notes'];
@@ -237,11 +240,12 @@ export default function Import() {
         }
       });
 
-      // Validate email format
+      // Validate email format (normalize first: trim and lowercase)
       const emailColumn = columnMapping.email;
       const email = row[emailColumn];
+      const normalizedEmail = email ? String(email).trim().toLowerCase().replace(/\s+/g, '') : '';
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (email && !emailRegex.test(String(email))) {
+      if (normalizedEmail && !emailRegex.test(normalizedEmail)) {
         dataErrors.push(`Row ${index + 1}: Invalid email format`);
       }
     });
@@ -302,21 +306,18 @@ export default function Import() {
       console.log('Import response:', response.data);
 
       if (response.data.success) {
-        const { created, failed, failedDetails } = response.data.data;
+        const { created, failed, failedDetails, duplicatesDeleted, normalizedFields, duplicatesDetails } = response.data.data;
         
-        if (failed > 0) {
-          toast.warning(`Imported ${created} participants, ${failed} failed`, {
-            description: failedDetails?.slice(0, 3).map((f: any) => `${f.nom} ${f.prenom}`).join(', '),
-            duration: 5000,
-          });
-        } else {
-          toast.success(`Successfully imported ${created} participants!`);
-        }
-        
-        // Add refresh parameter to force reload of sponsorships page
-        setTimeout(() => {
-          navigate(`/sponsorships?eventId=${eventId}&refresh=${Date.now()}`);
-        }, 1000);
+        // Store results and show modal
+        setImportResults({
+          created,
+          failed,
+          failedDetails,
+          duplicatesDeleted,
+          normalizedFields,
+          duplicatesDetails,
+        });
+        setShowResultsModal(true);
       }
     } catch (error: any) {
       console.error('Import error:', error);
@@ -612,6 +613,169 @@ export default function Import() {
           </>
         )}
       </div>
+
+      {/* Import Results Modal */}
+      <Dialog open={showResultsModal} onOpenChange={setShowResultsModal}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <CheckCircle2 className="h-6 w-6 text-green-600" />
+              Import Completed Successfully
+            </DialogTitle>
+            <DialogDescription>
+              Here's a summary of what was imported and any data modifications that were applied
+            </DialogDescription>
+          </DialogHeader>
+
+          {importResults && (
+            <div className="space-y-6 mt-4">
+              {/* Summary Stats */}
+              <div className="grid grid-cols-3 gap-4">
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="text-center">
+                      <div className="text-3xl font-bold text-green-600">{importResults.created}</div>
+                      <div className="text-sm text-muted-foreground mt-1">Created</div>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                {importResults.duplicatesDeleted > 0 && (
+                  <Card>
+                    <CardContent className="pt-6">
+                      <div className="text-center">
+                        <div className="text-3xl font-bold text-orange-600">{importResults.duplicatesDeleted}</div>
+                        <div className="text-sm text-muted-foreground mt-1">Duplicates Replaced</div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+                
+                {importResults.failed > 0 && (
+                  <Card>
+                    <CardContent className="pt-6">
+                      <div className="text-center">
+                        <div className="text-3xl font-bold text-red-600">{importResults.failed}</div>
+                        <div className="text-sm text-muted-foreground mt-1">Failed</div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+
+              {/* Data Modifications */}
+              {importResults.normalizedFields && importResults.normalizedFields.total > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <AlertCircle className="h-5 w-5 text-blue-600" />
+                      Data Modifications ({importResults.normalizedFields.total} participants)
+                    </CardTitle>
+                    <CardDescription>
+                      The following data was automatically cleaned and normalized
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4 max-h-96 overflow-y-auto">
+                      {importResults.normalizedFields.details.map((item: any, index: number) => (
+                        <div key={index} className="border-l-2 border-blue-500 pl-4 py-2 bg-blue-50/50 rounded-r">
+                          <div className="font-semibold text-sm text-gray-900 mb-2">
+                            {item.participant}
+                          </div>
+                          <div className="space-y-1">
+                            {item.changes.map((change: any, changeIndex: number) => (
+                              <div key={changeIndex} className="text-xs text-gray-700 flex items-start gap-2">
+                                <span className="font-medium capitalize min-w-[80px] flex-shrink-0">{change.field}:</span>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-red-600 line-through px-2 py-0.5 bg-red-50 rounded">
+                                    {change.before || '(empty)'}
+                                  </span>
+                                  <ArrowRight className="h-3 w-3 text-gray-400 flex-shrink-0" />
+                                  <span className="text-green-600 font-medium px-2 py-0.5 bg-green-50 rounded">
+                                    {change.after || '(empty)'}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Duplicates Details */}
+              {importResults.duplicatesDeleted > 0 && importResults.duplicatesDetails && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Trash2 className="h-5 w-5 text-orange-600" />
+                      Deleted Duplicates ({importResults.duplicatesDeleted})
+                    </CardTitle>
+                    <CardDescription>
+                      These existing records were removed and replaced with fresh data from Excel
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {importResults.duplicatesDetails.slice(0, 5).map((dup: any, index: number) => (
+                        <div key={index} className="text-sm p-2 bg-orange-50 rounded border-l-2 border-orange-500">
+                          <span className="font-medium">{dup.participant.nom} {dup.participant.prenom}</span>
+                          <span className="text-muted-foreground ml-2">({dup.participant.email})</span>
+                          {dup.deleted && (
+                            <span className="ml-2 text-xs text-orange-600">
+                              • {dup.deleted} record(s) deleted
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                      {importResults.duplicatesDetails.length > 5 && (
+                        <div className="text-xs text-muted-foreground text-center pt-2">
+                          ... and {importResults.duplicatesDetails.length - 5} more
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Failed Imports */}
+              {importResults.failed > 0 && importResults.failedDetails && (
+                <Card className="border-red-200">
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2 text-red-600">
+                      <AlertCircle className="h-5 w-5" />
+                      Failed Imports ({importResults.failed})
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {importResults.failedDetails.map((fail: any, index: number) => (
+                        <div key={index} className="text-sm p-2 bg-red-50 rounded border-l-2 border-red-500">
+                          <span className="font-medium">{fail.nom} {fail.prenom}</span>
+                          <span className="text-red-600 ml-2 text-xs">• {fail.error}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Action Button */}
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <Button variant="outline" onClick={() => setShowResultsModal(false)}>
+                  Close
+                </Button>
+                <Button onClick={() => navigate(`/sponsorships?eventId=${eventId}&refresh=${Date.now()}`)}>
+                  View Sponsorships
+                  <ArrowRight className="h-4 w-4 ml-2" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }
