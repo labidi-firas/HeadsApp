@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { EventCard } from '@/components/events/EventCard';
 import { Event } from '@/types';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Pagination,
@@ -15,19 +15,27 @@ import {
 } from '@/components/ui/pagination';
 import { getAllEvents } from '@/lib/api/events';
 import { toast } from 'sonner';
+import { Search } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 6;
 
 export default function Events() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const searchQuery = searchParams.get('q') ?? '';
   const [events, setEvents] = useState<Event[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalEvents, setTotalEvents] = useState(0);
 
+  // Reset to page 1 when search query changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
+
   useEffect(() => {
     loadEvents();
-  }, [currentPage]);
+  }, [currentPage, searchQuery]);
 
   const loadEvents = async () => {
     try {
@@ -35,7 +43,8 @@ export default function Events() {
       const offset = (currentPage - 1) * ITEMS_PER_PAGE;
       const response = await getAllEvents({ 
         limit: ITEMS_PER_PAGE,
-        offset 
+        offset,
+        ...(searchQuery ? { search: searchQuery } : {}),
       });
       setEvents(response.events);
       setTotalEvents(response.total);
@@ -172,6 +181,14 @@ export default function Events() {
       subtitle="Select an event to manage your declarations"
     >
       <div className="space-y-6 animate-fade-in-up">
+        {/* Search result status */}
+        {searchQuery && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Search className="w-4 h-4" />
+            <span>Results for <span className="font-medium text-foreground">"{searchQuery}"</span> — {totalEvents} event{totalEvents !== 1 ? 's' : ''} found</span>
+          </div>
+        )}
+
         <Tabs defaultValue="published">
           <TabsList className="mb-6">
             <TabsTrigger value="published">

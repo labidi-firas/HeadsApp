@@ -38,7 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Plus, Upload, ArrowLeft, CheckCircle, XCircle, Edit, Loader2, Trash2, Save } from 'lucide-react';
+import { Plus, Upload, ArrowLeft, CheckCircle, XCircle, Edit, Loader2, Trash2, Save, Download, FileText } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -47,6 +47,109 @@ import { getEventById, getAllEvents } from '@/lib/api/events';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+const CLOUDINARY_CLOUD = 'dtyhd43m1';
+const CLOUDINARY_PRESET = 'headsapp';
+const PDF_LOGO_CACHE_KEY = 'headsapp_pdf_logo_url';
+const PDF_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2v2"></path><path d="M5 2v2"></path><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"></path><path d="M8 15a6 6 0 0 0 12 0v-3"></path><circle cx="20" cy="10" r="2"></circle></svg>`;
+
+const toBase64Unicode = (value: string) => {
+  const bytes = new TextEncoder().encode(value);
+  let binary = '';
+  bytes.forEach((byte) => {
+    binary += String.fromCharCode(byte);
+  });
+  return window.btoa(binary);
+};
+
+const uploadPdfLogoToCloudinary = async (): Promise<string | null> => {
+  const cached = localStorage.getItem(PDF_LOGO_CACHE_KEY);
+  if (cached) {
+    return cached;
+  }
+
+  try {
+    const svgBase64 = toBase64Unicode(PDF_LOGO_SVG);
+    const form = new FormData();
+    form.append('file', `data:image/svg+xml;base64,${svgBase64}`);
+    form.append('upload_preset', CLOUDINARY_PRESET);
+    form.append('folder', 'headsapp');
+    form.append('public_id', 'stethoscope_pdf_logo');
+    form.append('overwrite', 'true');
+
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, {
+      method: 'POST',
+      body: form,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Cloudinary upload failed (${response.status})`);
+    }
+
+    const json = await response.json();
+    const secureUrl = json?.secure_url as string | undefined;
+    if (!secureUrl) {
+      throw new Error('Cloudinary response missing secure_url');
+    }
+
+    localStorage.setItem(PDF_LOGO_CACHE_KEY, secureUrl);
+    return secureUrl;
+  } catch (error) {
+    console.error('Error uploading PDF logo to Cloudinary:', error);
+    return null;
+  }
+};
+
+const imageUrlToPngDataUrl = (url: string): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Cannot create canvas context'));
+        return;
+      }
+      ctx.drawImage(img, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => reject(new Error('Unable to load logo image'));
+    img.src = url;
+  });
+};
+
+const svgToPngDataUrl = (svg: string): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    const objectUrl = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Cannot create canvas context'));
+        return;
+      }
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(objectUrl);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Unable to render SVG logo'));
+    };
+    img.src = objectUrl;
+  });
+};
 
 const editSchema = z.object({
   prenom: z.string().min(2, 'Le prénom doit contenir au moins 2 caractères'),
@@ -320,6 +423,162 @@ export default function Sponsorships() {
     }
   };
 
+  const getStatusLabel = (status: Sponsorship['status']) => {
+    if (status === 'validated') return 'Approved';
+    if (status === 'rejected') return 'Refused';
+    return 'Pending';
+  };
+
+  const getExportRows = () => {
+    return sponsorships.map((sponsorship) => ({
+      Event: event?.nom || '',
+      Status: getStatusLabel(sponsorship.status),
+      Prenom: sponsorship.participant.prenom || '',
+      Nom: sponsorship.participant.nom || '',
+      Email: sponsorship.participant.email || '',
+      Telephone: sponsorship.participant.telephone || '',
+      DateNaissance: sponsorship.participant.dateOfBirth || '',
+      CarteIdentite: sponsorship.participant.identityCard || '',
+      Specialite: sponsorship.participant.specialty || '',
+      Fonction: sponsorship.participant.fonction || '',
+      Institution: sponsorship.participant.institution || '',
+      Ville: sponsorship.participant.ville || '',
+      CodePostal: sponsorship.participant.codePostal || '',
+      Adresse: sponsorship.participant.adresse || '',
+      Notes: sponsorship.participant.notes || '',
+      AIScore: sponsorship.similarityScore,
+      CreatedAt: new Date(sponsorship.createdAt).toLocaleString('fr-FR'),
+    }));
+  };
+
+  const handleExportExcel = () => {
+    if (!sponsorships.length) {
+      toast.error('No declarations to export');
+      return;
+    }
+
+    const rows = getExportRows();
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sponsorships');
+
+    const safeEventName = (event?.nom || 'event')
+      .replace(/[^a-zA-Z0-9-_]/g, '_')
+      .slice(0, 40);
+    const dateSuffix = new Date().toISOString().split('T')[0];
+    XLSX.writeFile(wb, `sponsorships_${safeEventName}_${dateSuffix}.xlsx`);
+    toast.success('Excel exported successfully');
+  };
+
+  const handleExportPdf = async () => {
+    if (!sponsorships.length) {
+      toast.error('No declarations to export');
+      return;
+    }
+
+    const rows = getExportRows();
+    const approved = sponsorships.filter((s) => s.status === 'validated').length;
+    const pending = sponsorships.filter((s) => s.status === 'pending').length;
+    const refused = sponsorships.filter((s) => s.status === 'rejected').length;
+
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const generatedAt = new Date().toLocaleString('fr-FR');
+
+    let logoDataUrl: string | null = null;
+    try {
+      const cloudinaryLogoUrl = await uploadPdfLogoToCloudinary();
+      if (cloudinaryLogoUrl) {
+        logoDataUrl = await imageUrlToPngDataUrl(cloudinaryLogoUrl);
+      } else {
+        logoDataUrl = await svgToPngDataUrl(PDF_LOGO_SVG);
+      }
+    } catch (error) {
+      console.error('Logo preparation failed:', error);
+    }
+
+    doc.setFillColor(15, 118, 110);
+    doc.rect(0, 0, 297, 34, 'F');
+
+    if (logoDataUrl) {
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(10, 6, 20, 20, 3, 3, 'F');
+      doc.addImage(logoDataUrl, 'PNG', 13.5, 9.5, 13, 13);
+    }
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.text('HeadsApp Sponsorship Report', 35, 14);
+    doc.setFontSize(10);
+    doc.text(`Event: ${event?.nom || ''}`, 35, 21);
+    doc.text(`Generated: ${generatedAt}`, 35, 27);
+
+    doc.setTextColor(17, 24, 39);
+    doc.setFillColor(240, 249, 255);
+    doc.roundedRect(10, 40, 68, 12, 2, 2, 'F');
+    doc.roundedRect(82, 40, 68, 12, 2, 2, 'F');
+    doc.roundedRect(154, 40, 68, 12, 2, 2, 'F');
+    doc.roundedRect(226, 40, 61, 12, 2, 2, 'F');
+
+    doc.setFontSize(10);
+    doc.text(`Total: ${sponsorships.length}`, 14, 47.5);
+    doc.text(`Approved: ${approved}`, 86, 47.5);
+    doc.text(`Pending: ${pending}`, 158, 47.5);
+    doc.text(`Refused: ${refused}`, 230, 47.5);
+
+    autoTable(doc, {
+      startY: 58,
+      head: [[
+        'Status',
+        'Prenom',
+        'Nom',
+        'Email',
+        'Telephone',
+        'Specialite',
+        'Fonction',
+        'Institution',
+        'AI Score',
+      ]],
+      body: rows.map((row) => [
+        row.Status,
+        row.Prenom,
+        row.Nom,
+        row.Email,
+        row.Telephone,
+        row.Specialite,
+        row.Fonction,
+        row.Institution,
+        String(row.AIScore),
+      ]),
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [15, 118, 110] },
+      alternateRowStyles: { fillColor: [245, 247, 250] },
+      margin: { left: 10, right: 10 },
+      tableWidth: 'auto',
+      didParseCell: (data) => {
+        if (data.section === 'body' && data.column.index === 0) {
+          const value = String(data.cell.raw || '');
+          if (value === 'Approved') {
+            data.cell.styles.textColor = [22, 163, 74];
+            data.cell.styles.fontStyle = 'bold';
+          } else if (value === 'Pending') {
+            data.cell.styles.textColor = [217, 119, 6];
+            data.cell.styles.fontStyle = 'bold';
+          } else if (value === 'Refused') {
+            data.cell.styles.textColor = [220, 38, 38];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
+      },
+    });
+
+    const safeEventName = (event?.nom || 'event')
+      .replace(/[^a-zA-Z0-9-_]/g, '_')
+      .slice(0, 40);
+    const dateSuffix = new Date().toISOString().split('T')[0];
+    doc.save(`sponsorships_${safeEventName}_${dateSuffix}.pdf`);
+    toast.success('PDF exported successfully');
+  };
+
   const handleEventSelect = (selectedEventId: string) => {
     setSearchParams({ eventId: selectedEventId });
   };
@@ -452,6 +711,14 @@ export default function Sponsorships() {
           </Button>
           
           <div className="flex gap-3">
+            <Button variant="outline" onClick={handleExportExcel}>
+              <Download className="w-4 h-4 mr-2" />
+              Export Excel
+            </Button>
+            <Button variant="outline" onClick={handleExportPdf}>
+              <FileText className="w-4 h-4 mr-2" />
+              Export PDF
+            </Button>
             <Button variant="outline" onClick={() => navigate(`/import?eventId=${eventId}`)}>
               <Upload className="w-4 h-4 mr-2" />
               Import

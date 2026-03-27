@@ -14,7 +14,9 @@ import {
   XCircle,
   UserPlus,
   Loader2,
-  Calendar
+  Calendar,
+  ArrowRight,
+  TrendingUp,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -130,65 +132,193 @@ function LaboratoryDashboard() {
     <AppLayout 
       title="Dashboard" 
       subtitle="Overview of your sponsorship declarations and requests"
+      heroRight={sponsorshipStats && (
+        <>
+          <div className="flex items-center gap-2 bg-white/15 rounded-xl px-4 py-2 backdrop-blur-sm">
+            <Clock className="w-4 h-4 text-orange-300" />
+            <span className="text-sm font-semibold">{sponsorshipStats.pending ?? '—'} Pending</span>
+          </div>
+          <div className="flex items-center gap-2 bg-white/15 rounded-xl px-4 py-2 backdrop-blur-sm">
+            <CheckCircle className="w-4 h-4 text-green-300" />
+            <span className="text-sm font-semibold">{sponsorshipStats.approved ?? '—'} Approved</span>
+          </div>
+        </>
+      )}
     >
       <div className="space-y-6 animate-fade-in-up">
         {/* Sponsorship Requests Section */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <UserPlus className="w-5 h-5" />
-                  Event Registration Requests
-                </CardTitle>
-                <CardDescription>
-                  Participants requesting sponsorship for events
-                </CardDescription>
-              </div>
-              <Button onClick={() => navigate('/sponsorship-requests')}>
-                View All Requests
-              </Button>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold flex items-center gap-2">
+                <UserPlus className="w-5 h-5 text-primary" />
+                Event Registration Requests
+              </h2>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                Participants requesting sponsorship for events
+              </p>
             </div>
-          </CardHeader>
-          <CardContent>
-            {loadingSponsorship ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            <Button
+              variant="outline"
+              className="gap-2"
+              onClick={() => navigate('/sponsorship-requests')}
+            >
+              View All Requests
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </div>
+
+          {loadingSponsorship ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              {/* Pending */}
+              <div
+                className="relative overflow-hidden rounded-2xl cursor-pointer group transition-all hover:-translate-y-1 hover:shadow-xl"
+                style={{ background: 'linear-gradient(135deg, #f97316 0%, #fb923c 60%, #fdba74 100%)' }}
+                onClick={() => navigate('/sponsorship-requests')}
+              >
+                <div className="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-white/10" />
+                <div className="absolute -right-1 bottom-2 w-14 h-14 rounded-full bg-white/10" />
+                <div className="relative p-5">
+                  <div className="flex items-center justify-between mb-6">
+                    <span className="text-xs font-bold uppercase tracking-widest text-white/70">Pending</span>
+                    {(sponsorshipStats?.pending ?? 0) > 0 && (
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/30 px-1.5 text-[10px] font-bold text-white animate-pulse">
+                        new
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-end justify-between">
+                    <div>
+                      <div className="text-5xl font-black text-white leading-none mb-1">
+                        {sponsorshipStats?.pending ?? 0}
+                      </div>
+                      <div className="text-sm text-white/75 font-medium">
+                        {sponsorshipStats?.total
+                          ? `${Math.round(((sponsorshipStats.pending ?? 0) / sponsorshipStats.total) * 100)}% of total`
+                          : 'No requests yet'}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/20">
+                      <Clock className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                  <div className="mt-4 h-1 rounded-full bg-white/20 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-white/70 transition-all duration-700"
+                      style={{ width: `${sponsorshipStats?.total ? Math.round(((sponsorshipStats.pending ?? 0) / sponsorshipStats.total) * 100) : 0}%` }}
+                    />
+                  </div>
+                </div>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="text-center p-4 bg-orange-50 dark:bg-orange-950/20 rounded-lg">
-                  <Clock className="w-8 h-8 mx-auto mb-2 text-orange-600" />
-                  <div className="text-2xl font-bold text-orange-600">
-                    {sponsorshipStats?.pending || 0}
+
+              {/* Approved */}
+              <div
+                className="relative overflow-hidden rounded-2xl cursor-pointer group transition-all hover:-translate-y-1 hover:shadow-xl"
+                style={{ background: 'linear-gradient(135deg, #16a34a 0%, #22c55e 60%, #4ade80 100%)' }}
+                onClick={() => navigate('/sponsorship-requests')}
+              >
+                <div className="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-white/10" />
+                <div className="absolute -right-1 bottom-2 w-14 h-14 rounded-full bg-white/10" />
+                <div className="relative p-5">
+                  <div className="flex items-center justify-between mb-6">
+                    <span className="text-xs font-bold uppercase tracking-widest text-white/70">Approved</span>
+                    <TrendingUp className="w-4 h-4 text-white/60" />
                   </div>
-                  <div className="text-sm text-muted-foreground">Pending</div>
-                </div>
-                <div className="text-center p-4 bg-green-50 dark:bg-green-950/20 rounded-lg">
-                  <CheckCircle className="w-8 h-8 mx-auto mb-2 text-green-600" />
-                  <div className="text-2xl font-bold text-green-600">
-                    {sponsorshipStats?.approved || 0}
+                  <div className="flex items-end justify-between">
+                    <div>
+                      <div className="text-5xl font-black text-white leading-none mb-1">
+                        {sponsorshipStats?.approved ?? 0}
+                      </div>
+                      <div className="text-sm text-white/75 font-medium">
+                        {sponsorshipStats?.total
+                          ? `${Math.round(((sponsorshipStats.approved ?? 0) / sponsorshipStats.total) * 100)}% approval rate`
+                          : 'No requests yet'}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/20">
+                      <CheckCircle className="w-6 h-6 text-white" />
+                    </div>
                   </div>
-                  <div className="text-sm text-muted-foreground">Approved</div>
-                </div>
-                <div className="text-center p-4 bg-red-50 dark:bg-red-950/20 rounded-lg">
-                  <XCircle className="w-8 h-8 mx-auto mb-2 text-red-600" />
-                  <div className="text-2xl font-bold text-red-600">
-                    {sponsorshipStats?.rejected || 0}
+                  <div className="mt-4 h-1 rounded-full bg-white/20 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-white/70 transition-all duration-700"
+                      style={{ width: `${sponsorshipStats?.total ? Math.round(((sponsorshipStats.approved ?? 0) / sponsorshipStats.total) * 100) : 0}%` }}
+                    />
                   </div>
-                  <div className="text-sm text-muted-foreground">Rejected</div>
-                </div>
-                <div className="text-center p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
-                  <Users className="w-8 h-8 mx-auto mb-2 text-blue-600" />
-                  <div className="text-2xl font-bold text-blue-600">
-                    {sponsorshipStats?.total || 0}
-                  </div>
-                  <div className="text-sm text-muted-foreground">Total</div>
                 </div>
               </div>
-            )}
-          </CardContent>
-        </Card>
+
+              {/* Rejected */}
+              <div
+                className="relative overflow-hidden rounded-2xl cursor-pointer group transition-all hover:-translate-y-1 hover:shadow-xl"
+                style={{ background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 60%, #f87171 100%)' }}
+                onClick={() => navigate('/sponsorship-requests')}
+              >
+                <div className="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-white/10" />
+                <div className="absolute -right-1 bottom-2 w-14 h-14 rounded-full bg-white/10" />
+                <div className="relative p-5">
+                  <div className="flex items-center justify-between mb-6">
+                    <span className="text-xs font-bold uppercase tracking-widest text-white/70">Rejected</span>
+                  </div>
+                  <div className="flex items-end justify-between">
+                    <div>
+                      <div className="text-5xl font-black text-white leading-none mb-1">
+                        {sponsorshipStats?.rejected ?? 0}
+                      </div>
+                      <div className="text-sm text-white/75 font-medium">
+                        {sponsorshipStats?.total
+                          ? `${Math.round(((sponsorshipStats.rejected ?? 0) / sponsorshipStats.total) * 100)}% of total`
+                          : 'No requests yet'}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/20">
+                      <XCircle className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                  <div className="mt-4 h-1 rounded-full bg-white/20 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-white/70 transition-all duration-700"
+                      style={{ width: `${sponsorshipStats?.total ? Math.round(((sponsorshipStats.rejected ?? 0) / sponsorshipStats.total) * 100) : 0}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Total */}
+              <div
+                className="relative overflow-hidden rounded-2xl cursor-pointer group transition-all hover:-translate-y-1 hover:shadow-xl"
+                style={{ background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 60%, #60a5fa 100%)' }}
+                onClick={() => navigate('/sponsorship-requests')}
+              >
+                <div className="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-white/10" />
+                <div className="absolute -right-1 bottom-2 w-14 h-14 rounded-full bg-white/10" />
+                <div className="relative p-5">
+                  <div className="flex items-center justify-between mb-6">
+                    <span className="text-xs font-bold uppercase tracking-widest text-white/70">Total</span>
+                  </div>
+                  <div className="flex items-end justify-between">
+                    <div>
+                      <div className="text-5xl font-black text-white leading-none mb-1">
+                        {sponsorshipStats?.total ?? 0}
+                      </div>
+                      <div className="text-sm text-white/75 font-medium">All time requests</div>
+                    </div>
+                    <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/20">
+                      <Users className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                  <div className="mt-4 h-1 rounded-full bg-white/20 overflow-hidden">
+                    <div className="h-full rounded-full bg-white/70 w-full" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* User Statistics Section */}
         <Card>

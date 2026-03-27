@@ -186,7 +186,7 @@ exports.getUserStatistics = async (req, res) => {
   try {
     const { laboratoireId } = req.params;
 
-    console.log('📊 [Laboratory] Getting user statistics for:', laboratoireId);
+    console.log(' [Laboratory] Getting user statistics for:', laboratoireId);
 
     // Get all sponsorship declarations (PriseEnCharge) for this laboratory
     const sponsorships = await prisma.priseEnCharge.findMany({

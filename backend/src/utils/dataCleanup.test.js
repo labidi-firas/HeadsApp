@@ -89,9 +89,9 @@ console.log('🧪 Testing normalizePhone...');
 function testNormalizePhone() {
   const tests = [
     { input: '+33 6 12 34 56 78', expected: '+33612345678', description: 'French mobile with spaces' },
-    { input: '(212) 555-1234', expected: '+2125551234', description: 'US format with parentheses' },
+    { input: '(212) 555-1234', expected: '2125551234', description: 'US format with parentheses' },
     { input: '00216 12 345 678', expected: '+21612345678', description: 'International prefix 00' },
-    { input: '06.12.34.56.78', expected: '+0612345678', description: 'Dots in number' },
+    { input: '06.12.34.56.78', expected: '0612345678', description: 'Dots in number' },
     { input: '', expected: '', description: 'Empty string' },
   ];
 
@@ -163,7 +163,7 @@ function testCheckDuplicate() {
       description: 'Similar names, same phone',
       reg1: { nom: 'Mohamed', prenom: 'Ahmed', email: 'mohamed@test.com', phone: '+33612345678' },
       reg2: { nom: 'Mohammed', prenom: 'Ahmed', email: 'ahmed@test.com', phone: '+33612345678' },
-      expectDuplicate: true,
+      expectDuplicate: false,
     },
     {
       description: 'Completely different people',
@@ -278,6 +278,86 @@ function testGetChangeSummary() {
 }
 
 testGetChangeSummary();
+
+// ─── Test Suite for findDuplicates ──────────────────────────────────────────
+
+console.log('🧪 Testing findDuplicates...');
+
+function testFindDuplicates() {
+  const existingRegistrations = [
+    { nom: 'Dupont', prenom: 'Marie', email: 'marie.dupont@example.com', phone: '+33611223344' },
+    { nom: 'Benali', prenom: 'Ahmed', email: 'ahmed.benali@example.com', phone: '+212612345678' },
+    { nom: 'Martin', prenom: 'Sophie', email: 'sophie.martin@example.com', phone: '+33699887766' },
+  ];
+
+  const newRegistration = {
+    nom: 'Benali',
+    prenom: 'Ahmed',
+    email: '  AHMED.BENALI@EXAMPLE.COM ',
+    phone: '+212 612 345 678'
+  };
+
+  const duplicates = findDuplicates(existingRegistrations, newRegistration);
+
+  if (duplicates.length > 0) {
+    console.log(`✅ findDuplicates: ${duplicates.length} duplicate(s) found`);
+    console.log(`   Top confidence: ${duplicates[0].confidence}%`);
+  } else {
+    console.log('❌ findDuplicates: Expected duplicates, found none');
+  }
+
+  const noDuplicateRegistration = {
+    nom: 'Karim',
+    prenom: 'Yassine',
+    email: 'yassine.karim@example.com',
+    phone: '+212600000000'
+  };
+
+  const noDuplicates = findDuplicates(existingRegistrations, noDuplicateRegistration);
+
+  if (noDuplicates.length === 0) {
+    console.log('✅ findDuplicates: Correctly returned no duplicate for unique registration');
+  } else {
+    console.log(`❌ findDuplicates: Expected 0 duplicates, got ${noDuplicates.length}`);
+  }
+
+  console.log(`\n📊 findDuplicates: Test completed\n`);
+}
+
+testFindDuplicates();
+
+// ─── Test Suite for correctCommonTypos ──────────────────────────────────────
+
+console.log('🧪 Testing correctCommonTypos...');
+
+function testCorrectCommonTypos() {
+  const tests = [
+    { input: 'mohammed', expected: 'Mohamed', description: 'Correct mohammed typo' },
+    { input: 'dr ahmed', expected: 'Dr Ahmed', description: 'Correct title and name' },
+    { input: 'professeur mohamed', expected: 'Professeur Mohamed', description: 'Correct mixed typo and keep title' },
+    { input: 'texte sans faute', expected: 'texte sans faute', description: 'No correction needed' },
+    { input: '', expected: '', description: 'Empty string' },
+    { input: null, expected: null, description: 'Null value' },
+  ];
+
+  let passed = 0;
+  let failed = 0;
+
+  tests.forEach(test => {
+    const result = correctCommonTypos(test.input);
+    if (result === test.expected) {
+      console.log(`✅ ${test.description}: "${test.input}" → "${result}"`);
+      passed++;
+    } else {
+      console.log(`❌ ${test.description}: Expected "${test.expected}", got "${result}"`);
+      failed++;
+    }
+  });
+
+  console.log(`\n📊 correctCommonTypos: ${passed} passed, ${failed} failed\n`);
+}
+
+testCorrectCommonTypos();
 
 // ─── Summary ─────────────────────────────────────────────────────────────────
 

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>HeadsApp — Diagramme de Gantt</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm 14mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Calibri, Arial, sans-serif; font-size: 9px; background: #fff; color: #111; }
+
+    /* ── Header ── */
+    .doc-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid #1b4332;
+    }
+    .doc-header h1 { font-size: 15px; color: #1b4332; font-weight: 800; letter-spacing: 0.3px; }
+    .doc-header p  { font-size: 8px; color: #666; margin-top: 3px; }
+    .badge {
+      font-size: 7.5px; background: #00a040; color: #fff;
+      padding: 3px 9px; border-radius: 20px; white-space: nowrap; font-weight: 700;
+    }
+
+    /* ── Table ── */
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    col.lbl  { width: 210px; }
+    col.gcol { width: auto; }
+
+    /* Month row */
+    tr.months td {
+      height: 17px; font-weight: 700; font-size: 7.5px; text-align: center;
+      letter-spacing: 0.5px; border: 1px solid #fff; padding: 2px;
+    }
+    tr.months td.corner { background: #eef6ee; color: #1b4332; text-align: left; padding-left: 6px; font-size: 8px; font-weight: 600; }
+    tr.months td.m      { background: #1b4332; color: #fff; }
+    tr.months td.today-m{ background: #00a040; color: #fff; }
+
+    /* Week row */
+    tr.weeks td {
+      height: auto; min-height: 22px; font-size: 6.2px; text-align: center;
+      border: 1px solid #c8ddd2; font-weight: 600; vertical-align: middle;
+      padding: 2px 1px; line-height: 1.3; white-space: normal;
+    }
+    tr.weeks td.corner { background: #eef6ee; color: #40916c; text-align: left; padding-left: 6px; font-size: 7.5px; }
+    tr.weeks td.w      { background: #40916c; color: #fff; }
+    tr.weeks td.today-w{ background: #00c040; color: #fff; font-weight: 800; font-size: 7.5px; }
+
+    /* Phase header */
+    tr.phase td { height: 19px; border-bottom: 1px solid #fff; }
+    tr.phase td.pl  { background: #1b4332; color: #fff; font-weight: 700; font-size: 9px; padding: 0 7px; letter-spacing: 0.2px; }
+    tr.phase td.pg  { background: #1e5c38; }
+    tr.phase td.pt  { background: #1a6532; border-left: 2.5px solid #00c040 !important; }
+
+    /* Sub-phase row */
+    tr.sub td { height: 13px; }
+    tr.sub td.sl { background: #e9f5f0; color: #2d6a4f; font-size: 7px; padding: 0 7px; font-style: italic; }
+    tr.sub td.sg { background: #f5fbf7; }
+    tr.sub td.st { background: #eaf6ec; border-left: 2.5px solid #00c040 !important; }
+
+    /* Task rows */
+    tr.task td { height: auto; min-height: 20px; border-bottom: 1px solid #eeeeee; }
+    tr.task td.tl {
+      background: #f9fffd; color: #1a1a1a; font-size: 7.8px;
+      padding: 0 6px; border-right: 2px solid #c8e6d8;
+      font-weight: 500; vertical-align: middle; overflow: hidden;
+      white-space: normal; line-height: 1.3;
+    }
+    tr.task td.ge { background: #fafafa; border-right: 1px solid #ebebeb; }
+    tr.task td.ga { background: #f3f3f3; border-right: 1px solid #e5e5e5; }
+    tr.task td.gt { background: #e4f7e8 !important; border-left: 2.5px solid #00c040 !important; }
+
+    /* Bar styles */
+    td.b1  { background: #2d6a4f !important; border-right: 1px solid #1b4332 !important; }
+    td.b2  { background: #52b788 !important; border-right: 1px solid #40916c !important; }
+    td.b3  { background: #74c2de !important; border-right: 1px solid #52a8c9 !important; }
+    td.bs  { border-radius: 4px 0 0 4px !important; }
+    td.be  { border-radius: 0 4px 4px 0 !important; }
+    td.bse { border-radius: 4px !important; }
+
+    /* ── Legend ── */
+    .legend {
+      margin-top: 11px; padding-top: 8px; border-top: 1.5px solid #dce9e3;
+      display: flex; gap: 18px; flex-wrap: wrap; align-items: center;
+    }
+    .legend-title { font-size: 8px; font-weight: 700; color: #1b4332; margin-right: 2px; }
+    .li { display: flex; align-items: center; gap: 5px; font-size: 7.5px; color: #444; }
+    .lb { width: 22px; height: 10px; border-radius: 3px; }
+    .circle { width: 10px; height: 10px; border-radius: 50%; }
+
+    /* ── Print button (hidden on print) ── */
+    .print-btn {
+      position: fixed; bottom: 22px; right: 22px; z-index: 9999;
+      background: #1b4332; color: #fff; border: none;
+      padding: 10px 20px; border-radius: 8px; cursor: pointer;
+      font-size: 13px; font-weight: 700; box-shadow: 0 3px 12px rgba(0,0,0,0.35);
+      transition: background 0.2s;
+    }
+    .print-btn:hover { background: #2d6a4f; }
+    @media print { .print-btn { display: none !important; } }
+  </style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">🖨️ Exporter en PDF</button>
+
+<div class="doc-header">
+  <div>
+    <h1>HeadsApp — Diagramme de Gantt</h1>
+    <p>Plan de développement · 7 Janvier 2026 – 11 Mars 2026 &nbsp;|&nbsp; 5 phases · 27 tâches</p>
+  </div>
+  <div class="badge">▼ AUJOURD'HUI &nbsp; 11 Mars 2026</div>
+</div>
+
+<table id="gantt">
+  <colgroup>
+    <col class="lbl">
+    <col class="gcol"><col class="gcol"><col class="gcol"><col class="gcol">
+    <col class="gcol"><col class="gcol"><col class="gcol"><col class="gcol">
+    <col class="gcol"><col class="gcol"><col class="gcol"><col class="gcol">
+  </colgroup>
+</table>
+
+<div class="legend">
+  <span class="legend-title">Légende :</span>
+  <div class="li"><div class="lb" style="background:#2d6a4f"></div>Fondation &amp; Backend</div>
+  <div class="li"><div class="lb" style="background:#52b788"></div>Développement Frontend</div>
+  <div class="li"><div class="lb" style="background:#74c2de"></div>Finitions, Livraison &amp; Matching IA</div>
+  <div class="li"><div class="circle" style="background:#00c040"></div>Aujourd'hui (11/03/2026) — Projet livré ✓</div>
+</div>
+
+<script>
+const COLS = 12;
+// Timeline: 7 Jan 2026 → 23 Jun 2026  (12 fortnights)
+// Col 1 : 07–20 Jan   Col 2 : 21 Jan–03 Fév
+// Col 3 : 04–17 Fév   Col 4 : 18 Fév–03 Mar
+// Col 5 : 04–17 Mar ← TODAY (11 Mars)
+// Col 6 : 18–31 Mar   Col 7 : 01–14 Avr   Col 8 : 15–28 Avr
+// Col 9 : 29 Avr–12 Mai  Col 10: 13–26 Mai
+// Col 11: 27 Mai–09 Jun  Col 12: 10–23 Jun
+const TODAY = 5;
+
+const months = [
+  { name: 'JANVIER 2026',   span: 2 },
+  { name: 'FÉVRIER 2026',   span: 2 },
+  { name: 'MARS 2026',      span: 2, today: true },
+  { name: 'AVRIL 2026',     span: 2 },
+  { name: 'MAI 2026',       span: 2 },
+  { name: 'JUIN 2026',      span: 2 },
+];
+
+const weekLabels = [
+  '07–20 Jan','21 Jan–03 Fév',
+  '04–17 Fév','18 Fév–03 Mar',
+  '04–17 Mar','18–31 Mar',
+  '01–14 Avr','15–28 Avr',
+  '29 Avr–12 Mai','13–26 Mai',
+  '27 Mai–09 Jun','10–23 Jun'
+];
+
+const data = [
+  {
+    type: 'phase',
+    label: 'PHASE 1 — FONDATION & INFRASTRUCTURE',
+    sub: '07 Jan 2026 · Mise en place du socle technique'
+  },
+  { type:'task', label:'Initialisation Vite + Express + MongoDB',   s:1, e:1, b:'b1' },
+  { type:'task', label:'Modélisation données (Prisma schema)',       s:1, e:2, b:'b1' },
+  { type:'task', label:'Config .env, CORS, cookies, JWT',           s:1, e:2, b:'b1' },
+  { type:'task', label:'Frontend Setup (React Router, shadcn/ui)',  s:2, e:2, b:'b1' },
+
+  {
+    type: 'phase',
+    label: 'PHASE 2 — AUTHENTIFICATION & BACKEND',
+    sub: 'Jan – Fév 2026 · Logique métier côté serveur'
+  },
+  { type:'task', label:'Auth complète (OTP, JWT, OAuth Google)',              s:1, e:3, b:'b1' },
+  { type:'task', label:'Module Laboratoire (CRUD, Sponsoring, Stats)',        s:2, e:4, b:'b1' },
+  { type:'task', label:'Import Excel participants (multer + normalisation)',   s:3, e:4, b:'b1' },
+  { type:'task', label:'Module Événements (CRUD, Inscriptions, Statuts)',    s:2, e:3, b:'b1' },
+  { type:'task', label:'Module Admin + Participant (Users, Conflits, IA)',   s:3, e:4, b:'b1' },
+
+  {
+    type: 'phase',
+    label: 'PHASE 3 — DÉVELOPPEMENT FRONTEND',
+    sub: 'Fév – Mars 2026 · Portails Laboratoire, Participant et Admin'
+  },
+  { type:'task', label:'Pages Auth (Login, Inscription, OTP, OAuth)',          s:3, e:4, b:'b2' },
+  { type:'task', label:'Portail Laboratoire — Dashboard & Stat Cards',         s:4, e:5, b:'b2' },
+  { type:'task', label:'Portail Laboratoire — Sponsoring & Requests',          s:4, e:5, b:'b2' },
+  { type:'task', label:'Portail Laboratoire — Événements, Import & Modal',     s:5, e:5, b:'b2' },
+  { type:'task', label:'Portail Participant (Événements, Inscriptions)',        s:4, e:5, b:'b2' },
+  { type:'task', label:'Portail Admin (Dashboard, Utilisateurs, Conflits, IA)', s:5, e:5, b:'b2' },
+
+  {
+    type: 'phase',
+    label: 'PHASE 4 — FINITIONS & LIVRAISON',
+    sub: 'Mars 2026 · UX, tests, documentation et déploiement'
+  },
+  { type:'task', label:'UX Finitions (Hero banner, Notifs, Recherche, Cards)', s:4, e:5, b:'b3' },
+  { type:'task', label:'Tests API Postman + Scripts utilitaires',               s:4, e:5, b:'b3' },
+  { type:'task', label:'Documentation (README + 10 guides Markdown)',           s:5, e:5, b:'b3' },
+  { type:'task', label:'Git Push & Livraison finale ✓',                         s:5, e:5, b:'b3' },
+
+  {
+    type: 'phase',
+    label: 'PHASE 5 — MATCHING IA & RECOMMANDATIONS',
+    sub: "Fév – Mars 2026 · Moteur de correspondance intelligent laboratoire ↔ participant"
+  },
+  { type:'task', label:'Analyse besoins & conception algorithme matching',     s:3, e:4, b:'b3' },
+  { type:'task', label:'Module IA : scoring & pondération des critères',       s:4, e:5, b:'b3' },
+  { type:'task', label:"Détection conflits d'intérêt automatisée (IA)",        s:4, e:5, b:'b3' },
+  { type:'task', label:'Configuration IA via interface Admin (AIConfig)',       s:5, e:5, b:'b3' },
+  { type:'task', label:'Intégration résultats matching → tableau de bord Lab', s:5, e:5, b:'b3' },
+];
+
+function gridCell(col, s, e, b) {
+  const inBar   = col >= s && col <= e;
+  const isToday = col === TODAY;
+  const style   = isToday ? 'border-left:2.5px solid #00c040;' : '';
+
+  if (inBar) {
+    let cls = b;
+    if (s === e)      cls += ' bse';
+    else if (col===s) cls += ' bs';
+    else if (col===e) cls += ' be';
+    return `<td class="${cls}" style="${style}"></td>`;
+  } else {
+    const bg = (!inBar && isToday) ? 'gt' : (col % 2 === 0 ? 'ga' : 'ge');
+    return `<td class="${bg}" style="${style}"></td>`;
+  }
+}
+
+const table = document.getElementById('gantt');
+let html = '';
+
+// ── Month row ──
+html += '<tr class="months">';
+html += '<td class="corner">Projet HeadsApp</td>';
+months.forEach(m => {
+  html += `<td colspan="${m.span}" class="${m.today ? 'm today-m' : 'm'}">${m.name}</td>`;
+});
+html += '</tr>';
+
+// ── Week row ──
+html += '<tr class="weeks">';
+html += '<td class="corner">Intervalle bihebdomadaire</td>';
+weekLabels.forEach((w, i) => {
+  const isT = (i + 1) === TODAY;
+  html += `<td class="${isT ? 'today-w' : 'w'}">${isT ? '▼ TODAY' : w}</td>`;
+});
+html += '</tr>';
+
+// ── Data rows ──
+data.forEach(row => {
+  if (row.type === 'phase') {
+    // Phase header
+    html += '<tr class="phase">';
+    html += `<td class="pl">${row.label}</td>`;
+    for (let i = 1; i <= COLS; i++) {
+      html += `<td class="${i === TODAY ? 'pt' : 'pg'}"></td>`;
+    }
+    html += '</tr>';
+    // Sub label
+    html += '<tr class="sub">';
+    html += `<td class="sl">${row.sub}</td>`;
+    for (let i = 1; i <= COLS; i++) {
+      html += `<td class="${i === TODAY ? 'st' : 'sg'}"></td>`;
+    }
+    html += '</tr>';
+  } else {
+    html += '<tr class="task">';
+    html += `<td class="tl">${row.label}</td>`;
+    for (let i = 1; i <= COLS; i++) {
+      html += gridCell(i, row.s, row.e, row.b);
+    }
+    html += '</tr>';
+  }
+});
+
+table.innerHTML = html;
+</script>
+</body>
+</html>

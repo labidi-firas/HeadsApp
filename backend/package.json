@@ -4,6 +4,10 @@
   "description": "Backend pour système de vérification de prise en charge - HeadsApp",
   "main": "src/app.js",
   "scripts": {
+    "test:cleanup:unit": "node src/utils/dataCleanup.test.js",
+    "test:cleanup:integration": "node src/utils/dataCleanup.integration.test.js",
+    "test:cleanup": "npm run test:cleanup:unit ; npm run test:cleanup:integration",
+    "predev": "npm run test:cleanup",
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
     "prisma:generate": "prisma generate",
