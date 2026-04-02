@@ -320,7 +320,7 @@ export function TopBar({ title, subtitle }: TopBarProps) {
                 size="sm"
                 variant="ghost"
                 onClick={() => {
-                  const next = { ...dismissedMap, [reminderId]: true };
+                  const next: Record<string, true> = { ...dismissedMap, [reminderId]: true };
                   saveStorageMap(reminderDismissedStorageKey, next);
                   toast.dismiss(toastHandle);
                 }}
@@ -553,72 +553,55 @@ export function TopBar({ title, subtitle }: TopBarProps) {
                   const notificationId = getLabNotificationId(req);
                   const isUnread = !readNotifications[notificationId];
                   return (
-                    <div key={req.id} className={`px-4 py-3 hover:bg-muted/40 transition-colors ${isUnread ? 'bg-primary/5' : ''}`}>
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          {/* Name */}
-                          <div className="flex items-center gap-1.5 mb-0.5">
-                            {isUnread && <span className="inline-block w-2 h-2 rounded-full bg-primary" />}
-                            <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                            <span className="font-medium text-sm truncate">
-                              {req.prenom} {req.nom}
-                            </span>
-                          </div>
-                          {/* Email */}
-                          <p className="text-xs text-muted-foreground truncate pl-5 mb-1">
-                            {req.email}
-                          </p>
-                          {/* Event */}
-                          {req.event?.nom && (
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <Calendar className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                              <span className="text-xs text-foreground/80 truncate">
-                                {req.event.nom}
-                              </span>
-                            </div>
-                          )}
-                          {/* Fonction + date */}
-                          <div className="flex items-center gap-2 pl-5">
-                            <span className="text-xs text-muted-foreground capitalize">{req.fonction}</span>
-                            <span className="text-xs text-muted-foreground">·</span>
-                            <span className="text-xs text-muted-foreground">
-                              {new Date(req.createdAt).toLocaleDateString('fr-FR', {
-                                day: 'numeric', month: 'short', year: 'numeric',
-                              })}
-                            </span>
-                          </div>
-                        </div>
-                        {/* Actions */}
-                        <div className="flex flex-col gap-1 shrink-0">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2 text-xs text-green-600 border-green-200 hover:bg-green-50 hover:border-green-400"
-                            disabled={!!actionLoading}
-                            onClick={() => handleApprove(req.id)}
-                          >
-                            {actionLoading === req.id + '_approve' ? (
-                              <Loader2 className="w-3 h-3 animate-spin" />
-                            ) : (
-                              <><Check className="w-3 h-3 mr-1" />Approve</>
-                            )}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2 text-xs text-red-600 border-red-200 hover:bg-red-50 hover:border-red-400"
-                            disabled={!!actionLoading}
-                            onClick={() => handleReject(req.id)}
-                          >
-                            {actionLoading === req.id + '_reject' ? (
-                              <Loader2 className="w-3 h-3 animate-spin" />
-                            ) : (
-                              <><X className="w-3 h-3 mr-1" />Reject</>
-                            )}
-                          </Button>
-                        </div>
+                    <button
+                      key={req.id}
+                      type="button"
+                      className={`w-full text-left px-4 py-3 hover:bg-muted/60 transition-colors cursor-pointer ${isUnread ? 'bg-primary/5' : ''}`}
+                      onClick={() => {
+                        setOpen(false);
+                        navigate('/sponsorship-requests');
+                      }}
+                    >
+                      {/* Name */}
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        {isUnread && <span className="inline-block w-2 h-2 rounded-full bg-primary shrink-0" />}
+                        <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                        <span className="font-medium text-sm truncate">
+                          {req.prenom} {req.nom}
+                        </span>
                       </div>
-                    </div>
+                      {/* Email */}
+                      <p className="text-xs text-muted-foreground truncate pl-5 mb-1">
+                        {req.email}
+                      </p>
+                      {/* Event */}
+                      {req.event?.nom && (
+                        <div className="flex items-center gap-1.5 mb-1">
+                          <Calendar className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                          <span className="text-xs text-foreground/80 truncate">{req.event.nom}</span>
+                        </div>
+                      )}
+                      {/* Requested amount */}
+                      {(req as any).requestedAmount != null && (
+                        <div className="flex items-center gap-1.5 mb-1 pl-5">
+                          <span className="text-xs font-semibold text-purple-600">
+                            💰 Montant demandé : {Number((req as any).requestedAmount).toLocaleString('fr-DZ')} DA
+                          </span>
+                        </div>
+                      )}
+                      {/* Fonction + date */}
+                      <div className="flex items-center gap-2 pl-5">
+                        <span className="text-xs text-muted-foreground capitalize">{req.fonction}</span>
+                        <span className="text-xs text-muted-foreground">·</span>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(req.createdAt).toLocaleDateString('fr-FR', {
+                            day: 'numeric', month: 'short', year: 'numeric',
+                          })}
+                        </span>
+                      </div>
+                      {/* Click hint */}
+                      <p className="text-[10px] text-primary/60 pl-5 mt-1">Cliquer pour voir les détails →</p>
+                    </button>
                   );
                 })
               )}

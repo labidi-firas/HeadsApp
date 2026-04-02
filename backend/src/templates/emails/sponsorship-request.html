@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nouvelle demande de prise en charge</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      background-color: #f4f4f4;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      color: white;
+      padding: 40px 30px;
+      text-align: center;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 600;
+    }
+    .header-icon {
+      width: 80px;
+      height: 80px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      font-size: 42px;
+    }
+    .content {
+      padding: 36px 30px;
+    }
+    .content h2 {
+      color: #6366f1;
+      font-size: 20px;
+      margin-bottom: 16px;
+    }
+    .content p {
+      margin-bottom: 14px;
+      color: #555;
+    }
+    .participant-card {
+      background: #f8f7ff;
+      border-left: 4px solid #6366f1;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 24px 0;
+    }
+    .participant-card h3 {
+      margin: 0 0 14px 0;
+      color: #1f2937;
+      font-size: 16px;
+    }
+    .info-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: #4b5563;
+    }
+    .info-row strong {
+      color: #1f2937;
+      min-width: 130px;
+      flex-shrink: 0;
+    }
+    .amount-box {
+      background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+      border: 2px solid #6366f1;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      margin: 20px 0;
+    }
+    .amount-label {
+      margin: 0 0 6px 0;
+      font-size: 13px;
+      color: #4c1d95;
+      font-weight: 600;
+    }
+    .amount-value {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 800;
+      color: #6366f1;
+    }
+    .motivation-box {
+      background: #fefce8;
+      border-left: 4px solid #f59e0b;
+      padding: 16px;
+      margin: 20px 0;
+      border-radius: 8px;
+    }
+    .motivation-box p {
+      margin: 0;
+      color: #78350f;
+      font-style: italic;
+      font-size: 14px;
+    }
+    .button {
+      display: inline-block;
+      padding: 14px 32px;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 600;
+      margin: 20px 0;
+    }
+    .footer {
+      background: #f9fafb;
+      padding: 28px 30px;
+      text-align: center;
+      color: #6b7280;
+      font-size: 13px;
+    }
+    .footer p { margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-icon">📋</div>
+      <h1>Nouvelle Demande de Prise en Charge</h1>
+    </div>
+
+    <div class="content">
+      <h2>Bonjour {{LAB_NAME}},</h2>
+      <p>
+        Vous avez reçu une nouvelle demande de prise en charge pour l'événement
+        <strong>{{EVENT_NAME}}</strong>.
+      </p>
+
+      <div class="participant-card">
+        <h3>👤 Informations du participant</h3>
+        <div class="info-row"><strong>Nom complet :</strong> {{PARTICIPANT_NAME}}</div>
+        <div class="info-row"><strong>Email :</strong> {{PARTICIPANT_EMAIL}}</div>
+        <div class="info-row"><strong>Téléphone :</strong> {{PARTICIPANT_PHONE}}</div>
+        <div class="info-row"><strong>Spécialité :</strong> {{PARTICIPANT_SPECIALTY}}</div>
+        <div class="info-row"><strong>Fonction :</strong> {{PARTICIPANT_FONCTION}}</div>
+        <div class="info-row"><strong>Institution :</strong> {{PARTICIPANT_INSTITUTION}}</div>
+        <div class="info-row"><strong>Événement :</strong> {{EVENT_NAME}}</div>
+        <div class="info-row"><strong>Date :</strong> {{EVENT_DATE}}</div>
+      </div>
+
+      {{AMOUNT_SECTION}}
+
+      {{MOTIVATION_SECTION}}
+
+      <p>
+        Connectez-vous à votre espace HeadsApp pour consulter les détails complets
+        et prendre votre décision.
+      </p>
+
+      <center>
+        <a href="{{SPONSORSHIP_URL}}" class="button">Voir la demande</a>
+      </center>
+    </div>
+
+    <div class="footer">
+      <p><strong>HeadsApp</strong></p>
+      <p>Système de gestion des événements médicaux</p>
+      <p>&copy; {{YEAR}} HeadsApp. Tous droits réservés.</p>
+    </div>
+  </div>
+</body>
+</html>

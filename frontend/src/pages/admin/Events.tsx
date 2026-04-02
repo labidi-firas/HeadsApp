@@ -42,7 +42,7 @@ import {
 import {
   Calendar, MapPin, Users, Plus, Pencil, Trash2, Eye, Search,
   Loader2, RefreshCw, XCircle, CheckCircle, Clock, Ban, Filter, X,
-  Upload, ImageIcon,
+  Upload, ImageIcon, ListPlus, Trash,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getAllEvents, createEvent, updateEvent, deleteEvent, getEventStats, type Event, type CreateEventData, type UpdateEventData, type EventStats } from '@/lib/api/events';
@@ -57,6 +57,10 @@ interface FormData {
   association: string;
   contactEmail: string;
   contactPhoneNumber: string;
+  prix: string;
+  nbrNuites: string;
+  nbrDiners: string;
+  programme: string;
 }
 
 interface FormErrors {
@@ -82,6 +86,10 @@ const initialFormData: FormData = {
   association: '',
   contactEmail: '',
   contactPhoneNumber: '',
+  prix: '',
+  nbrNuites: '',
+  nbrDiners: '',
+  programme: '',
 };
 
 export default function AdminEvents() {
@@ -221,6 +229,10 @@ export default function AdminEvents() {
         contactEmail: formData.contactEmail.trim() || undefined,
         contactPhoneNumber: formData.contactPhoneNumber.trim() || undefined,
         image: eventImageUrl || undefined,
+        prix: formData.prix ? parseFloat(formData.prix) : undefined,
+        nbrNuites: formData.nbrNuites ? parseInt(formData.nbrNuites) : undefined,
+        nbrDiners: formData.nbrDiners ? parseInt(formData.nbrDiners) : undefined,
+        programme: formData.programme.trim() || undefined,
       };
       await createEvent(eventData);
       toast({ title: 'Success', description: 'Event created successfully' });
@@ -247,6 +259,10 @@ export default function AdminEvents() {
         dateDebut: formData.dateDebut,
         dateFin: formData.dateFin,
         description: formData.description.trim() || undefined,
+        prix: formData.prix ? parseFloat(formData.prix) : undefined,
+        nbrNuites: formData.nbrNuites ? parseInt(formData.nbrNuites) : undefined,
+        nbrDiners: formData.nbrDiners ? parseInt(formData.nbrDiners) : undefined,
+        programme: formData.programme.trim() || undefined,
         capacity: parseInt(formData.capacity) || 100,
         association: formData.association.trim() || undefined,
         contactEmail: formData.contactEmail.trim() || undefined,
@@ -309,6 +325,10 @@ export default function AdminEvents() {
       association: event.association || '',
       contactEmail: event.contactEmail || '',
       contactPhoneNumber: event.contactPhoneNumber || '',
+      prix: event.prix != null ? String(event.prix) : '',
+      nbrNuites: event.nbrNuites != null ? String(event.nbrNuites) : '',
+      nbrDiners: event.nbrDiners != null ? String(event.nbrDiners) : '',
+      programme: event.programme || '',
     });
     setEventImageUrl(event.image || '');
     setFormErrors({});
@@ -573,8 +593,12 @@ export default function AdminEvents() {
                   <div><Label className="text-xs text-muted-foreground">Association</Label><p className="font-medium">{selectedEvent.association || '-'}</p></div>
                   <div><Label className="text-xs text-muted-foreground">Email</Label><p className="font-medium">{selectedEvent.contactEmail || '-'}</p></div>
                   <div><Label className="text-xs text-muted-foreground">Phone</Label><p className="font-medium">{selectedEvent.contactPhoneNumber || '-'}</p></div>
+                  <div><Label className="text-xs text-muted-foreground">Prix</Label><p className="font-medium">{selectedEvent.prix != null ? `${selectedEvent.prix.toLocaleString('fr-DZ')} DA` : '-'}</p></div>
+                  <div><Label className="text-xs text-muted-foreground">Nuits</Label><p className="font-medium">{selectedEvent.nbrNuites ?? '-'}</p></div>
+                  <div><Label className="text-xs text-muted-foreground">Diners</Label><p className="font-medium">{selectedEvent.nbrDiners ?? '-'}</p></div>
                 </div>
                 {selectedEvent.description && <div><Label className="text-xs text-muted-foreground">Description</Label><p className="mt-1 text-sm">{selectedEvent.description}</p></div>}
+                {selectedEvent.programme && <div><Label className="text-xs text-muted-foreground">Programme</Label><p className="mt-1 text-sm whitespace-pre-line">{selectedEvent.programme}</p></div>}
                 <div className="text-xs text-muted-foreground pt-4 border-t">Created on {new Date(selectedEvent.createdAt).toLocaleString('en-US')}</div>
               </div>
             )}
@@ -614,7 +638,101 @@ interface EventFormProps {
   isUploadingImage: boolean;
 }
 
+interface ProgrammeItem {
+  id: string;
+  day: string;
+  startTime: string;
+  endTime: string;
+  title: string;
+  speaker: string;
+  room: string;
+  notes: string;
+}
+
+function createEmptyProgrammeItem(): ProgrammeItem {
+  return {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    day: '',
+    startTime: '',
+    endTime: '',
+    title: '',
+    speaker: '',
+    room: '',
+    notes: '',
+  };
+}
+
+function parseProgrammeText(raw: string): ProgrammeItem[] {
+  if (!raw || !raw.trim()) return [createEmptyProgrammeItem()];
+
+  // Backward-compatible parser: each legacy line becomes a session title.
+  return raw
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((title) => ({
+      ...createEmptyProgrammeItem(),
+      title,
+    }));
+}
+
+function serializeProgrammeItems(items: ProgrammeItem[]): string {
+  return items
+    .map((item) => {
+      if (!item.title.trim()) return '';
+
+      const timeRange = item.startTime && item.endTime
+        ? `${item.startTime}-${item.endTime}`
+        : item.startTime || item.endTime || '';
+
+      const left = [item.day.trim(), timeRange].filter(Boolean).join(' ');
+      const right = [
+        item.title.trim(),
+        item.speaker.trim() ? `Speaker: ${item.speaker.trim()}` : '',
+        item.room.trim() ? `Room: ${item.room.trim()}` : '',
+        item.notes.trim() ? `Notes: ${item.notes.trim()}` : '',
+      ].filter(Boolean).join(' | ');
+
+      return left ? `${left} - ${right}` : right;
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+
 function EventForm({ formData, setFormData, formErrors, imageUrl, onImageUpload, onImageClear, isUploadingImage }: EventFormProps) {
+  const [programmeItems, setProgrammeItems] = useState<ProgrammeItem[]>(() => parseProgrammeText(formData.programme));
+
+  useEffect(() => {
+    const serialized = serializeProgrammeItems(programmeItems);
+    if (serialized !== formData.programme) {
+      setFormData((prev) => ({ ...prev, programme: serialized }));
+    }
+  }, [programmeItems, formData.programme, setFormData]);
+
+  useEffect(() => {
+    const fromItems = serializeProgrammeItems(programmeItems);
+    if ((formData.programme || '') !== fromItems) {
+      setProgrammeItems(parseProgrammeText(formData.programme));
+    }
+  }, [formData.programme]);
+
+  const addProgrammeItem = () => {
+    setProgrammeItems((prev) => [...prev, createEmptyProgrammeItem()]);
+  };
+
+  const removeProgrammeItem = (id: string) => {
+    setProgrammeItems((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      return next.length ? next : [createEmptyProgrammeItem()];
+    });
+  };
+
+  const updateProgrammeItem = (id: string, field: keyof ProgrammeItem, value: string) => {
+    setProgrammeItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+    );
+  };
+
   return (
     <div className="space-y-4 py-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -639,11 +757,6 @@ function EventForm({ formData, setFormData, formErrors, imageUrl, onImageUpload,
           {formErrors.location && <p className="text-xs text-red-500 flex items-center gap-1"><XCircle className="w-3 h-3" />{formErrors.location}</p>}
         </div>
         <div className="space-y-2">
-          <Label htmlFor="capacity">Max Capacity</Label>
-          <Input id="capacity" type="number" min="1" max="10000" placeholder="100" value={formData.capacity} onChange={(e) => setFormData({ ...formData, capacity: e.target.value })} className={formErrors.capacity ? 'border-red-500' : ''} />
-          {formErrors.capacity && <p className="text-xs text-red-500 flex items-center gap-1"><XCircle className="w-3 h-3" />{formErrors.capacity}</p>}
-        </div>
-        <div className="space-y-2">
           <Label htmlFor="association">Association/Organizer</Label>
           <Input id="association" placeholder="Ex: Tunisian Cardiology Society" value={formData.association} onChange={(e) => setFormData({ ...formData, association: e.target.value })} />
         </div>
@@ -656,10 +769,102 @@ function EventForm({ formData, setFormData, formErrors, imageUrl, onImageUpload,
           <Label htmlFor="contactPhoneNumber">Phone</Label>
           <Input id="contactPhoneNumber" type="tel" placeholder="+216 XX XXX XXX" value={formData.contactPhoneNumber} onChange={(e) => setFormData({ ...formData, contactPhoneNumber: e.target.value })} />
         </div>
+        <div className="space-y-2">
+          <Label htmlFor="prix">Prix (DA)</Label>
+          <Input id="prix" type="number" min="0" step="0.01" placeholder="Ex: 5000" value={formData.prix} onChange={(e) => setFormData({ ...formData, prix: e.target.value })} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="capacity">Max Capacity</Label>
+          <Input id="capacity" type="number" min="1" max="10000" placeholder="100" value={formData.capacity} onChange={(e) => setFormData({ ...formData, capacity: e.target.value })} className={formErrors.capacity ? 'border-red-500' : ''} />
+          {formErrors.capacity && <p className="text-xs text-red-500 flex items-center gap-1"><XCircle className="w-3 h-3" />{formErrors.capacity}</p>}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="nbrNuites">Nbre de nuitées</Label>
+          <Input id="nbrNuites" type="number" min="0" placeholder="Ex: 2" value={formData.nbrNuites} onChange={(e) => setFormData({ ...formData, nbrNuites: e.target.value })} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="nbrDiners">Nbre de diners</Label>
+          <Input id="nbrDiners" type="number" min="0" placeholder="Ex: 1" value={formData.nbrDiners} onChange={(e) => setFormData({ ...formData, nbrDiners: e.target.value })} />
+        </div>
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="description">Description</Label>
-          <Textarea id="description" placeholder="Description..." value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={4} className="resize-none" />
+          <Textarea id="description" placeholder="Description..." value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} className="resize-none" />
           <p className="text-xs text-muted-foreground text-right">{formData.description.length}/2000</p>
+        </div>
+        <div className="space-y-3 md:col-span-2 rounded-lg border p-4 bg-slate-50/60">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="text-sm font-semibold">Programme Builder</Label>
+              <p className="text-xs text-muted-foreground mt-1">Add structured sessions with day, time, speaker and room.</p>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={addProgrammeItem}>
+              <ListPlus className="w-4 h-4 mr-2" />Add Session
+            </Button>
+          </div>
+
+          <div className="space-y-3">
+            {programmeItems.map((item, idx) => (
+              <div key={item.id} className="rounded-md border bg-white p-3 space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-muted-foreground">Session {idx + 1}</p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => removeProgrammeItem(item.id)}
+                  >
+                    <Trash className="w-4 h-4 mr-1" />Remove
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <Input
+                    placeholder="Day / Date (e.g. Day 1 or 2026-10-12)"
+                    value={item.day}
+                    onChange={(e) => updateProgrammeItem(item.id, 'day', e.target.value)}
+                  />
+                  <Input
+                    placeholder="Session title"
+                    value={item.title}
+                    onChange={(e) => updateProgrammeItem(item.id, 'title', e.target.value)}
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      type="time"
+                      value={item.startTime}
+                      onChange={(e) => updateProgrammeItem(item.id, 'startTime', e.target.value)}
+                    />
+                    <Input
+                      type="time"
+                      value={item.endTime}
+                      onChange={(e) => updateProgrammeItem(item.id, 'endTime', e.target.value)}
+                    />
+                  </div>
+                  <Input
+                    placeholder="Speaker (optional)"
+                    value={item.speaker}
+                    onChange={(e) => updateProgrammeItem(item.id, 'speaker', e.target.value)}
+                  />
+                  <Input
+                    placeholder="Room / Hall (optional)"
+                    value={item.room}
+                    onChange={(e) => updateProgrammeItem(item.id, 'room', e.target.value)}
+                  />
+                  <Input
+                    placeholder="Notes (optional)"
+                    value={item.notes}
+                    onChange={(e) => updateProgrammeItem(item.id, 'notes', e.target.value)}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="programme" className="text-xs text-muted-foreground">Generated Programme Preview</Label>
+            <Textarea id="programme" value={formData.programme} readOnly rows={5} className="resize-none bg-muted/40" />
+          </div>
         </div>
 
         {/* Image upload */}

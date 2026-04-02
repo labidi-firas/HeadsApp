@@ -25,9 +25,9 @@ let transporter;
 
 // Create transporter based on environment
 const createTransporter = async () => {
-  // For development without email credentials, use console logging
-  if (process.env.NODE_ENV === 'development' && !process.env.EMAIL_USER) {
-    console.log('📧 Using console-based email logger (no SMTP configured)');
+  // Fallback: if SMTP credentials are missing, log emails to console.
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
+    console.log('📧 Using console-based email logger (missing SMTP credentials)');
     
     // Return a mock transporter that logs to console
     return {
@@ -84,7 +84,7 @@ const createTransporter = async () => {
 
 // Initialize transporter (synchronous in dev mode)
 let transporterPromise;
-if (process.env.NODE_ENV === 'development' && !process.env.EMAIL_USER) {
+if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
   transporterPromise = Promise.resolve(createTransporter());
 } else {
   transporterPromise = createTransporter();
@@ -320,13 +320,23 @@ const sendAccountUpdate = async (email, nom, prenom, changes) => {
  * @param {string} laboratoryName
  * @param {string} [note]
  */
-const sendSponsorshipApprovedEmail = async (email, userName, eventName, eventDate, eventLocation, laboratoryName, note) => {
+const sendSponsorshipApprovedEmail = async (email, userName, eventName, eventDate, eventLocation, laboratoryName, note, sponsorshipAmount) => {
   let noteSection = '';
   if (note) {
     noteSection = `
       <div class="note-box">
         <p><strong>Note du laboratoire:</strong></p>
         <p>${note}</p>
+      </div>
+    `;
+  }
+
+  let amountSection = '';
+  if (sponsorshipAmount != null) {
+    amountSection = `
+      <div class="amount-box">
+        <p class="amount-label">💰 Montant de la prise en charge</p>
+        <p class="amount-value">${Number(sponsorshipAmount).toLocaleString('fr-DZ')} DA</p>
       </div>
     `;
   }
@@ -338,6 +348,7 @@ const sendSponsorshipApprovedEmail = async (email, userName, eventName, eventDat
     EVENT_LOCATION: eventLocation || 'Non spécifié',
     LABORATORY_NAME: laboratoryName,
     NOTE_SECTION: noteSection,
+    AMOUNT_SECTION: amountSection,
     LOGIN_URL: `${process.env.FRONTEND_URL || 'http://localhost:8080'}/login`,
     YEAR: new Date().getFullYear(),
   });
@@ -359,6 +370,58 @@ const sendSponsorshipApprovedEmail = async (email, userName, eventName, eventDat
  * @param {string} laboratoryName
  * @param {string} [note]
  */
+/**
+ * Send sponsorship request notification to laboratory
+ * @param {string} labEmail - Laboratory contact email
+ * @param {string} labName - Laboratory name
+ * @param {Object} participant - { prenom, nom, email, phone, specialty, fonction, institution, motivation }
+ * @param {Object} event - { nom, dateDebut, location }
+ * @param {number|null} requestedAmount
+ */
+const sendSponsorshipRequestEmail = async (labEmail, labName, participant, event, requestedAmount) => {
+  const eventDate = new Date(event.dateDebut).toLocaleDateString('fr-FR', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+  });
+
+  let amountSection = '';
+  if (requestedAmount != null) {
+    amountSection = `<div class="amount-box">
+      <p class="amount-label">💰 Montant demandé par le participant</p>
+      <p class="amount-value">${Number(requestedAmount).toLocaleString('fr-DZ')} DA</p>
+    </div>`;
+  }
+
+  let motivationSection = '';
+  if (participant.motivation && participant.motivation.trim()) {
+    motivationSection = `<div class="motivation-box">
+      <p><strong>Motivation :</strong></p>
+      <p>${participant.motivation}</p>
+    </div>`;
+  }
+
+  const html = renderTemplate('sponsorship-request', {
+    LAB_NAME: labName,
+    PARTICIPANT_NAME: `${participant.prenom} ${participant.nom}`,
+    PARTICIPANT_EMAIL: participant.email,
+    PARTICIPANT_PHONE: participant.phone || 'Non renseigné',
+    PARTICIPANT_SPECIALTY: participant.specialty,
+    PARTICIPANT_FONCTION: participant.fonction,
+    PARTICIPANT_INSTITUTION: participant.institution || 'Non renseignée',
+    EVENT_NAME: event.nom,
+    EVENT_DATE: eventDate,
+    AMOUNT_SECTION: amountSection,
+    MOTIVATION_SECTION: motivationSection,
+    SPONSORSHIP_URL: `${process.env.FRONTEND_URL || 'http://localhost:8080'}/sponsorship-requests`,
+    YEAR: new Date().getFullYear(),
+  });
+
+  await sendEmail({
+    to: labEmail,
+    subject: `📋 Nouvelle demande de prise en charge — ${event.nom} — HeadsApp`,
+    html,
+  });
+};
+
 const sendSponsorshipRejectedEmail = async (email, userName, eventName, eventDate, eventLocation, laboratoryName, note) => {
   let noteSection = '';
   if (note) {
@@ -388,6 +451,58 @@ const sendSponsorshipRejectedEmail = async (email, userName, eventName, eventDat
   });
 };
 
+/**
+ * Notify admins when a participant requests sponsorship from a laboratory
+ * that is not in the platform yet.
+ * @param {string[]} adminEmails
+ * @param {Object} payload
+ */
+const sendNewLaboratoryRequestToAdmins = async (adminEmails, payload) => {
+  if (!Array.isArray(adminEmails) || adminEmails.length === 0) return;
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1f2937;">
+      <h2 style="margin-bottom: 8px;">New External Laboratory Request</h2>
+      <p style="margin-top: 0; color: #4b5563;">
+        A participant submitted an event registration and requested a laboratory that is not yet in the system.
+      </p>
+
+      <h3 style="margin-bottom: 6px;">Participant</h3>
+      <ul style="margin-top: 0;">
+        <li><strong>Name:</strong> ${payload.participantName}</li>
+        <li><strong>Email:</strong> ${payload.participantEmail}</li>
+        <li><strong>Phone:</strong> ${payload.participantPhone || '-'}</li>
+        <li><strong>Specialty:</strong> ${payload.participantSpecialty || '-'}</li>
+        <li><strong>Function:</strong> ${payload.participantFunction || '-'}</li>
+        <li><strong>Institution:</strong> ${payload.participantInstitution || '-'}</li>
+      </ul>
+
+      <h3 style="margin-bottom: 6px;">Event</h3>
+      <ul style="margin-top: 0;">
+        <li><strong>Title:</strong> ${payload.eventName}</li>
+        <li><strong>Date:</strong> ${payload.eventDate || '-'}</li>
+      </ul>
+
+      <h3 style="margin-bottom: 6px;">Requested Laboratory (not in platform)</h3>
+      <ul style="margin-top: 0;">
+        <li><strong>Name:</strong> ${payload.laboratoryName}</li>
+        <li><strong>Email:</strong> ${payload.laboratoryEmail}</li>
+        <li><strong>Phone:</strong> ${payload.laboratoryPhone}</li>
+      </ul>
+
+      <p style="margin-top: 16px; color: #111827;">
+        Please create a laboratory account and contact this lab to complete onboarding.
+      </p>
+    </div>
+  `;
+
+  await sendEmail({
+    to: adminEmails.join(','),
+    subject: `New laboratory onboarding request - ${payload.eventName}`,
+    html,
+  });
+};
+
 //  Exports 
 module.exports = {
   sendEmail,
@@ -399,7 +514,9 @@ module.exports = {
   sendEventRegistrationCredentials,
   sendAccountCreationCredentials,
   sendAccountUpdate,
+  sendSponsorshipRequestEmail,
   sendSponsorshipApprovedEmail,
   sendSponsorshipRejectedEmail,
+  sendNewLaboratoryRequestToAdmins,
   transporter,
 };

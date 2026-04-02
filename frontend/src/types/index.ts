@@ -60,6 +60,10 @@ export interface Event {
   location?: any;
   metadata?: any;
   capacity?: number;
+  prix?: number;
+  nbrNuites?: number;
+  nbrDiners?: number;
+  programme?: string;
   participantCount?: number;
   createdAt: string;
   updatedAt: string;

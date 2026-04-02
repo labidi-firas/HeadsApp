@@ -67,6 +67,26 @@
     .event-details strong {
       color: #1f2937;
     }
+    .amount-box {
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border: 2px solid #10b981;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .amount-label {
+      margin: 0 0 6px 0;
+      font-size: 14px;
+      color: #065f46;
+      font-weight: 600;
+    }
+    .amount-value {
+      margin: 0;
+      font-size: 32px;
+      font-weight: 800;
+      color: #059669;
+    }
     .note-box {
       background: #fef3c7;
       border-left: 4px solid #f59e0b;
@@ -140,9 +160,11 @@
         <p><strong>Lieu:</strong> {{EVENT_LOCATION}}</p>
         <p><strong>Laboratoire sponsor:</strong> {{LABORATORY_NAME}}</p>
       </div>
-      
+
+      {{AMOUNT_SECTION}}
+
       {{NOTE_SECTION}}
-      
+
       <p>
         Vous pouvez maintenant participer à cet événement avec la prise en charge du laboratoire. 
         Pour plus de détails, veuillez vous connecter à votre compte HeadsApp.

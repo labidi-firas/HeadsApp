@@ -3,12 +3,76 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, MapPin, CheckCircle, Clock, XCircle, Building2, Loader2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Calendar, MapPin, CheckCircle, Clock, XCircle, Building2, Loader2, BadgeDollarSign, Pencil } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { getMyRegistrations, EventRegistration } from '@/lib/api/events';
+import { getMyRegistrations, updateRegistration, EventRegistration } from '@/lib/api/events';
 import { toast } from 'sonner';
 
 type CalendarView = 'month' | 'week' | 'day';
+
+interface ProgrammeSession {
+  raw: string;
+  day: string;
+  timeRange: string;
+  title: string;
+  speaker: string;
+  room: string;
+  notes: string;
+}
+
+function parseProgrammeSessions(programmeText?: string): ProgrammeSession[] {
+  if (!programmeText || !programmeText.trim()) return [];
+
+  return programmeText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((raw) => {
+      const session: ProgrammeSession = {
+        raw,
+        day: '',
+        timeRange: '',
+        title: raw,
+        speaker: '',
+        room: '',
+        notes: '',
+      };
+
+      const [leftPart, ...rightParts] = raw.split(' - ');
+      if (rightParts.length === 0) return session;
+
+      const rightJoined = rightParts.join(' - ');
+      const timeMatch = leftPart.match(/\b\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}\b/);
+
+      if (timeMatch) {
+        session.timeRange = timeMatch[0];
+        session.day = leftPart.replace(timeMatch[0], '').trim();
+      } else {
+        session.day = leftPart.trim();
+      }
+
+      const rightSegments = rightJoined.split('|').map((s) => s.trim()).filter(Boolean);
+      if (rightSegments.length > 0) {
+        session.title = rightSegments[0];
+      }
+
+      rightSegments.slice(1).forEach((segment) => {
+        if (segment.toLowerCase().startsWith('speaker:')) {
+          session.speaker = segment.replace(/^speaker:\s*/i, '').trim();
+        } else if (segment.toLowerCase().startsWith('room:')) {
+          session.room = segment.replace(/^room:\s*/i, '').trim();
+        } else if (segment.toLowerCase().startsWith('notes:')) {
+          session.notes = segment.replace(/^notes:\s*/i, '').trim();
+        }
+      });
+
+      return session;
+    });
+}
 
 export default function ParticipantRegistrations() {
   const { user } = useAuth();
@@ -19,6 +83,9 @@ export default function ParticipantRegistrations() {
   const [itemsPerPage] = useState(6);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [calendarView, setCalendarView] = useState<CalendarView>('month');
+  const [editingRegistration, setEditingRegistration] = useState<EventRegistration | null>(null);
+  const [editForm, setEditForm] = useState({ phone: '', institution: '', motivation: '', specialty: '', fonction: '', selectedProgramme: [] as string[] });
+  const [isSaving, setIsSaving] = useState(false);
 
   // Fetch registrations on component mount
   useEffect(() => {
@@ -242,6 +309,33 @@ export default function ParticipantRegistrations() {
     ? selectedDate.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
 
+  const openEditDialog = (registration: EventRegistration) => {
+    setEditingRegistration(registration);
+    setEditForm({
+      phone: registration.phone || '',
+      institution: registration.institution || '',
+      motivation: registration.motivation || '',
+      specialty: registration.specialty || '',
+      fonction: registration.fonction || '',
+      selectedProgramme: registration.selectedProgramme || [],
+    });
+  };
+
+  const handleSave = async () => {
+    if (!editingRegistration) return;
+    setIsSaving(true);
+    try {
+      const updated = await updateRegistration(editingRegistration.id, editForm);
+      setRegistrations(prev => prev.map(r => r.id === updated.id ? { ...r, ...updated } : r));
+      setEditingRegistration(null);
+      toast.success('Registration updated successfully');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Failed to update registration');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const navigateCalendar = (direction: 'prev' | 'next') => {
     const base = selectedDate || new Date();
     if (calendarView === 'month') {
@@ -255,394 +349,529 @@ export default function ParticipantRegistrations() {
     setSelectedDate(addDays(base, direction === 'next' ? 1 : -1));
   };
 
+  const toggleSelectedProgramme = (sessionRaw: string) => {
+    setEditForm((prev) => {
+      const exists = prev.selectedProgramme.includes(sessionRaw);
+      return {
+        ...prev,
+        selectedProgramme: exists
+          ? prev.selectedProgramme.filter((item) => item !== sessionRaw)
+          : [...prev.selectedProgramme, sessionRaw],
+      };
+    });
+  };
+
   return (
-    <AppLayout 
+    <AppLayout
       title="My Registrations"
-      subtitle="Track your event registrations"
+      subtitle="Track your registrations, sponsorship status, and event schedule"
     >
       <div className="space-y-6 animate-fade-in-up">
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
+          <div className="flex items-center justify-center py-16">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
           </div>
         ) : registrations.length > 0 ? (
-          <>
-          {/* Summary */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <Card className="border-l-4 border-l-primary">
-              <CardHeader className="pb-2">
-                <CardDescription>Total</CardDescription>
-                <CardTitle className="text-2xl">{stats.total}</CardTitle>
-              </CardHeader>
-            </Card>
-            <Card className="border-l-4 border-l-emerald-500">
-              <CardHeader className="pb-2">
-                <CardDescription>Confirmed</CardDescription>
-                <CardTitle className="text-2xl text-emerald-600">{stats.confirmed}</CardTitle>
-              </CardHeader>
-            </Card>
-            <Card className="border-l-4 border-l-amber-500">
-              <CardHeader className="pb-2">
-                <CardDescription>Pending</CardDescription>
-                <CardTitle className="text-2xl text-amber-600">{stats.pending}</CardTitle>
-              </CardHeader>
-            </Card>
-            <Card className="border-l-4 border-l-rose-500">
-              <CardHeader className="pb-2">
-                <CardDescription>Rejected</CardDescription>
-                <CardTitle className="text-2xl text-rose-600">{stats.rejected}</CardTitle>
-              </CardHeader>
-            </Card>
-          </div>
-
-          {/* Status Filters */}
-          <Card>
-            <CardContent className="pt-6 flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant={statusFilter === 'all' ? 'default' : 'outline'}
-                onClick={() => setStatusFilter('all')}
-              >
-                All ({stats.total})
-              </Button>
-              <Button
-                size="sm"
-                variant={statusFilter === 'confirmed' ? 'default' : 'outline'}
-                onClick={() => setStatusFilter('confirmed')}
-              >
-                Confirmed ({stats.confirmed})
-              </Button>
-              <Button
-                size="sm"
-                variant={statusFilter === 'pending' ? 'default' : 'outline'}
-                onClick={() => setStatusFilter('pending')}
-              >
-                Pending ({stats.pending})
-              </Button>
-              <Button
-                size="sm"
-                variant={statusFilter === 'rejected' ? 'default' : 'outline'}
-                onClick={() => setStatusFilter('rejected')}
-              >
-                Rejected ({stats.rejected})
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">My Registrations Calendar</CardTitle>
-              <CardDescription>Track your registrations in Month, Week and Day view</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => navigateCalendar('prev')}>Previous</Button>
-                  <Button variant="outline" size="sm" onClick={() => navigateCalendar('next')}>Next</Button>
-                  <Button variant="ghost" size="sm" onClick={() => setSelectedDate(new Date())}>Today</Button>
-                </div>
-                <div className="font-medium text-sm">
-                  {(selectedDate || new Date()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button size="sm" variant={calendarView === 'month' ? 'default' : 'outline'} onClick={() => setCalendarView('month')}>Month</Button>
-                  <Button size="sm" variant={calendarView === 'week' ? 'default' : 'outline'} onClick={() => setCalendarView('week')}>Week</Button>
-                  <Button size="sm" variant={calendarView === 'day' ? 'default' : 'outline'} onClick={() => setCalendarView('day')}>Day</Button>
-                </div>
-              </div>
-
-              {calendarView === 'month' && (
-                <div className="border-2 border-primary/20 rounded-lg overflow-hidden shadow-sm bg-gradient-to-b from-primary/5 to-transparent">
-                  <div className="grid grid-cols-7 bg-gradient-to-r from-primary/30 via-blue-400/20 to-purple-400/20 border-b-2 border-primary/10">
-                    {dayLabels.map((label) => (
-                      <div key={label} className="p-3 text-xs font-bold text-center text-primary">{label}</div>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-7 gap-px bg-primary/10 p-px">
-                    {monthDays.map((day) => {
-                      const events = getEventsForDate(day);
-                      const isCurrentMonth = day.getMonth() === (selectedDate || new Date()).getMonth();
-                      const isSelected = selectedDate ? hasSameDay(day, selectedDate) : false;
-                      const isToday = hasSameDay(day, new Date());
-                      const hasEvents = events.length > 0;
-                      return (
-                        <button
-                          key={day.toISOString()}
-                          type="button"
-                          onClick={() => {
-                            setSelectedDate(day);
-                            if (events.length > 0) {
-                              setCalendarView('day');
-                            }
-                          }}
-                          className={`min-h-[110px] p-2 text-left transition-all rounded-sm ${
-                            isToday ? 'bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-orange-300 shadow-md' :
-                            isSelected ? 'bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-300' :
-                            isCurrentMonth && hasEvents ? 'bg-slate-800 hover:bg-slate-900 border-2 border-slate-600 shadow-lg' :
-                            isCurrentMonth ? 'bg-white hover:bg-blue-50 border border-slate-200' :
-                            'bg-slate-50/50 border border-slate-200'
-                          } ${!isCurrentMonth ? 'text-muted-foreground/40' : hasEvents && isCurrentMonth ? 'text-white' : ''}`}
-                        >
-                          <div className={`text-xs font-bold mb-1 ${isToday ? 'text-orange-700' : isSelected ? 'text-blue-700' : 'text-slate-700'}`}>{day.getDate()}</div>
-                          <div className="space-y-0.5">
-                            {events.slice(0, 2).map((event) => (
-                              <div key={event.id} className={`text-[10px] px-1.5 py-0.5 rounded font-medium truncate shadow-sm ${getEventClass(event.status)}`}>
-                                {event.title}
-                              </div>
-                            ))}
-                            {events.length > 2 && (
-                              <div className="text-[10px] text-primary font-semibold">+{events.length - 2}</div>
-                            )}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {calendarView === 'week' && (
-                <div className="border-2 border-primary/20 rounded-lg overflow-hidden shadow-sm">
-                  <div className="grid grid-cols-7 gap-px bg-gradient-to-r from-green-400/20 via-emerald-400/20 to-teal-400/20 border-b-2 border-primary/10 p-px">
-                    {weekDays.map((day) => (
-                      <button
-                        key={`week-head-${day.toISOString()}`}
-                        type="button"
-                        onClick={() => {
-                          setSelectedDate(day);
-                          if (getEventsForDate(day).length > 0) {
-                            setCalendarView('day');
-                          }
-                        }}
-                        className={`p-3 text-center rounded-t-sm transition-all ${selectedDate && hasSameDay(day, selectedDate) ? 'bg-gradient-to-b from-emerald-100 to-emerald-50 border-b-2 border-emerald-400 shadow-md' : 'bg-white hover:bg-emerald-50'}`}
-                      >
-                        <div className="text-[11px] text-muted-foreground font-semibold">{dayLabels[day.getDay()]}</div>
-                        <div className="text-sm font-bold text-slate-700">{day.getDate()}</div>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-7 gap-px bg-primary/10 p-px">
-                    {weekDays.map((day) => {
-                      const events = getEventsForDate(day);
-                      const dayIndex = day.getDay();
-                      const dayColor = ['bg-red-50', 'bg-blue-50', 'bg-green-50', 'bg-yellow-50', 'bg-purple-50', 'bg-pink-50', 'bg-indigo-50'][dayIndex];
-                      return (
-                        <div key={`week-body-${day.toISOString()}`} className={`min-h-[220px] p-2 rounded-sm space-y-1 ${dayColor} border border-slate-200`}>
-                          {events.length === 0 ? (
-                            <div className="text-[11px] text-muted-foreground/60">—</div>
-                          ) : (
-                            events.map((event) => (
-                              <div key={event.id} className={`text-[11px] px-2 py-1.5 rounded font-medium shadow-sm ${getEventClass(event.status)}`}>
-                                <div className="font-bold truncate">{event.title}</div>
-                                <div className="opacity-90 truncate">{event.role}</div>
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {calendarView === 'day' && (
-                <div className="border-2 border-primary/20 rounded-lg overflow-hidden shadow-sm bg-gradient-to-b from-indigo-50/50 to-blue-50/30 p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm font-bold text-slate-800">
-                      {selectedDateLabel}
-                    </div>
-                    <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30">
-                      {selectedDateRegistrations.length} event{selectedDateRegistrations.length !== 1 ? 's' : ''}
-                    </Badge>
-                  </div>
-                  {selectedDateRegistrations.length === 0 ? (
-                    <div className="text-sm text-muted-foreground p-4 border-2 border-dashed border-primary/20 rounded-lg bg-white">
-                      No registrations on this date.
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {selectedDateRegistrations.map((event, idx) => {
-                        const colors = ['from-blue-100 to-cyan-50 border-blue-200', 'from-purple-100 to-pink-50 border-purple-200', 'from-emerald-100 to-teal-50 border-emerald-200', 'from-orange-100 to-amber-50 border-orange-200', 'from-rose-100 to-red-50 border-rose-200'];
-                        const colorClass = colors[idx % colors.length];
-                        return (
-                          <div key={`day-${event.id}`} className={`p-4 rounded-lg border-2 bg-gradient-to-r ${colorClass} shadow-sm hover:shadow-md transition-shadow`}>
-                            <div className="flex items-start justify-between gap-2 mb-2">
-                              <div className="font-bold text-slate-800 text-base">{event.title}</div>
-                              <Badge variant={event.status === 'confirmed' ? 'default' : event.status === 'pending' ? 'secondary' : 'destructive'} className="text-xs">
-                                {event.status.charAt(0).toUpperCase() + event.status.slice(1)}
-                              </Badge>
-                            </div>
-                            <div className="space-y-1 text-sm text-slate-700">
-                              <div className="flex items-center gap-2">
-                                <Clock className="w-4 h-4 text-slate-600" />
-                                <span className="font-medium">
-                                  {event.start.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                                  {' - '}
-                                  {event.end.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Building2 className="w-4 h-4 text-slate-600" />
-                                <span>{event.role}</span>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700 p-3 bg-gradient-to-r from-primary/5 to-blue-100/30 rounded-lg border border-primary/20">
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-primary" />
-                  <span className="font-medium">Confirmed</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-secondary" />
-                  <span className="font-medium">Pending</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-destructive" />
-                  <span className="font-medium">Rejected</span>
-                </div>
-                <span className="ml-auto text-primary font-bold">📅 Total Highlighted: {registrationDates.length} dates</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {currentRegistrations.map((registration) => (
-              <Card key={registration.id} className="hover:shadow-md transition-shadow">
+          <div className="grid gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
+            {/* Left rail */}
+            <aside className="space-y-6 xl:sticky xl:top-6 xl:self-start">
+              <Card className="overflow-hidden border-0 shadow-lg bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 text-white">
                 <CardHeader className="pb-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <CardTitle className="text-lg">{registration.event?.nom || 'Event'}</CardTitle>
-                    {getStatusBadge(getEffectiveRegistrationStatus(registration))}
-                  </div>
-                  <CardDescription className="flex flex-col gap-2 mt-3">
-                    {registration.event && (
-                      <>
-                        <span className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4" />
-                          {formatDate(registration.event.dateDebut, registration.event.dateFin)}
-                        </span>
-                        {registration.event.location && (
-                          <span className="flex items-center gap-2">
-                            <MapPin className="w-4 h-4" />
-                            {typeof registration.event.location === 'string' 
-                              ? registration.event.location 
-                              : registration.event.location.address || 'Location not specified'}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {/* Registration Info */}
-                  <div className="p-3 bg-muted/60 rounded-lg space-y-2 border">
-                    <div className="flex items-start gap-2">
-                      <Building2 className="w-4 h-4 mt-0.5 text-muted-foreground" />
-                      <div className="flex-1">
-                        <p className="text-sm text-muted-foreground">Role</p>
-                        <p className="font-medium text-sm">{registration.fonction}</p>
-                      </div>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardDescription className="text-white/60">Overview</CardDescription>
+                      <CardTitle className="text-3xl text-white">{stats.total}</CardTitle>
                     </div>
-                    {registration.institution && (
-                      <div className="flex items-start gap-2 pt-2 border-t">
-                        <Building2 className="w-4 h-4 mt-0.5 text-muted-foreground" />
-                        <div className="flex-1">
-                          <p className="text-sm text-muted-foreground">Institution</p>
-                          <p className="font-medium text-sm">{registration.institution}</p>
-                        </div>
-                      </div>
-                    )}
+                    <div className="rounded-2xl bg-white/10 p-3 backdrop-blur-sm">
+                      <Calendar className="w-6 h-6 text-white" />
+                    </div>
                   </div>
-
-                  {/* Sponsorship Status */}
-                  <div className="pt-2 flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground uppercase tracking-wide">Sponsorship</span>
-                    {getSponsorshipBadge(registration.sponsorshipStatus)}
+                  <p className="text-sm text-white/70 mt-2">
+                    Your registrations at a glance.
+                  </p>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-0">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-2xl bg-white/10 p-3 border border-white/10">
+                      <p className="text-xs uppercase tracking-widest text-white/55">Confirmed</p>
+                      <p className="mt-2 text-2xl font-bold text-emerald-300">{stats.confirmed}</p>
+                    </div>
+                    <div className="rounded-2xl bg-white/10 p-3 border border-white/10">
+                      <p className="text-xs uppercase tracking-widest text-white/55">Pending</p>
+                      <p className="mt-2 text-2xl font-bold text-amber-300">{stats.pending}</p>
+                    </div>
+                    <div className="rounded-2xl bg-white/10 p-3 border border-white/10">
+                      <p className="text-xs uppercase tracking-widest text-white/55">Rejected</p>
+                      <p className="mt-2 text-2xl font-bold text-rose-300">{stats.rejected}</p>
+                    </div>
+                    <div className="rounded-2xl bg-white/10 p-3 border border-white/10">
+                      <p className="text-xs uppercase tracking-widest text-white/55">Status</p>
+                      <p className="mt-2 text-sm font-semibold text-white">Updated live</p>
+                    </div>
                   </div>
-
-                  {/* Registration Date */}
-                  <div className="text-xs text-muted-foreground pt-2 border-t">
-                    Registered on {new Date(registration.createdAt).toLocaleDateString('en-US', {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric'
-                    })}
-                  </div>
-
                 </CardContent>
               </Card>
-            ))}
+
+              <Card className="shadow-md border-border/70">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Status filter</CardTitle>
+                  <CardDescription className="text-xs">Switch between your registration states</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Button
+                    className="w-full justify-between"
+                    variant={statusFilter === 'all' ? 'default' : 'outline'}
+                    onClick={() => setStatusFilter('all')}
+                  >
+                    <span>All</span>
+                    <span>{stats.total}</span>
+                  </Button>
+                  <Button
+                    className="w-full justify-between"
+                    variant={statusFilter === 'confirmed' ? 'default' : 'outline'}
+                    onClick={() => setStatusFilter('confirmed')}
+                  >
+                    <span>Confirmed</span>
+                    <span>{stats.confirmed}</span>
+                  </Button>
+                  <Button
+                    className="w-full justify-between"
+                    variant={statusFilter === 'pending' ? 'default' : 'outline'}
+                    onClick={() => setStatusFilter('pending')}
+                  >
+                    <span>Pending</span>
+                    <span>{stats.pending}</span>
+                  </Button>
+                  <Button
+                    className="w-full justify-between"
+                    variant={statusFilter === 'rejected' ? 'default' : 'outline'}
+                    onClick={() => setStatusFilter('rejected')}
+                  >
+                    <span>Rejected</span>
+                    <span>{stats.rejected}</span>
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card className="shadow-md border-border/70">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <CardTitle className="text-base">Calendar</CardTitle>
+                      <CardDescription className="text-xs">Your event timeline</CardDescription>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button size="sm" variant={calendarView === 'month' ? 'default' : 'outline'} className="h-7 text-xs px-2.5" onClick={() => setCalendarView('month')}>M</Button>
+                      <Button size="sm" variant={calendarView === 'week' ? 'default' : 'outline'} className="h-7 text-xs px-2.5" onClick={() => setCalendarView('week')}>W</Button>
+                      <Button size="sm" variant={calendarView === 'day' ? 'default' : 'outline'} className="h-7 text-xs px-2.5" onClick={() => setCalendarView('day')}>D</Button>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Button variant="outline" size="sm" className="h-7 text-xs px-2" onClick={() => navigateCalendar('prev')}>‹</Button>
+                    <span className="text-sm font-medium flex-1 text-center">
+                      {(selectedDate || new Date()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                    </span>
+                    <Button variant="ghost" size="sm" className="h-7 text-xs px-2" onClick={() => setSelectedDate(new Date())}>Today</Button>
+                    <Button variant="outline" size="sm" className="h-7 text-xs px-2" onClick={() => navigateCalendar('next')}>›</Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  {calendarView === 'month' && (
+                    <div className="rounded-xl border overflow-hidden">
+                      <div className="grid grid-cols-7 bg-muted/50 border-b">
+                        {dayLabels.map((label) => (
+                          <div key={label} className="py-1.5 text-[11px] font-semibold text-center text-muted-foreground">{label}</div>
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-7 divide-x divide-y">
+                        {monthDays.map((day) => {
+                          const events = getEventsForDate(day);
+                          const isCurrentMonth = day.getMonth() === (selectedDate || new Date()).getMonth();
+                          const isSelected = selectedDate ? hasSameDay(day, selectedDate) : false;
+                          const isToday = hasSameDay(day, new Date());
+                          return (
+                            <button
+                              key={day.toISOString()}
+                              type="button"
+                              onClick={() => { setSelectedDate(day); if (events.length > 0) setCalendarView('day'); }}
+                              className={`min-h-[62px] p-1.5 text-left transition-colors ${
+                                isToday ? 'bg-amber-50 ring-1 ring-inset ring-amber-300' :
+                                isSelected ? 'bg-primary/5' :
+                                !isCurrentMonth ? 'bg-muted/25' : 'hover:bg-muted/40'
+                              }`}
+                            >
+                              <div className={`text-[11px] font-semibold mb-0.5 w-5 h-5 flex items-center justify-center rounded-full ${
+                                isToday ? 'bg-amber-400 text-white' :
+                                isSelected ? 'bg-primary text-primary-foreground' :
+                                !isCurrentMonth ? 'text-muted-foreground/40' : 'text-foreground'
+                              }`}>{day.getDate()}</div>
+                              <div className="space-y-0.5">
+                                {events.slice(0, 2).map((event) => (
+                                  <div key={event.id} className={`text-[9px] px-1 py-px rounded font-medium truncate ${getEventClass(event.status)}`}>
+                                    {event.title}
+                                  </div>
+                                ))}
+                                {events.length > 2 && <div className="text-[9px] text-primary font-semibold">+{events.length - 2}</div>}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {calendarView === 'week' && (
+                    <div className="rounded-xl border overflow-hidden">
+                      <div className="grid grid-cols-7 divide-x border-b bg-muted/50">
+                        {weekDays.map((day) => (
+                          <button
+                            key={`week-head-${day.toISOString()}`}
+                            type="button"
+                            onClick={() => { setSelectedDate(day); if (getEventsForDate(day).length > 0) setCalendarView('day'); }}
+                            className={`py-2 text-center transition-colors hover:bg-muted ${selectedDate && hasSameDay(day, selectedDate) ? 'bg-primary/10' : ''}`}
+                          >
+                            <div className="text-[10px] text-muted-foreground font-medium">{dayLabels[day.getDay()]}</div>
+                            <div className={`text-sm font-bold mx-auto w-6 h-6 flex items-center justify-center rounded-full ${hasSameDay(day, new Date()) ? 'bg-amber-400 text-white' : 'text-foreground'}`}>{day.getDate()}</div>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-7 divide-x">
+                        {weekDays.map((day) => {
+                          const events = getEventsForDate(day);
+                          return (
+                            <div key={`week-body-${day.toISOString()}`} className="min-h-[92px] p-1.5 space-y-0.5 bg-background">
+                              {events.length === 0
+                                ? <div className="text-[10px] text-muted-foreground/50 pt-1">—</div>
+                                : events.map((event) => (
+                                  <div key={event.id} className={`text-[10px] px-1.5 py-1 rounded font-medium ${getEventClass(event.status)}`}>
+                                    <div className="font-semibold truncate">{event.title}</div>
+                                    <div className="opacity-80 truncate">{event.role}</div>
+                                  </div>
+                                ))
+                              }
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {calendarView === 'day' && (
+                    <div className="rounded-xl border p-4 space-y-3 bg-muted/20">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold text-foreground">{selectedDateLabel}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {selectedDateRegistrations.length} event{selectedDateRegistrations.length !== 1 ? 's' : ''}
+                        </Badge>
+                      </div>
+                      {selectedDateRegistrations.length === 0 ? (
+                        <p className="text-sm text-muted-foreground py-4 text-center">No registrations on this date.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {selectedDateRegistrations.map((event, idx) => {
+                            const colors = ['border-blue-200 bg-blue-50', 'border-purple-200 bg-purple-50', 'border-emerald-200 bg-emerald-50', 'border-orange-200 bg-orange-50'];
+                            return (
+                              <div key={`day-${event.id}`} className={`p-3 rounded-lg border ${colors[idx % colors.length]}`}>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-semibold text-sm text-slate-800">{event.title}</span>
+                                  <Badge variant={event.status === 'confirmed' ? 'default' : event.status === 'pending' ? 'secondary' : 'destructive'} className="text-xs">
+                                    {event.status.charAt(0).toUpperCase() + event.status.slice(1)}
+                                  </Badge>
+                                </div>
+                                <div className="flex items-center gap-1 mt-1 text-xs text-slate-600">
+                                  <Building2 className="w-3 h-3" />
+                                  <span>{event.role}</span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground flex-wrap">
+                    <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-primary" />Confirmed</div>
+                    <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-secondary" />Pending</div>
+                    <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-destructive" />Rejected</div>
+                    <span className="ml-auto">{registrationDates.length} date{registrationDates.length !== 1 ? 's' : ''} highlighted</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </aside>
+
+            {/* Right content */}
+            <section className="space-y-6 min-w-0">
+              <Card className="shadow-md border-border/70">
+                <CardHeader className="pb-4">
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div>
+                      <CardTitle className="text-xl">Registration history</CardTitle>
+                      <CardDescription className="mt-1">
+                        Browse, review, and edit each registration card.
+                      </CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span className="rounded-full bg-muted px-3 py-1">{filteredRegistrations.length} results</span>
+                      <span className="rounded-full bg-muted px-3 py-1">Page {currentPage} of {totalPages}</span>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {currentRegistrations.map((registration) => {
+                      const status = getEffectiveRegistrationStatus(registration);
+                      return (
+                        <Card
+                          key={registration.id}
+                          className="group overflow-hidden border-border/60 bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg cursor-pointer"
+                          onClick={() => openEditDialog(registration)}
+                        >
+                          <div className={`h-1 ${status === 'confirmed' ? 'bg-emerald-500' : status === 'pending' ? 'bg-amber-500' : status === 'rejected' ? 'bg-rose-500' : 'bg-slate-400'}`} />
+                          <CardHeader className="pb-3">
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="min-w-0">
+                                <CardTitle className="text-[1.05rem] leading-snug truncate font-semibold">{registration.event?.nom || 'Event'}</CardTitle>
+                                <CardDescription className="mt-2 flex flex-col gap-1.5 text-sm">
+                                  {registration.event && (
+                                    <>
+                                      <span className="flex items-center gap-2 text-muted-foreground">
+                                        <Calendar className="w-3.5 h-3.5" />
+                                        {formatDate(registration.event.dateDebut, registration.event.dateFin)}
+                                      </span>
+                                      {registration.event.location && (
+                                        <span className="flex items-center gap-2 text-muted-foreground">
+                                          <MapPin className="w-3.5 h-3.5" />
+                                          {typeof registration.event.location === 'string'
+                                            ? registration.event.location
+                                            : registration.event.location.address || 'Location not specified'}
+                                        </span>
+                                      )}
+                                    </>
+                                  )}
+                                </CardDescription>
+                              </div>
+                              <div className="flex flex-col items-end gap-2 shrink-0 pt-0.5">
+                                <button
+                                  type="button"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border bg-background hover:bg-muted transition-colors text-xs font-medium"
+                                  onClick={(e) => { e.stopPropagation(); openEditDialog(registration); }}
+                                  title="Edit registration"
+                                >
+                                  <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
+                                  Edit
+                                </button>
+                              </div>
+                            </div>
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              {getStatusBadge(status)}
+                              {getSponsorshipBadge(registration.sponsorshipStatus)}
+                            </div>
+                          </CardHeader>
+                          <CardContent className="space-y-3.5 pt-0">
+                            <div className="grid gap-2.5 rounded-xl border bg-muted/25 p-3.5 sm:grid-cols-2">
+                              <div>
+                                <p className="text-[11px] text-muted-foreground">Function</p>
+                                <p className="font-medium text-sm truncate">{registration.fonction}</p>
+                              </div>
+                              <div>
+                                <p className="text-[11px] text-muted-foreground">Specialty</p>
+                                <p className="font-medium text-sm truncate">{registration.specialty}</p>
+                              </div>
+                              {registration.institution && (
+                                <div className="sm:col-span-2">
+                                  <p className="text-[11px] text-muted-foreground">Institution</p>
+                                  <p className="font-medium text-sm truncate">{registration.institution}</p>
+                                </div>
+                              )}
+                            </div>
+
+                            {registration.sponsorshipStatus === 'approved' && registration.sponsorshipAmount != null && (
+                              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
+                                <p className="text-[11px] text-emerald-700">Covered amount</p>
+                                <p className="text-sm font-bold text-emerald-800 flex items-center gap-1">
+                                  <BadgeDollarSign className="w-3.5 h-3.5" />
+                                    {registration.sponsorshipAmount.toLocaleString('fr-DZ')} DA
+                                </p>
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between gap-3 pt-2 border-t text-xs text-muted-foreground">
+                              <span>Registered on {registration.createdAt ? new Date(registration.createdAt).toLocaleDateString('en-US', {
+                                day: 'numeric',
+                                month: 'long',
+                                year: 'numeric'
+                              }) : '-'}</span>
+                              <span className="hidden sm:inline text-[11px]">Click card to view programme and edit</span>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+
+                  {totalPages > 1 && (
+                    <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                          disabled={currentPage === 1}
+                        >
+                          Previous
+                        </Button>
+                        <div className="flex items-center gap-1">
+                          {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => {
+                            if (page === 1 || page === totalPages || (page >= currentPage - 1 && page <= currentPage + 1)) {
+                              return (
+                                <Button key={page} size="sm" variant={currentPage === page ? 'default' : 'outline'} onClick={() => setCurrentPage(page)} className="w-8 h-8 p-0">
+                                  {page}
+                                </Button>
+                              );
+                            }
+                            if (page === currentPage - 2 || page === currentPage + 2) {
+                              return <span key={page} className="text-muted-foreground px-1">…</span>;
+                            }
+                            return null;
+                          })}
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                          disabled={currentPage === totalPages}
+                        >
+                          Next
+                        </Button>
+                      </div>
+                      <span className="text-xs text-muted-foreground">
+                        {currentPage}/{totalPages} — {filteredRegistrations.length} registrations
+                      </span>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </section>
           </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="mt-6 flex items-center justify-center gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                disabled={currentPage === 1}
-              >
-                Previous
-              </Button>
-              
-              <div className="flex items-center gap-2">
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => {
-                  if (
-                    page === 1 ||
-                    page === totalPages ||
-                    (page >= currentPage - 1 && page <= currentPage + 1)
-                  ) {
-                    return (
-                      <Button
-                        key={page}
-                        variant={currentPage === page ? "default" : "outline"}
-                        onClick={() => setCurrentPage(page)}
-                        className="w-10"
-                      >
-                        {page}
-                      </Button>
-                    );
-                  } else if (
-                    page === currentPage - 2 ||
-                    page === currentPage + 2
-                  ) {
-                    return <span key={page} className="text-gray-400">...</span>;
-                  }
-                  return null;
-                })}
-              </div>
-
-              <Button
-                variant="outline"
-                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                disabled={currentPage === totalPages}
-              >
-                Next
-              </Button>
-              
-              <div className="ml-4 text-sm text-muted-foreground">
-                Page {currentPage} of {totalPages} ({filteredRegistrations.length} registrations)
-              </div>
-            </div>
-          )}
-          </>
         ) : (
-          <Card className="text-center py-12">
-            <CardContent>
-              <p className="text-muted-foreground mb-4">You don't have any registrations yet</p>
-              <Button onClick={() => window.location.href = '/participant/events'}>
+          <Card className="border-dashed shadow-sm">
+            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="mb-4 rounded-full bg-muted p-4">
+                <Calendar className="w-7 h-7 text-muted-foreground" />
+              </div>
+              <h2 className="text-xl font-semibold">No registrations yet</h2>
+              <p className="mt-2 max-w-md text-sm text-muted-foreground">
+                You do not have any event registrations at the moment. Explore upcoming events and start registering.
+              </p>
+              <Button className="mt-6" onClick={() => window.location.href = '/participant/events'}>
                 View Events
               </Button>
             </CardContent>
           </Card>
         )}
       </div>
+
+      {/* Edit Registration Dialog */}
+      <Dialog open={!!editingRegistration} onOpenChange={(open) => { if (!open) setEditingRegistration(null); }}>
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Registration</DialogTitle>
+            <DialogDescription>
+              Update your registration details for <strong>{editingRegistration?.event?.nom}</strong>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-phone">Phone</Label>
+              <Input
+                id="edit-phone"
+                value={editForm.phone}
+                onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
+                placeholder="Your phone number"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-specialty">Specialty</Label>
+              <Input
+                id="edit-specialty"
+                value={editForm.specialty}
+                onChange={(e) => setEditForm(prev => ({ ...prev, specialty: e.target.value }))}
+                placeholder="Your specialty"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-fonction">Function / Position</Label>
+              <Input
+                id="edit-fonction"
+                value={editForm.fonction}
+                onChange={(e) => setEditForm(prev => ({ ...prev, fonction: e.target.value }))}
+                placeholder="Your function"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-institution">Institution</Label>
+              <Input
+                id="edit-institution"
+                value={editForm.institution}
+                onChange={(e) => setEditForm(prev => ({ ...prev, institution: e.target.value }))}
+                placeholder="Your institution"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-motivation">Motivation</Label>
+              <Textarea
+                id="edit-motivation"
+                value={editForm.motivation}
+                onChange={(e) => setEditForm(prev => ({ ...prev, motivation: e.target.value }))}
+                placeholder="Your motivation for attending"
+                rows={3}
+              />
+            </div>
+
+            {editingRegistration && parseProgrammeSessions(editingRegistration.event?.programme).length > 0 && (
+              <div className="space-y-2">
+                <Label>Programme Selection</Label>
+                <div className="max-h-56 overflow-y-auto space-y-2 rounded-lg border p-3 bg-muted/30">
+                  {parseProgrammeSessions(editingRegistration.event?.programme).map((session) => {
+                    const checked = editForm.selectedProgramme.includes(session.raw);
+                    return (
+                      <label key={session.raw} className={`block cursor-pointer rounded-md border p-2.5 transition-colors ${checked ? 'border-primary/40 bg-primary/5' : 'border-border bg-background hover:bg-muted/40'}`}>
+                        <div className="flex items-start gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleSelectedProgramme(session.raw)}
+                            className="mt-1"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium leading-snug">{session.title}</p>
+                            <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-2">
+                              {session.day && <span>{session.day}</span>}
+                              {session.timeRange && <span>{session.timeRange}</span>}
+                              {session.speaker && <span>Speaker: {session.speaker}</span>}
+                              {session.room && <span>Room: {session.room}</span>}
+                            </div>
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingRegistration(null)} disabled={isSaving}>
+              Cancel
+            </Button>
+            <Button onClick={handleSave} disabled={isSaving}>
+              {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }

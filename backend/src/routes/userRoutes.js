@@ -14,6 +14,10 @@ router.get('/laboratories/public', userController.getPublicLaboratories);
 // Get user statistics
 router.get('/stats', verifyToken, authorizeRoles(['ADMIN']), userController.getStats);
 
+// External laboratory requests from participant registrations
+router.get('/external-laboratory-requests', verifyToken, authorizeRoles(['ADMIN']), userController.getExternalLaboratoryRequests);
+router.post('/external-laboratory-requests/:registrationId/create-lab', verifyToken, authorizeRoles(['ADMIN']), userController.createLaboratoryFromExternalRequest);
+
 // Get all users with search and filters
 router.get('/', verifyToken, authorizeRoles(['ADMIN']), userController.getAllUsers);
 

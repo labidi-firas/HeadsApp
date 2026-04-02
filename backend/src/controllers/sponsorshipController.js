@@ -24,6 +24,7 @@ exports.getPendingSponsorships = async (req, res) => {
             nom: true,
             dateDebut: true,
             location: true,
+            prix: true,
           },
         },
       },
@@ -71,6 +72,7 @@ exports.getAllSponsorshipsByLab = async (req, res) => {
             nom: true,
             dateDebut: true,
             location: true,
+            prix: true,
           },
         },
       },
@@ -101,7 +103,7 @@ exports.getAllSponsorshipsByLab = async (req, res) => {
 exports.approveSponorship = async (req, res) => {
   try {
     const { registrationId } = req.params;
-    const { note } = req.body;
+    const { note, sponsorshipAmount } = req.body;
 
     console.log(' [SponsorshipController] Approving sponsorship:', registrationId);
 
@@ -114,6 +116,7 @@ exports.approveSponorship = async (req, res) => {
             nom: true,
             dateDebut: true,
             location: true,
+            prix: true,
           },
         },
       },
@@ -140,6 +143,7 @@ exports.approveSponorship = async (req, res) => {
         sponsorshipStatus: 'approved',
         sponsorshipNote: note || null,
         sponsorshipDate: new Date(),
+        sponsorshipAmount: sponsorshipAmount != null ? parseFloat(sponsorshipAmount) : null,
       },
       include: {
         event: {
@@ -170,14 +174,15 @@ exports.approveSponorship = async (req, res) => {
 
       await sendSponsorshipApprovedEmail(
         registration.email,
-        registration.nom && registration.prenom 
+        registration.nom && registration.prenom
           ? `${registration.prenom} ${registration.nom}`
           : registration.email,
         registration.event.nom,
         eventDate,
         registration.event.location,
         laboratory?.nomLaboratoire || 'Laboratoire',
-        note
+        note,
+        sponsorshipAmount != null ? parseFloat(sponsorshipAmount) : null
       );
       
       console.log('✅ [SponsorshipController] Approval email sent to:', registration.email);
@@ -220,6 +225,7 @@ exports.rejectSponorship = async (req, res) => {
             nom: true,
             dateDebut: true,
             location: true,
+            prix: true,
           },
         },
       },

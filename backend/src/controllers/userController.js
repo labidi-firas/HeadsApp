@@ -26,6 +26,18 @@ function sanitizeUser(user) {
   return safe;
 }
 
+function parseCustomLaboratoryNote(note) {
+  if (!note || !note.includes('Custom laboratory requested:')) return null;
+
+  const payload = note.split('Custom laboratory requested:')[1]?.trim();
+  if (!payload) return null;
+
+  const [name = '', email = '', phone = ''] = payload.split('|').map((part) => part.trim());
+  if (!name || !email) return null;
+
+  return { name, email, phone };
+}
+
 // ─── GET /api/users ───────────────────────────────────────────────────────────
 
 exports.getAllUsers = async (req, res) => {
@@ -129,6 +141,189 @@ exports.getStats = async (req, res) => {
   } catch (error) {
     console.error('Error getting user stats:', error);
     res.status(500).json({ success: false, message: 'Error retrieving statistics', error: error.message });
+  }
+};
+
+// ─── GET /api/users/external-laboratory-requests ────────────────────────────
+
+exports.getExternalLaboratoryRequests = async (req, res) => {
+  try {
+    const registrations = await prisma.eventRegistration.findMany({
+      where: {
+        sponsorshipStatus: 'pending',
+        requestedLaboratoryId: null,
+        sponsorshipNote: { contains: 'Custom laboratory requested:' },
+      },
+      select: {
+        id: true,
+        prenom: true,
+        nom: true,
+        email: true,
+        phone: true,
+        specialty: true,
+        fonction: true,
+        institution: true,
+        requestedAmount: true,
+        sponsorshipNote: true,
+        createdAt: true,
+        eventId: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const eventIds = [...new Set(registrations.map((r) => r.eventId).filter(Boolean))];
+    const events = await prisma.event.findMany({
+      where: { id: { in: eventIds } },
+      select: { id: true, nom: true, dateDebut: true },
+    });
+    const eventMap = new Map(events.map((e) => [e.id, e]));
+
+    const requests = registrations
+      .map((registration) => {
+        const customLab = parseCustomLaboratoryNote(registration.sponsorshipNote);
+        if (!customLab) return null;
+
+        const event = eventMap.get(registration.eventId);
+
+        return {
+          registrationId: registration.id,
+          createdAt: registration.createdAt,
+          requestedAmount: registration.requestedAmount,
+          participant: {
+            prenom: registration.prenom,
+            nom: registration.nom,
+            email: registration.email,
+            phone: registration.phone,
+            specialty: registration.specialty,
+            fonction: registration.fonction,
+            institution: registration.institution,
+          },
+          event: event
+            ? {
+              id: event.id,
+              nom: event.nom,
+              dateDebut: event.dateDebut,
+            }
+            : null,
+          laboratory: customLab,
+        };
+      })
+      .filter(Boolean);
+
+    res.status(200).json({ success: true, data: requests });
+  } catch (error) {
+    console.error('Error getting external laboratory requests:', error);
+    res.status(500).json({ success: false, message: 'Error retrieving external laboratory requests', error: error.message });
+  }
+};
+
+// ─── POST /api/users/external-laboratory-requests/:registrationId/create-lab ─
+
+exports.createLaboratoryFromExternalRequest = async (req, res) => {
+  try {
+    const { registrationId } = req.params;
+
+    const registration = await prisma.eventRegistration.findUnique({
+      where: { id: registrationId },
+      select: {
+        id: true,
+        sponsorshipStatus: true,
+        requestedLaboratoryId: true,
+        sponsorshipNote: true,
+      },
+    });
+
+    if (!registration) {
+      return res.status(404).json({ success: false, message: 'Registration request not found' });
+    }
+
+    if (registration.requestedLaboratoryId) {
+      return res.status(400).json({ success: false, message: 'This request is already linked to a laboratory account' });
+    }
+
+    const customLab = parseCustomLaboratoryNote(registration.sponsorshipNote);
+    if (!customLab) {
+      return res.status(400).json({ success: false, message: 'No valid custom laboratory information found in this request' });
+    }
+
+    const existingUser = await prisma.user.findFirst({ where: { email: customLab.email.toLowerCase() } });
+
+    let laboratoryId;
+    let emailSent = false;
+
+    if (existingUser) {
+      if (existingUser.role !== 'LABORATORY') {
+        return res.status(400).json({ success: false, message: 'Email already exists for a non-laboratory user' });
+      }
+
+      const existingLab = await prisma.laboratoire.findFirst({ where: { userId: existingUser.id } });
+      if (!existingLab) {
+        return res.status(400).json({ success: false, message: 'Laboratory user exists but profile is missing. Please edit the user manually.' });
+      }
+
+      laboratoryId = existingLab.id;
+    } else {
+      const generatedPassword = generatePassword();
+      const hashedPassword = await bcrypt.hash(generatedPassword, 10);
+
+      const baseName = customLab.name.trim();
+      const [prenomGuess, ...rest] = baseName.split(/\s+/);
+      const nomGuess = rest.join(' ').trim() || 'Laboratory';
+
+      const newUser = await prisma.user.create({
+        data: {
+          nom: nomGuess,
+          prenom: prenomGuess || 'Lab',
+          email: customLab.email.toLowerCase().trim(),
+          password: hashedPassword,
+          role: 'LABORATORY',
+          statut: 'ACTIVE',
+          isVerified: true,
+          phone: customLab.phone || null,
+          fonction: 'Laboratory Contact',
+        },
+      });
+
+      const lab = await prisma.laboratoire.create({
+        data: {
+          userId: newUser.id,
+          nomLaboratoire: customLab.name,
+          contactEmail: customLab.email.toLowerCase().trim(),
+          telephone: customLab.phone || null,
+        },
+      });
+
+      laboratoryId = lab.id;
+
+      try {
+        await sendAccountCreationCredentials(newUser.email, customLab.name, generatedPassword, 'LABORATORY');
+        emailSent = true;
+      } catch (emailError) {
+        console.error('Error sending created laboratory credentials email:', emailError.message);
+      }
+    }
+
+    await prisma.eventRegistration.update({
+      where: { id: registrationId },
+      data: {
+        requestedLaboratoryId: laboratoryId,
+        sponsorshipNote: `${registration.sponsorshipNote || ''} | Linked laboratoryId: ${laboratoryId}`.trim(),
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        laboratoryId,
+        emailSent,
+      },
+      message: emailSent
+        ? 'Laboratory account created and linked. Credentials sent by email.'
+        : 'Laboratory account linked. If newly created, credential email could not be sent.',
+    });
+  } catch (error) {
+    console.error('Error creating laboratory from external request:', error);
+    res.status(500).json({ success: false, message: 'Error creating laboratory from request', error: error.message });
   }
 };
 

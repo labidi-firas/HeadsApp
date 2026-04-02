@@ -19,6 +19,7 @@ router.get('/stats', eventController.getEventStats);
 
 // Public routes
 router.get('/my-registrations', eventRegistrationController.getMyRegistrations);
+router.put('/registrations/:id', eventRegistrationController.updateRegistration);
 router.post('/:eventId/register', optionalAuthenticate, eventRegistrationController.registerForEvent);
 
 // Protected routes (require authentication)

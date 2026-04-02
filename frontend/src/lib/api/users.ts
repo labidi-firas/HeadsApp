@@ -83,6 +83,31 @@ export interface UpdateUserData extends Partial<CreateUserData> {
   association?: string;
 }
 
+export interface ExternalLaboratoryRequest {
+  registrationId: string;
+  createdAt: string;
+  requestedAmount?: number;
+  participant: {
+    prenom: string;
+    nom: string;
+    email: string;
+    phone?: string;
+    specialty?: string;
+    fonction?: string;
+    institution?: string;
+  };
+  event: {
+    id: string;
+    nom: string;
+    dateDebut: string;
+  } | null;
+  laboratory: {
+    name: string;
+    email: string;
+    phone?: string;
+  };
+}
+
 /**
  * Get all users with optional filters
  */
@@ -146,6 +171,27 @@ export async function resetUserPassword(id: string): Promise<{ message: string }
 export async function getUserStats(): Promise<UserStats> {
   const response = await axiosInstance.get(`${API_URL}/stats`);
   return response.data.data;
+}
+
+/**
+ * Get external laboratory onboarding requests sent by participants
+ */
+export async function getExternalLaboratoryRequests(): Promise<ExternalLaboratoryRequest[]> {
+  const response = await axiosInstance.get(`${API_URL}/external-laboratory-requests`);
+  return response.data.data;
+}
+
+/**
+ * Create/link a laboratory account directly from an external request
+ */
+export async function createLaboratoryFromExternalRequest(
+  registrationId: string
+): Promise<{ laboratoryId: string; emailSent: boolean; message: string }> {
+  const response = await axiosInstance.post(`${API_URL}/external-laboratory-requests/${registrationId}/create-lab`);
+  return {
+    ...response.data.data,
+    message: response.data.message,
+  };
 }
 
 /**

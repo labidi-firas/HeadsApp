@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { getAllEvents, Event } from '@/lib/api/events';
-import { Calendar, MapPin, Users, Search, ArrowRight, LogIn, Loader2 } from 'lucide-react';
+import { Calendar, MapPin, Users, Search, ArrowRight, LogIn, Loader2, BadgeDollarSign, Moon, UtensilsCrossed } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -157,6 +157,19 @@ export default function ParticipantEvents() {
                       <Users className="w-4 h-4" />
                       {event.participantCount || 0} participants
                     </span>
+                    {event.prix != null && (
+                      <span className="flex items-center gap-2">
+                        <BadgeDollarSign className="w-4 h-4" />
+                        {event.prix.toLocaleString('fr-DZ')} DA
+                      </span>
+                    )}
+                    {(event.nbrNuites != null || event.nbrDiners != null) && (
+                      <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                        {event.nbrNuites != null && <><Moon className="w-3 h-3" />{event.nbrNuites} nuit{event.nbrNuites > 1 ? 's' : ''}</>}
+                        {event.nbrNuites != null && event.nbrDiners != null && <span className="mx-1">·</span>}
+                        {event.nbrDiners != null && <><UtensilsCrossed className="w-3 h-3" />{event.nbrDiners} dîner{event.nbrDiners > 1 ? 's' : ''}</>}
+                      </span>
+                    )}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>

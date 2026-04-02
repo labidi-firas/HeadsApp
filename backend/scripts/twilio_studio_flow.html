@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>HeadsApp — Twilio Studio Flow Guide</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; padding: 30px; }
+  h1 { text-align: center; color: #38bdf8; font-size: 28px; margin-bottom: 6px; }
+  .subtitle { text-align: center; color: #94a3b8; margin-bottom: 40px; font-size: 14px; }
+
+  /* FLOW DIAGRAM */
+  .flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .arrow { width: 2px; height: 30px; background: #38bdf8; margin: 0 auto; }
+  .arrow-label { font-size: 11px; color: #f59e0b; background: #1e293b; padding: 2px 8px; border-radius: 10px; margin: 0 auto; display: block; text-align: center; width: fit-content; }
+
+  .node {
+    border-radius: 12px;
+    padding: 16px 24px;
+    width: 500px;
+    border: 2px solid;
+    position: relative;
+  }
+  .node-trigger  { border-color: #6366f1; background: #1e1b4b; }
+  .node-call     { border-color: #0ea5e9; background: #0c2340; }
+  .node-split    { border-color: #f59e0b; background: #2d1f00; }
+  .node-say      { border-color: #10b981; background: #022c22; }
+  .node-gather   { border-color: #8b5cf6; background: #1e0a3c; }
+  .node-http     { border-color: #f43f5e; background: #2d0a14; }
+  .node-split2   { border-color: #f59e0b; background: #2d1f00; }
+  .node-end      { border-color: #64748b; background: #1e293b; }
+  .node-transfer { border-color: #ef4444; background: #2d0a0a; }
+
+  .node-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+  .badge-trigger  { background: #6366f1; color: white; }
+  .badge-call     { background: #0ea5e9; color: white; }
+  .badge-split    { background: #f59e0b; color: #1a1a1a; }
+  .badge-say      { background: #10b981; color: white; }
+  .badge-gather   { background: #8b5cf6; color: white; }
+  .badge-http     { background: #f43f5e; color: white; }
+  .badge-end      { background: #64748b; color: white; }
+  .badge-transfer { background: #ef4444; color: white; }
+
+  .node-title { font-weight: 700; font-size: 15px; color: #f1f5f9; }
+  .step-num { font-size: 11px; color: #94a3b8; margin-left: auto; }
+
+  .config { margin-top: 8px; }
+  .config-row { display: flex; gap: 8px; margin-bottom: 6px; align-items: flex-start; }
+  .config-key { font-size: 12px; color: #94a3b8; min-width: 110px; padding-top: 2px; }
+  .config-val { font-size: 12px; color: #fbbf24; background: #0f172a; border-radius: 6px; padding: 4px 8px; font-family: monospace; flex: 1; word-break: break-all; }
+  .config-val.green { color: #34d399; }
+  .config-val.blue  { color: #60a5fa; }
+  .config-val.white { color: #f1f5f9; }
+
+  /* BRANCH SECTION */
+  .branches { display: flex; gap: 20px; width: 500px; margin: 0 auto; }
+  .branch { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .branch-label { font-size: 11px; padding: 3px 10px; border-radius: 20px; margin-bottom: 4px; font-weight: 600; }
+  .branch-human { background: #166534; color: #86efac; }
+  .branch-machine { background: #7f1d1d; color: #fca5a5; }
+
+  .node-sm { border-radius: 10px; padding: 12px 16px; width: 220px; border: 2px solid; }
+
+  /* SPLIT ROUTES */
+  .routes { width: 500px; display: flex; gap: 12px; }
+  .route { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .route-label { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; margin-bottom: 4px; }
+  .route-end      { background: #1e293b; color: #94a3b8; }
+  .route-transfer { background: #7f1d1d; color: #fca5a5; }
+  .route-loop     { background: #1e1b4b; color: #a5b4fc; }
+  .node-xs { border-radius: 8px; padding: 10px 14px; width: 150px; border: 2px solid; font-size: 12px; text-align: center; }
+
+  /* STEPS SECTION */
+  .steps-section { margin-top: 50px; }
+  .steps-title { color: #38bdf8; font-size: 20px; font-weight: 700; margin-bottom: 20px; text-align: center; }
+  .step-card { background: #1e293b; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; border-left: 4px solid; }
+  .step-card.s1 { border-color: #6366f1; }
+  .step-card.s2 { border-color: #0ea5e9; }
+  .step-card.s3 { border-color: #10b981; }
+  .step-card.s4 { border-color: #8b5cf6; }
+  .step-card.s5 { border-color: #f43f5e; }
+  .step-card.s6 { border-color: #f59e0b; }
+  .step-card.s7 { border-color: #64748b; }
+  .step-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .step-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+  .step-title-text { font-weight: 700; font-size: 16px; color: #f1f5f9; }
+  .step-body { font-size: 13px; color: #cbd5e1; line-height: 1.7; }
+  .code { background: #0f172a; border-radius: 8px; padding: 12px 16px; font-family: monospace; font-size: 12px; color: #fbbf24; margin: 8px 0; white-space: pre-wrap; word-break: break-all; }
+  .code .key { color: #60a5fa; }
+  .code .val { color: #34d399; }
+  .code .str { color: #fbbf24; }
+  .inline-code { background: #0f172a; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 12px; color: #f43f5e; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin: 2px; }
+  .tag-green  { background: #166534; color: #86efac; }
+  .tag-yellow { background: #78350f; color: #fde68a; }
+  .tag-red    { background: #7f1d1d; color: #fca5a5; }
+  .tag-blue   { background: #1e3a5f; color: #93c5fd; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+  th { background: #0f172a; color: #94a3b8; padding: 8px 12px; text-align: left; }
+  td { padding: 8px 12px; border-top: 1px solid #334155; color: #e2e8f0; }
+  tr:hover td { background: #1e293b; }
+  .td-green { color: #34d399; font-family: monospace; }
+  .td-blue  { color: #60a5fa; font-family: monospace; }
+
+  .warning { background: #431407; border: 1px solid #ea580c; border-radius: 8px; padding: 12px 16px; margin-top: 12px; font-size: 13px; color: #fed7aa; }
+  .tip { background: #0c2340; border: 1px solid #0ea5e9; border-radius: 8px; padding: 12px 16px; margin-top: 12px; font-size: 13px; color: #bae6fd; }
+
+  @media print {
+    body { background: white; color: #1a1a1a; }
+    .node { border-width: 2px; }
+    .code { background: #f1f5f9; color: #1a1a1a; }
+  }
+</style>
+</head>
+<body>
+
+<h1>HeadsApp — Twilio Studio Flow</h1>
+<p class="subtitle">Guide complet de configuration du flow vocal intelligent</p>
+
+<!-- ═══════════════════ FLOW DIAGRAM ═══════════════════ -->
+<div class="flow">
+
+  <!-- TRIGGER -->
+  <div class="node node-trigger">
+    <div class="node-header">
+      <span class="badge badge-trigger">TRIGGER</span>
+      <span class="node-title">Incoming Call / REST API</span>
+      <span class="step-num">Point de départ</span>
+    </div>
+    <div class="config">
+      <div class="config-row"><span class="config-key">Déclenché par</span><span class="config-val white">Appel sortant via l'API HeadsApp</span></div>
+      <div class="config-row"><span class="config-key">Paramètres reçus</span><span class="config-val">prenom, nom, eventNom, eventLocation, eventTime, registrationId, backendUrl</span></div>
+    </div>
+  </div>
+
+  <div class="arrow"></div>
+
+  <!-- CALL USER -->
+  <div class="node node-call">
+    <div class="node-header">
+      <span class="badge badge-call">Make Outgoing Call</span>
+      <span class="node-title">call_user_1</span>
+      <span class="step-num">Widget 1</span>
+    </div>
+    <div class="config">
+      <div class="config-row"><span class="config-key">To</span><span class="config-val">{{contact.channel.address}}</span></div>
+      <div class="config-row"><span class="config-key">From</span><span class="config-val">+12602612958</span></div>
+      <div class="config-row"><span class="config-key">Machine Detection</span><span class="config-val">Enable</span></div>
+    </div>
+  </div>
+
+  <div class="arrow"></div>
+
+  <!-- SPLIT ANSWERED -->
+  <div class="node node-split">
+    <div class="node-header">
+      <span class="badge badge-split">Split Based On</span>
+      <span class="node-title">split_1 — Answered By?</span>
+      <span class="step-num">Widget 2</span>
+    </div>
+    <div class="config">
+      <div class="config-row"><span class="config-key">Variable</span><span class="config-val">{{widgets.call_user_1.AnsweredBy}}</span></div>
+    </div>
+  </div>
+
+  <div class="arrow"></div>
+  <span class="arrow-label">human ✓</span>
+  <div class="arrow"></div>
+
+  <!-- SAY IDENTITY -->
+  <div class="node node-say">
+    <div class="node-header">
+      <span class="badge badge-say">Say / Play</span>
+      <span class="node-title">say_identity</span>
+      <span class="step-num">Widget 3 — NOUVEAU</span>
+    </div>
+    <div class="config">
+      <div class="config-row"><span class="config-key">Text to say</span><span class="config-val">Bonjour, je souhaite parler à {{trigger.request.parameters.prenom}} {{trigger.request.parameters.nom}}. Est-ce vous ?</span></div>
+      <div class="config-row"><span class="config-key">Language</span><span class="config-val green">fr-FR</span></div>
+      <div class="config-row"><span class="config-key">Voice</span><span class="config-val green">Polly.Celine</span></div>
+    </div>
+  </div>
+
+  <div class="arrow"></div>
+
+  <!-- GATHER IDENTITY -->
+  <div class="node node-gather">
+    <div class="node-header">
+      <span class="badge badge-gather">Gather Input On Call</span>
+      <span class="node-title">gather_identity</span>
+      <span class="step-num">Widget 4 — NOUVEAU</span>
+    </div>
+    <div class="config">
+      <div class="config-row"><span class="config-key">Input type</span><span class="config-val green">Speech</span></div>
+      <div class="config-row"><span class="config-key">Language</span><span class="config-val green">fr-FR</span></div>
+      <div class="config-row"><span class="config-key">Speech timeout</span><span class="config-val">3 secondes</span></div>
+      <div class="config-row"><span class="config-key">Finish on key</span><span class="config-val">laisser vide</span></div>
+    </div>
+  </div>
+
+  <div class="arrow"></div>
+
+  <!-- HTTP LLM -->
+  <div class="node node-http">
+    <div class="node-header">
+      <span class="badge badge-http">Make HTTP Request</span>
+      <span class="node-title">http_llm</span>
+      <span class="step-num">Widget 5 — NOUVEAU</span>
+    </div>
+    <div class="config">
+      <div class="config-row"><span class="config-key">Method</span><span class="config-val green">POST</span></div>
+      <div class="config-row"><span class="config-key">URL</span><span class="config-val blue">{{trigger.request.parameters.backendUrl}}/api/calls/llm</span></div>
+      <div class="config-row"><span class="config-key">Content-Type</span><span class="config-val">application/json</span></div>
+      <div class="config-row"><span class="config-key">Body</span><span class="config-val">{
+  "step": "identity",
+  "speech": "{{widgets.gather_identity.SpeechResult}}",
+  "registrationId": "{{trigger.request.parameters.registrationId}}",
+  "prenom": "{{trigger.request.parameters.prenom}}",
+  "nom": "{{trigger.request.parameters.nom}}",
+  "eventNom": "{{trigger.request.parameters.eventNom}}",
+  "eventLocation": "{{trigger.request.parameters.eventLocation}}",
+  "eventTime": "{{trigger.request.parameters.eventTime}}"
+}</span></div>
+    </div>
+  </div>
+
+  <div class="arrow"></div>
+
+  <!-- SAY RESPONSE -->
+  <div class="node node-say">
+    <div class="node-header">
+      <span class="badge badge-say">Say / Play</span>
+      <span class="node-title">say_response</span>
+      <span class="step-num">Widget 6 — NOUVEAU</span>
+    </div>
+    <div class="config">
+      <div class="config-row"><span class="config-key">Text to say</span><span class="config-val">{{widgets.http_llm.parsed.response}}</span></div>
+      <div class="config-row"><span class="config-key">Language</span><span class="config-val green">fr-FR</span></div>
+      <div class="config-row"><span class="config-key">Voice</span><span class="config-val green">Polly.Celine</span></div>
+    </div>
+  </div>
+
+  <div class="arrow"></div>
+
+  <!-- SPLIT ACTION -->
+  <div class="node node-split2">
+    <div class="node-header">
+      <span class="badge badge-split">Split Based On</span>
+      <span class="node-title">split_action</span>
+      <span class="step-num">Widget 7 — NOUVEAU</span>
+    </div>
+    <div class="config">
+      <div class="config-row"><span class="config-key">Variable</span><span class="config-val">{{widgets.http_llm.parsed.action}}</span></div>
+      <div class="config-row"><span class="config-key">nextStep</span><span class="config-val">{{widgets.http_llm.parsed.nextStep}}</span></div>
+    </div>
+  </div>
+
+  <div class="arrow"></div>
+
+  <!-- 3 BRANCHES -->
+  <div class="routes">
+    <div class="route">
+      <span class="route-label route-end">"end"</span>
+      <div class="arrow" style="height:20px"></div>
+      <div class="node-xs node-end" style="border-color:#64748b">
+        🔚 End Call<br><small style="color:#94a3b8">Raccrocher</small>
+      </div>
+    </div>
+    <div class="route">
+      <span class="route-label route-transfer">"transfer"</span>
+      <div class="arrow" style="height:20px"></div>
+      <div class="node-xs node-transfer" style="border-color:#ef4444">
+        📞 Connect Call To<br><small style="color:#fca5a5">ADMIN_PHONE</small>
+      </div>
+    </div>
+    <div class="route">
+      <span class="route-label route-loop">"continue" (default)</span>
+      <div class="arrow" style="height:20px"></div>
+      <div class="node-xs" style="border-color:#6366f1; background:#1e1b4b">
+        🔁 Retour<br><small style="color:#a5b4fc">→ gather_identity</small>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════ STEP BY STEP ═══════════════════ -->
+<div class="steps-section">
+  <div class="steps-title">📋 Guide étape par étape</div>
+
+  <div class="step-card s1">
+    <div class="step-header">
+      <div class="step-circle" style="background:#6366f1">1</div>
+      <span class="step-title-text">Ouvrir le Studio Flow</span>
+    </div>
+    <div class="step-body">
+      Aller sur <strong>console.twilio.com → Studio → Flows</strong><br>
+      Cliquer sur <strong>FWb0973ffce723b058cec12eaa4afd2a0c</strong><br><br>
+      <span class="tag tag-red">SUPPRIMER</span> le widget <strong>say_play</strong> existant (clic droit → Delete)<br>
+      <span class="tag tag-yellow">GARDER</span> les widgets <strong>call_user_1</strong> et <strong>split_1</strong>
+    </div>
+  </div>
+
+  <div class="step-card s2">
+    <div class="step-header">
+      <div class="step-circle" style="background:#0ea5e9">2</div>
+      <span class="step-title-text">Ajouter widget: Say/Play (question identité)</span>
+    </div>
+    <div class="step-body">
+      Depuis le panneau gauche, glisser <strong>Say/Play</strong> sur le canvas<br>
+      Connecter depuis <strong>split_1 → branche "human"</strong><br><br>
+      <table>
+        <tr><th>Champ</th><th>Valeur</th></tr>
+        <tr><td>Text to say</td><td class="td-blue">Bonjour, je souhaite parler à {{trigger.request.parameters.prenom}} {{trigger.request.parameters.nom}}. Est-ce vous ?</td></tr>
+        <tr><td>Language</td><td class="td-green">French (fr-FR)</td></tr>
+        <tr><td>Voice</td><td class="td-green">Polly.Celine</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="step-card s3">
+    <div class="step-header">
+      <div class="step-circle" style="background:#10b981">3</div>
+      <span class="step-title-text">Ajouter widget: Gather Input On Call</span>
+    </div>
+    <div class="step-body">
+      Glisser <strong>Gather Input On Call</strong> depuis le panneau gauche<br>
+      Connecter depuis le widget <strong>Say/Play</strong> précédent<br><br>
+      <table>
+        <tr><th>Champ</th><th>Valeur</th></tr>
+        <tr><td>Input type</td><td class="td-green">Speech</td></tr>
+        <tr><td>Language</td><td class="td-green">fr-FR</td></tr>
+        <tr><td>Speech Timeout</td><td class="td-green">3</td></tr>
+        <tr><td>Finish On Key</td><td>laisser vide</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="step-card s4">
+    <div class="step-header">
+      <div class="step-circle" style="background:#8b5cf6">4</div>
+      <span class="step-title-text">Ajouter widget: Make HTTP Request (LLM)</span>
+    </div>
+    <div class="step-body">
+      Glisser <strong>Make HTTP Request</strong>, connecter depuis <strong>Gather</strong><br><br>
+      <table>
+        <tr><th>Champ</th><th>Valeur</th></tr>
+        <tr><td>Method</td><td class="td-green">POST</td></tr>
+        <tr><td>URL</td><td class="td-blue">{{trigger.request.parameters.backendUrl}}/api/calls/llm</td></tr>
+        <tr><td>Content-Type</td><td class="td-green">application/json</td></tr>
+      </table>
+      <div class="code"><span class="key">Body JSON:</span>
+{
+  <span class="key">"step"</span>:           <span class="str">"identity"</span>,
+  <span class="key">"speech"</span>:         <span class="str">"{{widgets.gather_1.SpeechResult}}"</span>,
+  <span class="key">"registrationId"</span>: <span class="str">"{{trigger.request.parameters.registrationId}}"</span>,
+  <span class="key">"prenom"</span>:         <span class="str">"{{trigger.request.parameters.prenom}}"</span>,
+  <span class="key">"nom"</span>:            <span class="str">"{{trigger.request.parameters.nom}}"</span>,
+  <span class="key">"eventNom"</span>:       <span class="str">"{{trigger.request.parameters.eventNom}}"</span>,
+  <span class="key">"eventLocation"</span>:  <span class="str">"{{trigger.request.parameters.eventLocation}}"</span>,
+  <span class="key">"eventTime"</span>:      <span class="str">"{{trigger.request.parameters.eventTime}}"</span>
+}</div>
+      <div class="tip">⚠️ Remplacer <strong>gather_1</strong> par le vrai nom de votre widget Gather (ex: gather_identity)</div>
+    </div>
+  </div>
+
+  <div class="step-card s5">
+    <div class="step-header">
+      <div class="step-circle" style="background:#f43f5e">5</div>
+      <span class="step-title-text">Ajouter widget: Say/Play (réponse LLM)</span>
+    </div>
+    <div class="step-body">
+      Glisser <strong>Say/Play</strong>, connecter depuis <strong>HTTP Request</strong><br><br>
+      <table>
+        <tr><th>Champ</th><th>Valeur</th></tr>
+        <tr><td>Text to say</td><td class="td-blue">{{widgets.make_http_request_1.parsed.response}}</td></tr>
+        <tr><td>Language</td><td class="td-green">fr-FR</td></tr>
+        <tr><td>Voice</td><td class="td-green">Polly.Celine</td></tr>
+      </table>
+      <div class="tip">⚠️ Remplacer <strong>make_http_request_1</strong> par le vrai nom de votre widget HTTP</div>
+    </div>
+  </div>
+
+  <div class="step-card s6">
+    <div class="step-header">
+      <div class="step-circle" style="background:#f59e0b">6</div>
+      <span class="step-title-text">Ajouter widget: Split Based On (routing)</span>
+    </div>
+    <div class="step-body">
+      Glisser <strong>Split Based On</strong>, connecter depuis le <strong>2ème Say/Play</strong><br><br>
+      <table>
+        <tr><th>Variable</th><td class="td-blue" colspan="2">{{widgets.make_http_request_1.parsed.action}}</td></tr>
+        <tr><th>Condition</th><th>Valeur</th><th>Connecter à</th></tr>
+        <tr><td>equal to</td><td class="td-green">"end"</td><td>→ End Call widget</td></tr>
+        <tr><td>equal to</td><td class="td-blue">"transfer"</td><td>→ Connect Call To widget</td></tr>
+        <tr><td>No match (default)</td><td>—</td><td>→ Retour au Gather (loop)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="step-card s7">
+    <div class="step-header">
+      <div class="step-circle" style="background:#64748b">7</div>
+      <span class="step-title-text">Save & Publish + ngrok</span>
+    </div>
+    <div class="step-body">
+      1. Cliquer <strong>Save</strong> → puis <strong>Publish</strong> (coin supérieur droit)<br><br>
+      2. Dans un nouveau terminal, lancer ngrok:
+      <div class="code">ngrok http 5001</div>
+      3. Copier l'URL HTTPS → mettre dans <strong>.env</strong>:
+      <div class="code">BACKEND_PUBLIC_URL=https://xxxx.ngrok-free.app</div>
+      4. Redémarrer le backend<br><br>
+      5. Tester:
+      <div class="code">cd backend
+node scripts/testCall.js +21629351947</div>
+      <div class="warning">
+        ⚠️ <strong>split_1 → branche "machine/robot"</strong> → connecter à <strong>End Call</strong><br>
+        (évite que les répondeurs automatiques déclenchent le flow)
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- CONVERSATION EXAMPLE -->
+<div class="steps-section">
+  <div class="steps-title">💬 Exemple de conversation</div>
+  <div style="background:#1e293b; border-radius:12px; padding:24px; font-size:13px; line-height:2;">
+    <div style="margin-bottom:8px"><span style="color:#60a5fa; font-weight:700">📞 SYSTÈME:</span> <span style="color:#e2e8f0">"Bonjour, je souhaite parler à <strong>Firas Labidi</strong>. Est-ce vous ?"</span></div>
+    <div style="margin-bottom:8px"><span style="color:#34d399; font-weight:700">👤 USER:</span> <span style="color:#e2e8f0">"Oui c'est moi"</span></div>
+    <div style="margin-bottom:8px"><span style="color:#60a5fa; font-weight:700">📞 SYSTÈME:</span> <span style="color:#e2e8f0">"Bonjour Firas ! Je vous appelle de la part de HeadsApp pour vous rappeler que demain vous avez l'événement <strong>National Cardiology Congress 2026</strong>, à <strong>09:00</strong>, à <strong>Alger</strong>. Confirmez-vous votre présence ?"</span></div>
+    <div style="margin-bottom:8px"><span style="color:#34d399; font-weight:700">👤 USER:</span> <span style="color:#e2e8f0">"Oui je serai là"</span></div>
+    <div style="margin-bottom:8px"><span style="color:#60a5fa; font-weight:700">📞 SYSTÈME:</span> <span style="color:#e2e8f0">"Parfait Firas ! Votre présence est confirmée. Nous vous attendons demain à 09:00. Bonne journée !"</span></div>
+    <div style="color:#64748b; font-size:12px; margin-top:12px">→ DB: CallLog.status = <strong style="color:#34d399">confirmed</strong></div>
+    <hr style="border-color:#334155; margin:16px 0">
+    <div style="margin-bottom:8px"><span style="color:#34d399; font-weight:700">👤 USER:</span> <span style="color:#e2e8f0">"C'est pas moi / faux numéro"</span></div>
+    <div style="margin-bottom:8px"><span style="color:#60a5fa; font-weight:700">📞 SYSTÈME:</span> <span style="color:#e2e8f0">"Je suis désolé pour le dérangement. Bonne journée !"</span></div>
+    <hr style="border-color:#334155; margin:16px 0">
+    <div style="margin-bottom:8px"><span style="color:#34d399; font-weight:700">👤 USER:</span> <span style="color:#e2e8f0">"C'est à quelle salle exactement ?"</span></div>
+    <div style="margin-bottom:8px"><span style="color:#60a5fa; font-weight:700">📞 LLM (GPT-4o-mini):</span> <span style="color:#e2e8f0">"L'événement se tient à Alger. Pour plus de détails sur la salle, je vous transfère vers un conseiller. Confirmez-vous votre présence ?"</span></div>
+  </div>
+</div>
+
+</body>
+</html>

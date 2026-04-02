@@ -18,6 +18,10 @@ export interface Event {
   location?: any;
   metadata?: any;
   capacity?: number;
+  prix?: number;
+  nbrNuites?: number;
+  nbrDiners?: number;
+  programme?: string;
   participantCount?: number;
   createdAt: string;
   updatedAt: string;
@@ -63,6 +67,10 @@ export interface CreateEventData {
   location?: any;
   metadata?: any;
   capacity?: number;
+  prix?: number;
+  nbrNuites?: number;
+  nbrDiners?: number;
+  programme?: string;
 }
 
 export interface UpdateEventData extends Partial<CreateEventData> { }
@@ -146,10 +154,13 @@ export interface EventRegistration {
   motivation?: string;
   accountOption: string;
   userId?: string;
+  selectedProgramme?: string[];
   requestedLaboratoryId?: string;
+  requestedAmount?: number;
   sponsorshipStatus: string;
   sponsorshipNote?: string;
   sponsorshipDate?: string;
+  sponsorshipAmount?: number;
   status: string;
   createdAt: string;
   updatedAt: string;
@@ -159,8 +170,20 @@ export interface EventRegistration {
     dateDebut: string;
     dateFin: string;
     location?: any;
-    statut: string;
+    status: string;
+    programme?: string;
   };
+}
+
+/**
+ * Update a registration (participant editable fields)
+ */
+export async function updateRegistration(
+  id: string,
+  data: { phone?: string; institution?: string; motivation?: string; specialty?: string; fonction?: string; selectedProgramme?: string[] }
+): Promise<EventRegistration> {
+  const response = await axiosInstance.put(`${API_URL}/registrations/${id}`, data);
+  return response.data.data;
 }
 
 /**

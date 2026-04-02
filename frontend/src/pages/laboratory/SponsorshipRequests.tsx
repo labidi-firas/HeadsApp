@@ -49,6 +49,7 @@ import {
   Loader2,
   Filter,
   Search,
+  BadgeDollarSign,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -66,6 +67,8 @@ export default function SponsorshipRequests() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogMode, setDialogMode] = useState<'approve' | 'reject'>('approve');
   const [note, setNote] = useState('');
+  const [amountMode, setAmountMode] = useState<'full' | 'custom'>('full');
+  const [customAmount, setCustomAmount] = useState('');
   const [processing, setProcessing] = useState(false);
   const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [currentPage, setCurrentPage] = useState(1);
@@ -193,6 +196,14 @@ export default function SponsorshipRequests() {
     setSelectedRequest(request);
     setDialogMode('approve');
     setNote('');
+    // Pre-fill with participant's requested amount if provided
+    if (request.requestedAmount != null) {
+      setAmountMode('custom');
+      setCustomAmount(String(request.requestedAmount));
+    } else {
+      setAmountMode('full');
+      setCustomAmount('');
+    }
     setIsDialogOpen(true);
   };
 
@@ -209,7 +220,11 @@ export default function SponsorshipRequests() {
     try {
       setProcessing(true);
       if (dialogMode === 'approve') {
-        await approveSponorship(selectedRequest.id, note);
+        const eventPrix = selectedRequest.event?.prix;
+        const finalAmount = amountMode === 'full'
+          ? eventPrix
+          : customAmount ? parseFloat(customAmount) : undefined;
+        await approveSponorship(selectedRequest.id, note, finalAmount);
         toast.success('Request approved successfully!');
       } else {
         await rejectSponorship(selectedRequest.id, note);
@@ -481,6 +496,12 @@ export default function SponsorshipRequests() {
                               {format(new Date(request.createdAt), 'dd MMM yyyy', { locale: fr })}
                             </TableCell>
                             <TableCell className="text-right">
+                              {request.requestedAmount != null && request.sponsorshipStatus === 'pending' && (
+                                <div className="text-xs text-purple-700 font-medium mb-1.5 flex items-center justify-end gap-1">
+                                  <BadgeDollarSign className="w-3 h-3" />
+                                  Requested: {request.requestedAmount.toLocaleString('fr-DZ')} DA
+                                </div>
+                              )}
                               {request.sponsorshipStatus === 'pending' ? (
                                 <div className="flex gap-2 justify-end">
                                   <Button
@@ -503,7 +524,18 @@ export default function SponsorshipRequests() {
                                   </Button>
                                 </div>
                               ) : (
-                                <div className="text-xs text-muted-foreground">
+                                <div className="text-xs text-muted-foreground space-y-1">
+                                  {request.sponsorshipStatus === 'approved' && request.sponsorshipAmount != null && (
+                                    <div className="flex items-center gap-1 font-semibold text-green-700">
+                                      <BadgeDollarSign className="w-3 h-3" />
+                                      {request.sponsorshipAmount.toLocaleString('fr-DZ')} DA
+                                      {request.event?.prix != null && (
+                                        <span className="text-green-600 font-normal">
+                                          ({Math.round((request.sponsorshipAmount / request.event.prix) * 100)}%)
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                   {request.sponsorshipNote && (
                                     <div className="max-w-xs truncate" title={request.sponsorshipNote}>
                                       Note: {request.sponsorshipNote}
@@ -603,6 +635,67 @@ export default function SponsorshipRequests() {
             </DialogHeader>
 
             <div className="space-y-4">
+              {/* Sponsorship amount — approve only */}
+              {dialogMode === 'approve' && (
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2">
+                    <BadgeDollarSign className="w-4 h-4 text-purple-500" />
+                    Montant de la prise en charge
+                    {selectedRequest?.event?.prix != null && (
+                      <span className="ml-auto text-xs text-muted-foreground font-normal">
+                        Prix de l'événement : <strong>{selectedRequest.event.prix.toLocaleString('fr-DZ')} DA</strong>
+                      </span>
+                    )}
+                  </Label>
+
+                  {/* Full price option */}
+                  <div
+                    onClick={() => setAmountMode('full')}
+                    className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${amountMode === 'full' ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-green-300'}`}
+                  >
+                    <input type="radio" checked={amountMode === 'full'} onChange={() => setAmountMode('full')} className="w-4 h-4 text-green-600" />
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">Prise en charge totale (100%)</p>
+                      {selectedRequest?.event?.prix != null && (
+                        <p className="text-xs text-gray-500">{selectedRequest.event.prix.toLocaleString('fr-DZ')} DA</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Custom amount option */}
+                  <div
+                    onClick={() => setAmountMode('custom')}
+                    className={`flex items-start gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${amountMode === 'custom' ? 'border-purple-500 bg-purple-50' : 'border-gray-200 hover:border-purple-300'}`}
+                  >
+                    <input type="radio" checked={amountMode === 'custom'} onChange={() => setAmountMode('custom')} className="w-4 h-4 text-purple-600 mt-0.5" />
+                    <div className="flex-1 space-y-2">
+                      <p className="text-sm font-semibold text-gray-900">Montant personnalisé</p>
+                      {amountMode === 'custom' && (
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            placeholder="Ex: 2500"
+                            value={customAmount}
+                            onChange={(e) => setCustomAmount(e.target.value)}
+                            onClick={(e) => e.stopPropagation()}
+                            className="h-8 max-w-[160px]"
+                            autoFocus
+                          />
+                          <span className="text-sm text-gray-500">DA</span>
+                          {selectedRequest?.event?.prix != null && customAmount && (
+                            <span className="text-xs text-muted-foreground">
+                              ({Math.round((parseFloat(customAmount) / selectedRequest.event.prix) * 100)}%)
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <Label htmlFor="note">Note (optional)</Label>
                 <Textarea

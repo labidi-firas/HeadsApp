@@ -44,6 +44,7 @@ exports.createEvent = async (req, res) => {
       image, imageForm,
       association, contactPhoneNumber, contactEmail,
       location, metadata, capacity,
+      prix, nbrNuites, nbrDiners, programme,
     } = req.body;
 
     const event = await prisma.event.create({
@@ -62,6 +63,10 @@ exports.createEvent = async (req, res) => {
         location: location || null,
         metadata: metadata || null,
         capacity: capacity || null,
+        prix: prix != null ? parseFloat(prix) : null,
+        nbrNuites: nbrNuites != null ? parseInt(nbrNuites) : null,
+        nbrDiners: nbrDiners != null ? parseInt(nbrDiners) : null,
+        programme: programme?.trim() || null,
         createdById: req.user?.id || null,
       },
     });
@@ -190,6 +195,7 @@ exports.updateEvent = async (req, res) => {
       image, imageForm,
       association, contactPhoneNumber, contactEmail,
       location, metadata, capacity,
+      prix, nbrNuites, nbrDiners, programme,
     } = req.body;
 
     const data = {};
@@ -207,6 +213,10 @@ exports.updateEvent = async (req, res) => {
     if (location !== undefined) data.location = location || null;
     if (metadata !== undefined) data.metadata = metadata || null;
     if (capacity !== undefined) data.capacity = capacity || null;
+    if (prix !== undefined) data.prix = prix != null ? parseFloat(prix) : null;
+    if (nbrNuites !== undefined) data.nbrNuites = nbrNuites != null ? parseInt(nbrNuites) : null;
+    if (nbrDiners !== undefined) data.nbrDiners = nbrDiners != null ? parseInt(nbrDiners) : null;
+    if (programme !== undefined) data.programme = programme?.trim() || null;
 
     const updatedEvent = await prisma.event.update({ where: { id }, data });
 

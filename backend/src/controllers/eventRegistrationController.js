@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const prisma = require('../config/database');
-const { sendEventRegistrationCredentials } = require('../config/email');
+const { sendEventRegistrationCredentials, sendSponsorshipRequestEmail, sendNewLaboratoryRequestToAdmins } = require('../config/email');
 
 /**
  * Event Registration Controller — all business logic inlined (no service layer)
@@ -9,7 +9,10 @@ const { sendEventRegistrationCredentials } = require('../config/email');
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function validateRegistrationData(data) {
-  const { prenom, nom, email, phone, specialty, fonction, institution, motivation, requestedLaboratoryId } = data;
+  const {
+    prenom, nom, email, phone, specialty, fonction, institution, motivation,
+    requestedLaboratoryId, customLaboratoryName, customLaboratoryEmail, customLaboratoryPhone,
+  } = data;
   const errors = [];
 
   if (!prenom || !prenom.trim()) {
@@ -77,7 +80,23 @@ function validateRegistrationData(data) {
     errors.push('Institution cannot exceed 150 characters');
   }
 
-  // requestedLaboratoryId is optional - no validation needed
+  const isOtherLab = requestedLaboratoryId === 'other_laboratory';
+  if (isOtherLab) {
+    if (!customLaboratoryName || !customLaboratoryName.trim()) {
+      errors.push('Custom laboratory name is required');
+    }
+    if (!customLaboratoryEmail || !customLaboratoryEmail.trim()) {
+      errors.push('Custom laboratory email is required');
+    } else {
+      const customLabEmailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+      if (!customLabEmailRegex.test(customLaboratoryEmail)) {
+        errors.push('Invalid custom laboratory email format');
+      }
+    }
+    if (!customLaboratoryPhone || !customLaboratoryPhone.trim()) {
+      errors.push('Custom laboratory phone is required');
+    }
+  }
 
   if (motivation && motivation.trim()) {
     if (motivation.trim().length > 500) errors.push('Motivation cannot exceed 500 characters');
@@ -100,6 +119,26 @@ function generateRandomPassword() {
   return password.split('').sort(() => Math.random() - 0.5).join('');
 }
 
+async function resolveLaboratoryContact(requestedLaboratoryId) {
+  if (!requestedLaboratoryId) return null;
+
+  // Primary path: requestedLaboratoryId is the laboratoire document id.
+  const byLabId = await prisma.laboratoire.findUnique({
+    where: { id: requestedLaboratoryId },
+    select: { id: true, userId: true, nomLaboratoire: true, contactEmail: true },
+  });
+
+  if (byLabId) return byLabId;
+
+  // Backward-compatible path: requestedLaboratoryId is actually a user id.
+  const byUserId = await prisma.laboratoire.findUnique({
+    where: { userId: requestedLaboratoryId },
+    select: { id: true, userId: true, nomLaboratoire: true, contactEmail: true },
+  });
+
+  return byUserId;
+}
+
 // ─── Handlers ─────────────────────────────────────────────────────────────────
 
 /**
@@ -114,6 +153,11 @@ exports.registerForEvent = async (req, res) => {
       specialty, fonction, institution, motivation,
       accountOption,
       requestedLaboratoryId,
+      requestedAmount,
+      selectedProgramme,
+      customLaboratoryName,
+      customLaboratoryEmail,
+      customLaboratoryPhone,
     } = req.body;
 
     console.log('📝 [EventRegistrationController] Registration request for event:', eventId);
@@ -176,6 +220,9 @@ exports.registerForEvent = async (req, res) => {
       }
     }
 
+    const isOtherLaboratory = requestedLaboratoryId === 'other_laboratory';
+    const resolvedLaboratoryId = !isOtherLaboratory ? (requestedLaboratoryId || null) : null;
+
     // Create event registration record
     const registration = await prisma.eventRegistration.create({
       data: {
@@ -193,14 +240,86 @@ exports.registerForEvent = async (req, res) => {
         accountOption,
         userId,
         status: 'pending',
-        requestedLaboratoryId: requestedLaboratoryId || null,
-        sponsorshipStatus: requestedLaboratoryId ? 'pending' : 'none',
+        requestedLaboratoryId: resolvedLaboratoryId,
+        requestedAmount: (resolvedLaboratoryId || isOtherLaboratory) && requestedAmount != null ? parseFloat(requestedAmount) : null,
+        sponsorshipStatus: (resolvedLaboratoryId || isOtherLaboratory) ? 'pending' : 'none',
+        sponsorshipNote: isOtherLaboratory
+          ? `Custom laboratory requested: ${customLaboratoryName} | ${customLaboratoryEmail} | ${customLaboratoryPhone}`
+          : null,
+        selectedProgramme: Array.isArray(selectedProgramme) ? selectedProgramme : [],
       },
     });
 
     console.log('✅ [EventRegistrationController] Registration created:', registration.id);
 
-    const message = requestedLaboratoryId
+    // Send email notification to laboratory when a sponsorship is requested
+    if (resolvedLaboratoryId) {
+      try {
+        const [event, laboratory] = await Promise.all([
+          prisma.event.findUnique({ where: { id: eventId }, select: { nom: true, dateDebut: true, location: true } }),
+          resolveLaboratoryContact(resolvedLaboratoryId),
+        ]);
+
+        if (laboratory?.contactEmail && event) {
+          await sendSponsorshipRequestEmail(
+            laboratory.contactEmail,
+            laboratory.nomLaboratoire,
+            { prenom, nom, email, phone, specialty, fonction, institution, motivation },
+            event,
+            requestedAmount != null ? parseFloat(requestedAmount) : null
+          );
+          console.log('✅ [EventRegistrationController] Sponsorship request email sent to lab:', laboratory.contactEmail);
+        } else {
+          console.warn('⚠️ [EventRegistrationController] Sponsorship email skipped:', {
+            requestedLaboratoryId,
+            resolvedLabId: laboratory?.id || null,
+            hasContactEmail: Boolean(laboratory?.contactEmail),
+            hasEvent: Boolean(event),
+          });
+        }
+      } catch (emailError) {
+        console.error('⚠️ [EventRegistrationController] Failed to send lab notification email:', emailError.message);
+      }
+    }
+
+    // If participant selected a lab not in the platform, notify all admins.
+    if (isOtherLaboratory) {
+      try {
+        const [event, admins] = await Promise.all([
+          prisma.event.findUnique({ where: { id: eventId }, select: { nom: true, dateDebut: true } }),
+          prisma.user.findMany({
+            where: { role: 'ADMIN', statut: 'ACTIVE' },
+            select: { email: true },
+          }),
+        ]);
+
+        const adminEmails = admins.map((a) => a.email).filter(Boolean);
+
+        if (event && adminEmails.length > 0) {
+          await sendNewLaboratoryRequestToAdmins(adminEmails, {
+            participantName: `${prenom} ${nom}`,
+            participantEmail: email,
+            participantPhone: phone,
+            participantSpecialty: specialty,
+            participantFunction: fonction,
+            participantInstitution: institution,
+            eventName: event.nom,
+            eventDate: new Date(event.dateDebut).toLocaleDateString('en-US', {
+              year: 'numeric', month: 'long', day: 'numeric',
+            }),
+            laboratoryName: customLaboratoryName,
+            laboratoryEmail: customLaboratoryEmail,
+            laboratoryPhone: customLaboratoryPhone,
+          });
+
+          console.log('✅ [EventRegistrationController] Admin notified for custom laboratory request');
+        }
+      } catch (adminEmailError) {
+        console.error('⚠️ [EventRegistrationController] Failed to notify admin for custom lab request:', adminEmailError.message);
+      }
+    }
+
+    const message = (resolvedLaboratoryId || isOtherLaboratory)
       ? 'Registration successful! Your sponsorship request has been sent to the laboratory.'
       : accountOption === 'auto'
         ? 'Registration successful! Check your email for login credentials.'
@@ -214,12 +333,48 @@ exports.registerForEvent = async (req, res) => {
       data: {
         registration,
         accountCreated: accountOption === 'auto' && generatedPassword !== null,
-        sponsorshipRequested: !!requestedLaboratoryId,
+        sponsorshipRequested: !!(resolvedLaboratoryId || isOtherLaboratory),
         message,
       },
     });
   } catch (error) {
     console.error('❌ [EventRegistrationController] Registration error:', error.message);
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * PUT /api/events/registrations/:id
+ * Update a registration (participant can update their own details)
+ */
+exports.updateRegistration = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { phone, institution, motivation, specialty, fonction, selectedProgramme } = req.body;
+
+    const existing = await prisma.eventRegistration.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Registration not found' });
+    }
+
+    const data = {};
+    if (phone !== undefined) data.phone = phone?.trim() || null;
+    if (institution !== undefined) data.institution = institution?.trim() || null;
+    if (motivation !== undefined) data.motivation = motivation?.trim() || null;
+    if (specialty !== undefined) data.specialty = specialty?.trim() || null;
+    if (fonction !== undefined) data.fonction = fonction?.trim() || null;
+    if (selectedProgramme !== undefined) {
+      data.selectedProgramme = Array.isArray(selectedProgramme)
+        ? selectedProgramme.filter((item) => typeof item === 'string' && item.trim())
+        : [];
+    }
+
+    const updated = await prisma.eventRegistration.update({ where: { id }, data });
+
+    console.log('✅ [EventRegistrationController] Registration updated:', id);
+    res.status(200).json({ success: true, message: 'Registration updated', data: updated });
+  } catch (error) {
+    console.error('❌ [EventRegistrationController] Update registration error:', error.message);
     res.status(400).json({ success: false, message: error.message });
   }
 };
@@ -283,6 +438,16 @@ exports.getMyRegistrations = async (req, res) => {
       ]
     });
 
+    const extractDate = (value) => {
+      if (!value) return null;
+      if (value instanceof Date) return value.toISOString();
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && value.$date) {
+        return typeof value.$date === 'string' ? value.$date : new Date(value.$date).toISOString();
+      }
+      return null;
+    };
+
     // Manually fetch event details for each registration
     const registrationsWithEvents = await Promise.all(
       registrations.map(async (reg) => {
@@ -301,8 +466,13 @@ exports.getMyRegistrations = async (req, res) => {
             dateFin: true,
             location: true,
             status: true,
+            programme: true,
           }
         });
+
+        const selectedProgramme = Array.isArray(reg.selectedProgramme)
+          ? reg.selectedProgramme.map((item) => String(item))
+          : [];
         
         return {
           ...reg,
@@ -310,8 +480,9 @@ exports.getMyRegistrations = async (req, res) => {
           userId: userIdStr || null,
           eventId: eventIdStr,
           requestedLaboratoryId: labIdStr || null,
-          createdAt: reg.createdAt,
-          updatedAt: reg.updatedAt,
+          selectedProgramme,
+          createdAt: extractDate(reg.createdAt),
+          updatedAt: extractDate(reg.updatedAt),
           event
         };
       })

@@ -153,7 +153,11 @@ model Event {
   location           Json?
   metadata           Json?
 
-  capacity Int?
+  capacity   Int?
+  prix       Float?
+  nbrNuites  Int?
+  nbrDiners  Int?
+  programme  String?
 
   createdById String? @db.ObjectId
 
@@ -288,14 +292,17 @@ model EventRegistration {
   motivation  String?
 
   // Account Option
-  accountOption String  // 'auto', 'manual', 'skip'
-  userId        String? @db.ObjectId
+  accountOption      String    // 'auto', 'manual', 'skip'
+  userId             String?   @db.ObjectId
+  selectedProgramme  String[]  @default([])
 
   // Sponsorship
   requestedLaboratoryId String?   @db.ObjectId
+  requestedAmount       Float?    // amount the participant is requesting from the lab (DA)
   sponsorshipStatus     String    @default("none") // none, pending, approved, rejected
   sponsorshipNote       String?
   sponsorshipDate       DateTime?
+  sponsorshipAmount     Float?    // amount the lab agreed to sponsor (DA)
 
   // Status
   status String @default("pending")
@@ -305,4 +312,21 @@ model EventRegistration {
   updatedAt DateTime @updatedAt
 
   @@map("event_registrations")
+}
+
+// ─── Call Log (Twilio voice reminders) ───────────────────────────────────────
+
+model CallLog {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  registrationId String    @db.ObjectId
+  eventId        String    @db.ObjectId
+  phone          String
+  executionSid   String?   // Twilio Studio Execution SID
+  status         String    @default("pending") // pending | initiated | in-progress | answered | confirmed | no-answer | failed
+  attempts       Int       @default(0)
+  confirmedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@map("call_logs")
 }

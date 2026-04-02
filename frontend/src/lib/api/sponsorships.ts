@@ -12,14 +12,17 @@ export interface SponsorshipRequest {
   institution?: string;
   motivation?: string;
   requestedLaboratoryId: string;
+  requestedAmount?: number;
   sponsorshipStatus: 'none' | 'pending' | 'approved' | 'rejected';
   sponsorshipNote?: string;
   sponsorshipDate?: Date;
+  sponsorshipAmount?: number;
   createdAt: Date;
   event?: {
     nom: string;
     dateDebut: Date;
     location: any;
+    prix?: number;
   };
 }
 
@@ -71,11 +74,12 @@ export async function getSponsorshipStats(
  */
 export async function approveSponorship(
   registrationId: string,
-  note?: string
+  note?: string,
+  sponsorshipAmount?: number
 ): Promise<SponsorshipRequest> {
   const response = await axiosInstance.put(
     `/sponsorships/${registrationId}/approve`,
-    { note }
+    { note, sponsorshipAmount }
   );
   return response.data.data;
 }

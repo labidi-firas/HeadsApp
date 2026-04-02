@@ -11,7 +11,9 @@ const userRoutes = require('./routes/userRoutes');
 const sponsorshipRoutes = require('./routes/sponsorshipRoutes');
 const priseEnChargeRoutes = require('./routes/priseEnChargeRoutes');
 const laboratoryRoutes = require('./routes/laboratoryRoutes');
+const callRoutes = require('./routes/callRoutes');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
+const { startReminderScheduler } = require('./schedulers/reminderScheduler');
 // Initialiser la connexion MongoDB via Prisma
 require('./config/database');
 // Admin seeding
@@ -76,6 +78,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/sponsorships', sponsorshipRoutes);
 app.use('/api/prises-en-charge', priseEnChargeRoutes);
 app.use('/api/laboratories', laboratoryRoutes);
+app.use('/api/calls', callRoutes);
 
 // Middleware de gestion des erreurs
 app.use(notFound);
@@ -103,6 +106,9 @@ const server = app.listen(PORT, '0.0.0.0', async () => {
   } catch (error) {
     console.error('⚠️  Failed to seed admin account:', error.message);
   }
+
+  // Start daily call reminder scheduler
+  startReminderScheduler();
 });
 
 server.on('error', (error) => {

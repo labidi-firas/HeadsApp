@@ -63,16 +63,22 @@ import {
   deleteUser,
   resetUserPassword,
   getUserStats,
+  getExternalLaboratoryRequests,
+  createLaboratoryFromExternalRequest,
   type User,
   type CreateUserData,
   type UpdateUserData,
   type UserStats,
+  type ExternalLaboratoryRequest,
 } from '@/lib/api/users';
 
 export default function Users() {
   const { toast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [stats, setStats] = useState<UserStats | null>(null);
+  const [externalLabRequests, setExternalLabRequests] = useState<ExternalLaboratoryRequest[]>([]);
+  const [isLoadingExternalRequests, setIsLoadingExternalRequests] = useState(false);
+  const [processingRequestId, setProcessingRequestId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
@@ -103,6 +109,7 @@ export default function Users() {
   useEffect(() => {
     fetchUsers();
     fetchStats();
+    fetchExternalLabRequests();
   }, [search, roleFilter, statusFilter]);
 
   // Reset to page 1 when filters change
@@ -142,6 +149,38 @@ export default function Users() {
       setStats(statsData);
     } catch (error) {
       console.error('Failed to fetch stats:', error);
+    }
+  };
+
+  const fetchExternalLabRequests = async () => {
+    try {
+      setIsLoadingExternalRequests(true);
+      const data = await getExternalLaboratoryRequests();
+      setExternalLabRequests(data);
+    } catch (error) {
+      console.error('Failed to fetch external laboratory requests:', error);
+    } finally {
+      setIsLoadingExternalRequests(false);
+    }
+  };
+
+  const handleCreateLabFromRequest = async (request: ExternalLaboratoryRequest) => {
+    try {
+      setProcessingRequestId(request.registrationId);
+      const result = await createLaboratoryFromExternalRequest(request.registrationId);
+      toast({
+        title: 'Laboratory processed',
+        description: result.message,
+      });
+      await Promise.all([fetchExternalLabRequests(), fetchUsers(), fetchStats()]);
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to process external laboratory request',
+        variant: 'destructive',
+      });
+    } finally {
+      setProcessingRequestId(null);
     }
   };
 
@@ -475,6 +514,81 @@ export default function Users() {
             Create User
           </Button>
         </div>
+
+        {/* External Laboratory Requests */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Mail className="w-4 h-4" />
+              External Laboratory Requests
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoadingExternalRequests ? (
+              <div className="flex items-center justify-center py-6">
+                <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
+              </div>
+            ) : externalLabRequests.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No pending external laboratory requests.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Laboratory</TableHead>
+                    <TableHead>Participant</TableHead>
+                    <TableHead>Event</TableHead>
+                    <TableHead>Requested Amount</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {externalLabRequests.map((request) => (
+                    <TableRow key={request.registrationId}>
+                      <TableCell>
+                        <div className="font-medium">{request.laboratory.name}</div>
+                        <div className="text-xs text-muted-foreground">{request.laboratory.email}</div>
+                        {request.laboratory.phone && (
+                          <div className="text-xs text-muted-foreground">{request.laboratory.phone}</div>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div>{request.participant.prenom} {request.participant.nom}</div>
+                        <div className="text-xs text-muted-foreground">{request.participant.email}</div>
+                      </TableCell>
+                      <TableCell>
+                        <div>{request.event?.nom || '-'}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {request.event?.dateDebut ? new Date(request.event.dateDebut).toLocaleDateString('en-US') : '-'}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {request.requestedAmount != null
+                          ? `${request.requestedAmount.toLocaleString('fr-DZ')} DA`
+                          : '-'}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="sm"
+                          onClick={() => handleCreateLabFromRequest(request)}
+                          disabled={processingRequestId === request.registrationId}
+                        >
+                          {processingRequestId === request.registrationId ? (
+                            <>
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              Processing...
+                            </>
+                          ) : (
+                            'Create & Link Laboratory'
+                          )}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Users Table */}
         <div className="bg-white rounded-lg border">
