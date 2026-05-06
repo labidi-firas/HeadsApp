@@ -245,7 +245,7 @@ export default function SponsorshipRequests() {
 
   if (loading) {
     return (
-      <AppLayout title="Sponsorship Requests" subtitle="Manage sponsorship requests">
+      <AppLayout title="Sponsorship Requests" subtitle="Manage sponsorship requests" layoutVariant="laboratory-dashboard">
         <div className="flex items-center justify-center h-64">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -254,7 +254,7 @@ export default function SponsorshipRequests() {
   }
 
   return (
-    <AppLayout title="Sponsorship Requests" subtitle="Manage sponsorship requests">
+    <AppLayout title="Sponsorship Requests" subtitle="Manage sponsorship requests" layoutVariant="laboratory-dashboard">
       <div className="space-y-6 animate-fade-in-up">
         {/* Statistics Cards */}
         <div className="grid gap-4 md:grid-cols-4">
@@ -387,10 +387,10 @@ export default function SponsorshipRequests() {
         </div>
 
         {/* Requests Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Sponsorship Requests</CardTitle>
-            <CardDescription>
+        <Card style={{ background: 'white', border: '1px solid rgba(8,145,178,0.15)', borderRadius: '16px', boxShadow: '0 2px 16px rgba(8,145,178,0.1)' }}>
+          <CardHeader style={{ borderBottom: '1px solid rgba(8,145,178,0.1)' }}>
+            <CardTitle style={{ color: '#0e7490' }}>Sponsorship Requests</CardTitle>
+            <CardDescription style={{ color: '#475569' }}>
               {tableSearch.trim()
                 ? <span className="flex items-center gap-1.5"><Search className="w-3.5 h-3.5" /> Results for <strong>"{tableSearch}"</strong> — {filteredRequests.length} request{filteredRequests.length !== 1 ? 's' : ''}</span>
                 : <>{allRequests.length} total request{allRequests.length !== 1 ? 's' : ''}</>
@@ -420,20 +420,20 @@ export default function SponsorshipRequests() {
           </CardHeader>
           <CardContent>
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
-              <TabsList className="grid w-full grid-cols-4 mb-4">
-                <TabsTrigger value="all" className="flex items-center gap-2">
+              <TabsList className="grid w-full grid-cols-4 mb-4" style={{ background: 'rgba(8,145,178,0.08)', border: '1px solid rgba(8,145,178,0.18)', borderRadius: '12px', padding: '4px' }}>
+                <TabsTrigger value="all" className="flex items-center gap-2" style={{ borderRadius: '8px', fontWeight: 500, color: '#0e7490' }}>
                   <Filter className="w-4 h-4" />
                   All ({allRequests.length})
                 </TabsTrigger>
-                <TabsTrigger value="pending" className="flex items-center gap-2">
+                <TabsTrigger value="pending" className="flex items-center gap-2" style={{ borderRadius: '8px', fontWeight: 500, color: '#0e7490' }}>
                   <Clock className="w-4 h-4" />
                   Pending ({stats?.pending || 0})
                 </TabsTrigger>
-                <TabsTrigger value="approved" className="flex items-center gap-2">
+                <TabsTrigger value="approved" className="flex items-center gap-2" style={{ borderRadius: '8px', fontWeight: 500, color: '#0e7490' }}>
                   <ThumbsUp className="w-4 h-4" />
                   Approved ({stats?.approved || 0})
                 </TabsTrigger>
-                <TabsTrigger value="rejected" className="flex items-center gap-2">
+                <TabsTrigger value="rejected" className="flex items-center gap-2" style={{ borderRadius: '8px', fontWeight: 500, color: '#0e7490' }}>
                   <ThumbsDown className="w-4 h-4" />
                   Rejected ({stats?.rejected || 0})
                 </TabsTrigger>
@@ -446,27 +446,27 @@ export default function SponsorshipRequests() {
                     <p>No {activeTab !== 'all' ? activeTab : ''} requests</p>
                   </div>
                 ) : (
-                  <div className="border rounded-lg overflow-hidden">
+                  <div className="rounded-lg overflow-hidden" style={{ border: '1px solid rgba(8,145,178,0.15)' }}>
                     <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Participant</TableHead>
-                          <TableHead>Email</TableHead>
-                          <TableHead>Event</TableHead>
-                          <TableHead>Function</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Date</TableHead>
-                          <TableHead className="text-right">Actions</TableHead>
+                      <TableHeader style={{ background: 'rgba(8,145,178,0.06)' }}>
+                        <TableRow style={{ borderBottom: '1px solid rgba(8,145,178,0.15)' }}>
+                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Participant</TableHead>
+                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Email</TableHead>
+                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Event</TableHead>
+                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Function</TableHead>
+                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Status</TableHead>
+                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Date</TableHead>
+                          <TableHead className="text-right" style={{ color: '#0e7490', fontWeight: 600 }}>Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {paginatedRequests.map((request) => (
-                          <TableRow key={request.id}>
-                            <TableCell className="font-medium">
+                          <TableRow key={request.id} style={{ color: '#0f172a', borderBottom: '1px solid rgba(8,145,178,0.08)' }}>
+                            <TableCell className="font-medium" style={{ color: '#0f172a' }}>
                               {request.prenom} {request.nom}
                             </TableCell>
-                            <TableCell className="text-sm">{request.email}</TableCell>
-                            <TableCell className="text-sm">
+                            <TableCell style={{ color: '#475569', fontSize: '13px' }}>{request.email}</TableCell>
+                            <TableCell style={{ color: '#475569', fontSize: '13px' }}>
                               {request.event?.nom || 'N/A'}
                             </TableCell>
                             <TableCell>
@@ -553,8 +553,8 @@ export default function SponsorshipRequests() {
                         ))}
                       </TableBody>
                     </Table>
-                    <div className="flex items-center justify-between border-t px-4 py-3">
-                      <p className="text-sm text-muted-foreground">
+                    <div className="flex items-center justify-between px-4 py-3" style={{ borderTop: '1px solid rgba(8,145,178,0.1)' }}>
+                      <p className="text-sm" style={{ color: '#475569' }}>
                         Showing {filteredRequests.length === 0 ? 0 : startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredRequests.length)} of {filteredRequests.length}
                       </p>
                       <div className="flex items-center gap-2">
@@ -618,12 +618,12 @@ export default function SponsorshipRequests() {
 
         {/* Confirmation Dialog */}
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent>
+          <DialogContent style={{ background: 'white', border: '1px solid rgba(8,145,178,0.2)', borderRadius: '16px' }}>
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle style={{ color: '#0e7490' }}>
                 {dialogMode === 'approve' ? 'Approve Request' : 'Reject Request'}
               </DialogTitle>
-              <DialogDescription>
+              <DialogDescription style={{ color: '#475569' }}>
                 {selectedRequest && (
                   <>
                     Participant: <strong>{selectedRequest.prenom} {selectedRequest.nom}</strong>

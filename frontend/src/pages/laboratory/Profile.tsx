@@ -179,7 +179,7 @@ function AvatarBuilderDialog({
 
   return (
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md" style={{ background: 'white', border: '1px solid rgba(8,145,178,0.2)', borderRadius: '16px' }}>
         <DialogHeader>
           <DialogTitle>Customize Your Avatar</DialogTitle>
         </DialogHeader>
@@ -424,7 +424,7 @@ export default function LaboratoryProfile() {
 
   if (!user) {
     return (
-      <AppLayout title="Profile" subtitle="Manage your account">
+      <AppLayout title="Profile" subtitle="Manage your account" layoutVariant="laboratory-dashboard">
         <div className="flex items-center justify-center py-12">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -433,13 +433,13 @@ export default function LaboratoryProfile() {
   }
 
   return (
-    <AppLayout title="Profile" subtitle="Manage your laboratory account and information">
+    <AppLayout title="Profile" subtitle="Manage your laboratory account and information" layoutVariant="laboratory-dashboard">
       <div className="max-w-4xl mx-auto space-y-6 animate-fade-in-up">
         {/* Avatar Section */}
-        <Card>
+        <Card style={{ background: 'white', border: '1px solid rgba(8,145,178,0.15)', borderRadius: '16px', boxShadow: '0 2px 16px rgba(8,145,178,0.08)' }}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Camera className="w-5 h-5 text-primary" />
+            <CardTitle className="flex items-center gap-2" style={{ color: '#0e7490' }}>
+              <Camera className="w-5 h-5" style={{ color: '#0891b2' }} />
               Profile Picture
             </CardTitle>
             <CardDescription>
@@ -508,10 +508,10 @@ export default function LaboratoryProfile() {
         </Card>
 
         {/* Account Information */}
-        <Card>
+        <Card style={{ background: 'white', border: '1px solid rgba(8,145,178,0.15)', borderRadius: '16px', boxShadow: '0 2px 16px rgba(8,145,178,0.08)' }}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="w-5 h-5 text-primary" />
+            <CardTitle className="flex items-center gap-2" style={{ color: '#0e7490' }}>
+              <User className="w-5 h-5" style={{ color: '#0891b2' }} />
               Account Information
             </CardTitle>
             <CardDescription>
@@ -596,10 +596,10 @@ export default function LaboratoryProfile() {
         </Card>
 
         {/* Laboratory Information */}
-        <Card>
+        <Card style={{ background: 'white', border: '1px solid rgba(8,145,178,0.15)', borderRadius: '16px', boxShadow: '0 2px 16px rgba(8,145,178,0.08)' }}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-primary" />
+            <CardTitle className="flex items-center gap-2" style={{ color: '#0e7490' }}>
+              <Building2 className="w-5 h-5" style={{ color: '#0891b2' }} />
               Laboratory Information
             </CardTitle>
             <CardDescription>

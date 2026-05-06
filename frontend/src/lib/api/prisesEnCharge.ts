@@ -52,6 +52,7 @@ export interface CreatePriseEnChargeData {
   notes?: string;
   eventId: string;
   laboratoireId: string;
+  force?: boolean;
 }
 
 export interface UpdatePriseEnChargeData {
@@ -134,6 +135,76 @@ export async function deletePriseEnCharge(id: string): Promise<void> {
  */
 export async function bulkDeletePrisesEnCharge(ids: string[]): Promise<{ deletedCount: number }> {
   const response = await axiosInstance.post('/prises-en-charge/bulk-delete', { ids });
+  return response.data.data;
+}
+
+export interface AIMatchResult {
+  bestScore: number;
+  totalCandidates: number;
+  autoValidated: boolean;
+  newStatut: string;
+  bestMatch: {
+    eventRegistration: {
+      id: string;
+      nom: string;
+      prenom: string;
+      dateNaissance?: string;
+      carteIdentite?: string;
+      email?: string;
+      specialty?: string;
+    };
+    scoreNom: number;
+    scoreDateNaissance: number;
+    scoreCIN: number;
+    scoreEmail: number;
+    overall: number;
+  } | null;
+  matches: AIMatchResult['bestMatch'][];
+}
+
+export interface BulkMatchResult {
+  total: number;
+  processed: number;
+  autoValidated: number;
+  failed: number;
+}
+
+/**
+ * Run AI matching for a declaration against official participants of the event
+ */
+export async function runAIMatching(id: string): Promise<AIMatchResult> {
+  const response = await axiosInstance.post(`/prises-en-charge/${id}/run-matching`);
+  return response.data.data;
+}
+
+/**
+ * Run AI matching on all pending declarations for a lab/event
+ */
+export async function bulkRunAIMatching(laboratoireId: string, eventId?: string): Promise<BulkMatchResult> {
+  const response = await axiosInstance.post('/prises-en-charge/bulk-match', { laboratoireId, eventId });
+  return response.data.data;
+}
+
+/**
+ * Send validate (1) or reject (0) decision to AI for learning
+ */
+export async function sendAIFeedback(id: string, label: 0 | 1): Promise<void> {
+  await axiosInstance.post(`/prises-en-charge/${id}/feedback`, { label });
+}
+
+export interface ModelStatus {
+  trained: boolean;
+  samples: number;
+  minSamples: number;
+  accuracy: number | null;
+  modelUsed: 'learned' | 'weighted';
+}
+
+/**
+ * Get AI model training status
+ */
+export async function getAIModelStatus(): Promise<ModelStatus> {
+  const response = await axiosInstance.get('/prises-en-charge/model-status');
   return response.data.data;
 }
 

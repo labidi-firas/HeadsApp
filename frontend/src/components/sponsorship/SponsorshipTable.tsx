@@ -98,15 +98,15 @@ export function SponsorshipTable({
   return (
     <div className="space-y-4">
       {/* Filters and Bulk Actions */}
-      <div className="flex items-center gap-4 p-4 bg-card rounded-lg border">
+      <div className="flex items-center gap-4 p-4 rounded-lg" style={{ background: 'rgba(8,145,178,0.05)', border: '1px solid rgba(8,145,178,0.15)' }}>
         <Filter className="w-4 h-4 text-muted-foreground" />
         <span className="text-sm text-muted-foreground">Filter by:</span>
 
         <Select value={statusFilter} onValueChange={handleFilterChange(setStatusFilter)}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="w-40" style={{ background: 'white', border: '1px solid rgba(8,145,178,0.3)', color: '#0e7490' }}>
             <SelectValue placeholder="Status" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent style={{ background: 'white', border: '1px solid rgba(8,145,178,0.2)', color: '#0f172a' }}>
             <SelectItem value="all">All statuses</SelectItem>
             <SelectItem value="validated">Validated</SelectItem>
             <SelectItem value="pending">Pending</SelectItem>
@@ -115,10 +115,10 @@ export function SponsorshipTable({
         </Select>
 
         <Select value={scoreFilter} onValueChange={handleFilterChange(setScoreFilter)}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="w-40" style={{ background: 'white', border: '1px solid rgba(8,145,178,0.3)', color: '#0e7490' }}>
             <SelectValue placeholder="Score" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent style={{ background: 'white', border: '1px solid rgba(8,145,178,0.2)', color: '#0f172a' }}>
             <SelectItem value="all">All scores</SelectItem>
             <SelectItem value="high">High (≥85%)</SelectItem>
             <SelectItem value="medium">Medium (60-84%)</SelectItem>
@@ -144,11 +144,11 @@ export function SponsorshipTable({
       </div>
 
       {/* Table */}
-      <div className="border rounded-lg bg-card overflow-hidden">
+      <div className="rounded-lg overflow-hidden" style={{ border: '1px solid rgba(8,145,178,0.15)', background: 'white' }}>
         <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="w-12">
+          <TableHeader style={{ background: 'rgba(8,145,178,0.06)' }}>
+            <TableRow style={{ borderBottom: '1px solid rgba(8,145,178,0.15)' }}>
+              <TableHead className="w-12" style={{ color: '#0e7490', fontWeight: 600 }}>
                 <Checkbox
                   checked={allPageSelected}
                   onCheckedChange={handleSelectAll}
@@ -156,25 +156,28 @@ export function SponsorshipTable({
                   className={somePageSelected ? "data-[state=checked]:bg-primary/50" : ""}
                 />
               </TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Date of Birth</TableHead>
-              <TableHead>ID Card</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Institution</TableHead>
-              <TableHead>Function</TableHead>
-              <TableHead>City</TableHead>
-              <TableHead>AI Score</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Name</TableHead>
+              <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Date of Birth</TableHead>
+              <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>ID Card</TableHead>
+              <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Email</TableHead>
+              <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Phone</TableHead>
+              <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Institution</TableHead>
+              <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Function</TableHead>
+              <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>City</TableHead>
+              <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>AI Score</TableHead>
+              <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Status</TableHead>
+              <TableHead className="text-right" style={{ color: '#0e7490', fontWeight: 600 }}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {paginatedSponsorships.map((sponsorship) => (
               <TableRow
                 key={sponsorship.id}
-                className="cursor-pointer hover:bg-muted/50 transition-colors"
+                className="cursor-pointer transition-colors"
+                style={{ color: '#0f172a', borderBottom: '1px solid rgba(8,145,178,0.08)' }}
                 onClick={() => onViewDetails(sponsorship)}
+                onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = 'rgba(8,145,178,0.04)'}
+                onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.background = ''}
               >
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <Checkbox
@@ -183,29 +186,29 @@ export function SponsorshipTable({
                     aria-label={`Select ${sponsorship.participant.nom}`}
                   />
                 </TableCell>
-                <TableCell className="font-medium">
+                <TableCell className="font-medium" style={{ color: '#0f172a' }}>
                   {sponsorship.participant.prenom} {sponsorship.participant.nom}
                 </TableCell>
-                <TableCell>
-                  {sponsorship.participant.dateOfBirth || <span className="text-muted-foreground">-</span>}
+                <TableCell style={{ color: '#475569', fontSize: '13px' }}>
+                  {sponsorship.participant.dateOfBirth || <span style={{ color: '#94a3b8' }}>-</span>}
                 </TableCell>
-                <TableCell className="font-mono text-sm">
-                  {sponsorship.participant.identityCard || <span className="text-muted-foreground">-</span>}
+                <TableCell style={{ color: '#475569', fontSize: '13px', fontFamily: 'monospace' }}>
+                  {sponsorship.participant.identityCard || <span style={{ color: '#94a3b8' }}>-</span>}
                 </TableCell>
-                <TableCell className="text-sm">
-                  {sponsorship.participant.email || <span className="text-muted-foreground">-</span>}
+                <TableCell style={{ color: '#475569', fontSize: '13px' }}>
+                  {sponsorship.participant.email || <span style={{ color: '#94a3b8' }}>-</span>}
                 </TableCell>
-                <TableCell className="text-sm whitespace-nowrap">
-                  {sponsorship.participant.telephone || <span className="text-muted-foreground">-</span>}
+                <TableCell style={{ color: '#475569', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                  {sponsorship.participant.telephone || <span style={{ color: '#94a3b8' }}>-</span>}
                 </TableCell>
-                <TableCell className="text-sm">
-                  {sponsorship.participant.institution || <span className="text-muted-foreground">-</span>}
+                <TableCell style={{ color: '#475569', fontSize: '13px' }}>
+                  {sponsorship.participant.institution || <span style={{ color: '#94a3b8' }}>-</span>}
                 </TableCell>
-                <TableCell className="text-sm">
-                  {sponsorship.participant.fonction || <span className="text-muted-foreground">-</span>}
+                <TableCell style={{ color: '#475569', fontSize: '13px' }}>
+                  {sponsorship.participant.fonction || <span style={{ color: '#94a3b8' }}>-</span>}
                 </TableCell>
-                <TableCell className="text-sm">
-                  {sponsorship.participant.ville || <span className="text-muted-foreground">-</span>}
+                <TableCell style={{ color: '#475569', fontSize: '13px' }}>
+                  {sponsorship.participant.ville || <span style={{ color: '#94a3b8' }}>-</span>}
                 </TableCell>
                 <TableCell>
                   <ScoreBadge score={sponsorship.similarityScore} />
@@ -266,8 +269,8 @@ export function SponsorshipTable({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between p-4 border rounded-lg bg-card">
-          <div className="text-sm text-muted-foreground">
+        <div className="flex items-center justify-between p-4 rounded-lg" style={{ background: 'white', border: '1px solid rgba(8,145,178,0.15)', color: '#475569' }}>
+          <div className="text-sm" style={{ color: '#475569' }}>
             Showing {startIndex + 1} to {Math.min(endIndex, filteredSponsorships.length)} of{' '}
             {filteredSponsorships.length} results
           </div>

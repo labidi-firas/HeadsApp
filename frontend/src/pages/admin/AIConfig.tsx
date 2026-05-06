@@ -53,24 +53,25 @@ export default function AIConfig() {
     <AppLayout 
       title="Configuration IA"
       subtitle="Paramétrage des algorithmes de correspondance"
+      layoutVariant="laboratory-dashboard"
     >
       <div className="max-w-3xl space-y-6 animate-fade-in-up">
         {/* Warning */}
-        <Alert>
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>
+        <Alert className="bg-amber-50 border-amber-200 text-amber-900">
+          <AlertTriangle className="h-4 w-4 text-amber-600" />
+          <AlertDescription className="text-amber-700">
             Modifying these settings will immediately affect AI behavior for all new verifications.
           </AlertDescription>
         </Alert>
 
         {/* Thresholds */}
-        <Card>
+        <Card className="bg-white border-slate-200">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Brain className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2 text-slate-900">
+              <Brain className="w-5 h-5 text-blue-600" />
               Seuils de validation
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-slate-600">
               Définissez les scores de similarité pour chaque décision
             </CardDescription>
           </CardHeader>
@@ -79,17 +80,17 @@ export default function AIConfig() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Label className="text-base font-medium">Seuil de validation automatique</Label>
+                  <Label className="text-base font-medium text-slate-900">Seuil de validation automatique</Label>
                   <Tooltip>
                     <TooltipTrigger>
-                      <Info className="w-4 h-4 text-muted-foreground" />
+                      <Info className="w-4 h-4 text-slate-500" />
                     </TooltipTrigger>
                     <TooltipContent className="max-w-xs">
                       <p>Les déclarations avec un score supérieur ou égal à ce seuil seront automatiquement validées.</p>
                     </TooltipContent>
                   </Tooltip>
                 </div>
-                <span className="text-lg font-bold text-success">{settings.autoValidationThreshold}%</span>
+                <span className="text-lg font-bold text-green-600">{settings.autoValidationThreshold}%</span>
               </div>
               <Slider
                 value={[settings.autoValidationThreshold]}
@@ -99,7 +100,7 @@ export default function AIConfig() {
                 step={5}
                 className="py-2"
               />
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-slate-600">
                 Score ≥ {settings.autoValidationThreshold}% → Validation automatique (vert)
               </p>
             </div>
@@ -108,10 +109,10 @@ export default function AIConfig() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Label className="text-base font-medium">Seuil d'avertissement</Label>
+                  <Label className="text-base font-medium text-slate-900">Seuil d'avertissement</Label>
                   <Tooltip>
                     <TooltipTrigger>
-                      <Info className="w-4 h-4 text-muted-foreground" />
+                      <Info className="w-4 h-4 text-slate-500" />
                     </TooltipTrigger>
                     <TooltipContent className="max-w-xs">
                       <p>Les déclarations entre ce seuil et le seuil de validation nécessitent une vérification manuelle.</p>

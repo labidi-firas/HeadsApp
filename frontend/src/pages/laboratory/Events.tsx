@@ -161,9 +161,10 @@ export default function Events() {
 
   if (isLoading) {
     return (
-      <AppLayout 
-        title="Events" 
+      <AppLayout
+        title="Events"
         subtitle="Select an event to manage your declarations"
+        layoutVariant="laboratory-dashboard"
       >
         <div className="flex items-center justify-center py-12">
           <div className="text-center">
@@ -176,9 +177,10 @@ export default function Events() {
   }
 
   return (
-    <AppLayout 
-      title="Events" 
+    <AppLayout
+      title="Events"
       subtitle="Select an event to manage your declarations"
+      layoutVariant="laboratory-dashboard"
     >
       <div className="space-y-6 animate-fade-in-up">
         {/* Search result status */}
@@ -190,14 +192,14 @@ export default function Events() {
         )}
 
         <Tabs defaultValue="published">
-          <TabsList className="mb-6">
-            <TabsTrigger value="published">
+          <TabsList className="mb-6" style={{ background: 'rgba(8,145,178,0.08)', border: '1px solid rgba(8,145,178,0.18)', borderRadius: '12px', padding: '4px' }}>
+            <TabsTrigger value="published" style={{ borderRadius: '8px', fontWeight: 500, color: '#0e7490' }}>
               Published ({publishedEvents.length})
             </TabsTrigger>
-            <TabsTrigger value="upcoming">
+            <TabsTrigger value="upcoming" style={{ borderRadius: '8px', fontWeight: 500, color: '#0e7490' }}>
               Upcoming ({upcomingEvents.length})
             </TabsTrigger>
-            <TabsTrigger value="completed">
+            <TabsTrigger value="completed" style={{ borderRadius: '8px', fontWeight: 500, color: '#0e7490' }}>
               Completed ({completedEvents.length})
             </TabsTrigger>
           </TabsList>

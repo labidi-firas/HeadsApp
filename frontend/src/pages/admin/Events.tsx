@@ -352,38 +352,46 @@ export default function AdminEvents() {
   const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
-    <AppLayout title="Event Management" subtitle="Create and manage medical conferences">
-      <div className="space-y-6 animate-fade-in-up">
+    <AppLayout title="Event Management" subtitle="Create and manage medical conferences" layoutVariant="laboratory-dashboard">
+      <style>{`
+        .admin-events-pro .admin-panel {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+      `}</style>
+
+      <div className="admin-events-pro space-y-6 animate-fade-in-up">
         {stats && (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
+            <Card className="admin-panel bg-white border-slate-200">
               <CardContent className="p-4">
-                <div className="text-2xl font-bold text-blue-700">{stats.total}</div>
-                <div className="text-sm text-blue-600">Total</div>
+                <div className="text-2xl font-bold text-slate-900">{stats.total}</div>
+                <div className="text-sm text-slate-600">Total</div>
               </CardContent>
             </Card>
-            <Card className="bg-gradient-to-br from-amber-50 to-amber-100 border-amber-200">
+            <Card className="admin-panel bg-white border-slate-200">
               <CardContent className="p-4">
-                <div className="text-2xl font-bold text-amber-700">{stats.draft}</div>
-                <div className="text-sm text-amber-600">Upcoming</div>
+                <div className="text-2xl font-bold text-amber-600">{stats.draft}</div>
+                <div className="text-sm text-slate-600">Upcoming</div>
               </CardContent>
             </Card>
-            <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200">
+            <Card className="admin-panel bg-white border-slate-200">
               <CardContent className="p-4">
-                <div className="text-2xl font-bold text-green-700">{stats.published}</div>
-                <div className="text-sm text-green-600">Ongoing</div>
+                <div className="text-2xl font-bold text-emerald-600">{stats.published}</div>
+                <div className="text-sm text-slate-600">Ongoing</div>
               </CardContent>
             </Card>
-            <Card className="bg-gradient-to-br from-gray-50 to-gray-100 border-gray-200">
+            <Card className="admin-panel bg-white border-slate-200">
               <CardContent className="p-4">
-                <div className="text-2xl font-bold text-gray-700">{stats.completed}</div>
-                <div className="text-sm text-gray-600">Completed</div>
+                <div className="text-2xl font-bold text-slate-600">{stats.completed}</div>
+                <div className="text-sm text-slate-600">Completed</div>
               </CardContent>
             </Card>
-            <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
+            <Card className="admin-panel bg-white border-slate-200">
               <CardContent className="p-4">
-                <div className="text-2xl font-bold text-purple-700">{stats.totalRegistrations}</div>
-                <div className="text-sm text-purple-600">Registrations</div>
+                <div className="text-2xl font-bold text-blue-600">{stats.totalRegistrations}</div>
+                <div className="text-sm text-slate-600">Registrations</div>
               </CardContent>
             </Card>
           </div>
@@ -392,12 +400,12 @@ export default function AdminEvents() {
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
           <div className="flex flex-1 flex-col md:flex-row gap-3 w-full md:w-auto">
             <div className="relative flex-1 md:max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <Input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" />
-              {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>}
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 border-slate-300 bg-white text-slate-900 placeholder:text-slate-400" />
+              {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>}
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full md:w-40"><Filter className="w-4 h-4 mr-2" /><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectTrigger className="w-full md:w-40 border-slate-300 bg-white text-slate-900"><Filter className="w-4 h-4 mr-2" /><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All</SelectItem>
                 <SelectItem value="PUBLISHED">Published</SelectItem>
@@ -407,7 +415,7 @@ export default function AdminEvents() {
               </SelectContent>
             </Select>
             <Select value={`-`} onValueChange={(v) => { const [f, o] = v.split('-'); setSortBy(f); setSortOrder(o as 'asc' | 'desc'); }}>
-              <SelectTrigger className="w-full md:w-48"><SelectValue placeholder="Sort" /></SelectTrigger>
+              <SelectTrigger className="w-full md:w-48 border-slate-300 bg-white text-slate-900"><SelectValue placeholder="Sort" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="dateDebut-desc">Date (Recent)</SelectItem>
                 <SelectItem value="dateDebut-asc">Date (Oldest)</SelectItem>
@@ -418,55 +426,55 @@ export default function AdminEvents() {
             {(searchQuery || statusFilter !== 'all') && <Button variant="ghost" size="sm" onClick={clearFilters}><X className="w-4 h-4 mr-1" />Clear</Button>}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="icon" onClick={() => fetchEvents()}><RefreshCw className={`w-4 h-4 `} /></Button>
+            <Button variant="outline" size="icon" className="border-slate-600/70 bg-slate-900/70 text-slate-100 hover:bg-slate-800" onClick={() => fetchEvents()}><RefreshCw className={`w-4 h-4 `} /></Button>
             <Button onClick={() => { setFormData(initialFormData); setFormErrors({}); setIsCreateOpen(true); }}><Plus className="w-4 h-4 mr-2" />New Event</Button>
           </div>
         </div>
-        <div className="text-sm text-muted-foreground">{total} event(s){searchQuery && ` for ""`}</div>
+        <div className="text-sm text-slate-300">{total} event(s){searchQuery && ` for ""`}</div>
 
-        <Card>
+        <Card className="admin-panel">
           <CardContent className="p-0">
             {isLoading ? (
               <div className="flex items-center justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
             ) : events.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
-                <Calendar className="w-12 h-12 text-gray-300 mb-4" />
-                <h3 className="text-lg font-medium text-gray-900">No events</h3>
-                <p className="text-sm text-gray-500 mt-1">{searchQuery ? 'No results found' : 'Start by creating an event'}</p>
+                <Calendar className="w-12 h-12 text-slate-500 mb-4" />
+                <h3 className="text-lg font-medium text-slate-100">No events</h3>
+                <p className="text-sm text-slate-400 mt-1">{searchQuery ? 'No results found' : 'Start by creating an event'}</p>
               </div>
             ) : (
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Event</TableHead>
-                    <TableHead>Dates</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Participants</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                  <TableRow className="border-slate-700">
+                    <TableHead className="text-slate-200">Event</TableHead>
+                    <TableHead className="text-slate-200">Dates</TableHead>
+                    <TableHead className="text-slate-200">Location</TableHead>
+                    <TableHead className="text-slate-200">Participants</TableHead>
+                    <TableHead className="text-slate-200">Status</TableHead>
+                    <TableHead className="text-right text-slate-200">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {currentEvents.map((event) => (
-                    <TableRow key={event.id}>
+                    <TableRow key={event.id} className="border-slate-700 hover:bg-slate-800/60">
                       <TableCell>
-                        <div className="font-medium">{event.nom}</div>
-                        {event.association && <div className="text-xs text-muted-foreground">{event.association}</div>}
+                        <div className="font-medium text-slate-100">{event.nom}</div>
+                        {event.association && <div className="text-xs text-slate-400">{event.association}</div>}
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2 text-sm">
-                          <Calendar className="w-4 h-4 text-muted-foreground" />
+                        <div className="flex items-center gap-2 text-sm text-slate-200">
+                          <Calendar className="w-4 h-4 text-slate-400" />
                           <div>
                             <div>{formatDate(event.dateDebut)}</div>
-                            <div className="text-xs text-muted-foreground">→ {formatDate(event.dateFin)}</div>
+                            <div className="text-xs text-slate-400">→ {formatDate(event.dateFin)}</div>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell><div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-muted-foreground" /><span className="text-sm">{typeof event.location === 'string' ? event.location : (event.location?.address || 'Online')}</span></div></TableCell>
-                      <TableCell><div className="flex items-center gap-2"><Users className="w-4 h-4 text-muted-foreground" /><span>{event.participantCount || 0} / {event.capacity}</span></div></TableCell>
+                      <TableCell><div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-slate-400" /><span className="text-sm text-slate-200">{typeof event.location === 'string' ? event.location : (event.location?.address || 'Online')}</span></div></TableCell>
+                      <TableCell><div className="flex items-center gap-2"><Users className="w-4 h-4 text-slate-400" /><span className="text-slate-200">{event.participantCount || 0} / {event.capacity}</span></div></TableCell>
                       <TableCell>
                         <Select value={event.status} onValueChange={(v) => handleStatusChange(event, v)}>
-                          <SelectTrigger className="w-32 h-8"><SelectValue /></SelectTrigger>
+                          <SelectTrigger className="w-32 h-8 border-slate-600/70 bg-slate-900/70 text-slate-100"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="DRAFT">Draft</SelectItem>
                             <SelectItem value="PUBLISHED">Published</SelectItem>
@@ -536,7 +544,7 @@ export default function AdminEvents() {
                   Next
                 </Button>
                 
-                <div className="ml-4 text-sm text-gray-600">
+                <div className="ml-4 text-sm text-slate-300">
                   Page {currentPage} of {totalPages} ({events.length} events)
                 </div>
               </div>

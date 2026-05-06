@@ -41,6 +41,18 @@ router.get(
 );
 
 /**
+ * @route   POST /api/prises-en-charge/analyze-preview
+ * @desc    Analyze parsed rows before import — detect name swaps, date issues, email typos, duplicates
+ * @access  Private (Laboratory or Admin)
+ */
+router.post(
+  '/analyze-preview',
+  verifyToken,
+  authorizeRoles(['LABORATORY', 'ADMIN']),
+  priseEnChargeController.analyzePreview
+);
+
+/**
  * @route   POST /api/prises-en-charge/import
  * @desc    Import multiple participants from CSV/Excel
  * @access  Private (Laboratory or Admin)
@@ -74,6 +86,54 @@ router.post(
   verifyToken,
   authorizeRoles(['LABORATORY', 'ADMIN']),
   priseEnChargeController.bulkDeletePrisesEnCharge
+);
+
+/**
+ * @route   POST /api/prises-en-charge/bulk-match
+ * @desc    Run AI matching on all pending declarations for a lab/event
+ * @access  Private (Laboratory or Admin)
+ */
+router.post(
+  '/bulk-match',
+  verifyToken,
+  authorizeRoles(['LABORATORY', 'ADMIN']),
+  priseEnChargeController.bulkRunAIMatching
+);
+
+/**
+ * @route   GET /api/prises-en-charge/model-status
+ * @desc    Get AI model training status
+ * @access  Private (Laboratory or Admin)
+ */
+router.get(
+  '/model-status',
+  verifyToken,
+  authorizeRoles(['LABORATORY', 'ADMIN']),
+  priseEnChargeController.getModelStatus
+);
+
+/**
+ * @route   POST /api/prises-en-charge/:id/feedback
+ * @desc    Send validate/reject decision to AI for learning
+ * @access  Private (Laboratory or Admin)
+ */
+router.post(
+  '/:id/feedback',
+  verifyToken,
+  authorizeRoles(['LABORATORY', 'ADMIN']),
+  priseEnChargeController.sendFeedback
+);
+
+/**
+ * @route   POST /api/prises-en-charge/:id/run-matching
+ * @desc    Run AI matching for a declaration against official participants
+ * @access  Private (Laboratory or Admin)
+ */
+router.post(
+  '/:id/run-matching',
+  verifyToken,
+  authorizeRoles(['LABORATORY', 'ADMIN']),
+  priseEnChargeController.runAIMatching
 );
 
 /**

@@ -251,8 +251,11 @@ model ResultatCorrespondance {
   priseEnChargeId String        @db.ObjectId
   priseEnCharge   PriseEnCharge @relation(fields: [priseEnChargeId], references: [id], onDelete: Cascade)
 
-  participantOfficielId String              @db.ObjectId
-  participantOfficiel   ParticipantOfficiel @relation(fields: [participantOfficielId], references: [id])
+  participantOfficielId String?              @db.ObjectId
+  participantOfficiel   ParticipantOfficiel? @relation(fields: [participantOfficielId], references: [id])
+
+  eventRegistrationId String?           @db.ObjectId
+  eventRegistration   EventRegistration? @relation(fields: [eventRegistrationId], references: [id])
 
   @@map("matching_results")
 }
@@ -280,10 +283,12 @@ model EventRegistration {
   event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   // Personal Information
-  prenom    String
-  nom       String
-  email     String
-  phone     String?
+  prenom         String
+  nom            String
+  email          String
+  phone          String?
+  dateNaissance  DateTime?
+  carteIdentite  String?
 
   // Professional Information
   specialty   String
@@ -310,6 +315,8 @@ model EventRegistration {
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  correspondances ResultatCorrespondance[]
 
   @@map("event_registrations")
 }

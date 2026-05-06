@@ -61,14 +61,22 @@ export default function AdminParticipants() {
     <AppLayout
       title="Official Participants"
       subtitle="Manage the official list of registered participants"
+      layoutVariant="laboratory-dashboard"
     >
-      <div className="space-y-6 animate-fade-in-up">
+      <style>{`
+        .admin-participants-pro .admin-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+      `}</style>
+      <div className="admin-participants-pro space-y-6 animate-fade-in-up">
         {/* Event Selection & Upload */}
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-end justify-between">
           <div className="space-y-2">
             <Label>Event</Label>
             <Select value={selectedEvent} onValueChange={setSelectedEvent}>
-              <SelectTrigger className="w-[300px]">
+              <SelectTrigger className="w-[300px] border-slate-300 bg-white text-slate-900">
                 <SelectValue placeholder="Select an event" />
               </SelectTrigger>
               <SelectContent>
@@ -82,7 +90,7 @@ export default function AdminParticipants() {
           </div>
 
           <div className="flex gap-3">
-            <Button variant="outline">
+            <Button variant="outline" className="border-slate-300 bg-white text-slate-900 hover:bg-slate-50">
               <Download className="w-4 h-4 mr-2" />
               Export
             </Button>
@@ -103,41 +111,41 @@ export default function AdminParticipants() {
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card>
+          <Card className="admin-card bg-white border-slate-200">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <FileSpreadsheet className="w-6 h-6 text-primary" />
+                <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
+                  <FileSpreadsheet className="w-6 h-6 text-blue-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">{participants.length}</p>
-                  <p className="text-sm text-muted-foreground">Official Participants</p>
+                  <p className="text-2xl font-bold text-slate-900">{participants.length}</p>
+                  <p className="text-sm text-slate-600">Official Participants</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="admin-card bg-white border-slate-200">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-success/10 flex items-center justify-center">
-                  <CheckCircle className="w-6 h-6 text-success" />
+                <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
+                  <CheckCircle className="w-6 h-6 text-green-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">89%</p>
-                  <p className="text-sm text-muted-foreground">Match Rate</p>
+                  <p className="text-2xl font-bold text-slate-900">89%</p>
+                  <p className="text-sm text-slate-600">Match Rate</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="admin-card bg-white border-slate-200">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-warning/10 flex items-center justify-center">
-                  <FileSpreadsheet className="w-6 h-6 text-warning" />
+                <div className="w-12 h-12 rounded-lg bg-amber-100 flex items-center justify-center">
+                  <FileSpreadsheet className="w-6 h-6 text-amber-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">3</p>
-                  <p className="text-sm text-muted-foreground">Conflicts to Resolve</p>
+                  <p className="text-2xl font-bold text-slate-900">3</p>
+                  <p className="text-sm text-slate-600">Conflicts to Resolve</p>
                 </div>
               </div>
             </CardContent>
@@ -145,17 +153,17 @@ export default function AdminParticipants() {
         </div>
 
         {/* Search & Table */}
-        <Card>
+        <Card className="admin-card bg-white border-slate-200">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle>Participant List</CardTitle>
+              <CardTitle className="text-slate-900">Participant List</CardTitle>
               <div className="relative w-64">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
                 <Input
                   placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
+                  className="pl-10 border-slate-300 bg-white text-slate-900 placeholder:text-slate-400"
                 />
               </div>
             </div>
@@ -163,29 +171,29 @@ export default function AdminParticipants() {
           <CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Date of Birth</TableHead>
-                  <TableHead>Identity Card</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Specialty</TableHead>
+                <TableRow className="border-slate-200">
+                  <TableHead className="text-slate-900">Name</TableHead>
+                  <TableHead className="text-slate-900">Date of Birth</TableHead>
+                  <TableHead className="text-slate-900">Identity Card</TableHead>
+                  <TableHead className="text-slate-900">Email</TableHead>
+                  <TableHead className="text-slate-900">Specialty</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {currentParticipants.map((participant) => (
-                  <TableRow key={participant.id}>
-                    <TableCell className="font-medium">
+                  <TableRow key={participant.id} className="border-slate-200 hover:bg-slate-50">
+                    <TableCell className="font-medium text-slate-900">
                       {participant.prenom} {participant.nom}
                     </TableCell>
-                    <TableCell>{participant.dateOfBirth}</TableCell>
+                    <TableCell className="text-slate-700">{participant.dateOfBirth}</TableCell>
                     <TableCell>
-                      <code className="text-xs bg-muted px-2 py-1 rounded">
+                      <code className="text-xs bg-slate-100 border border-slate-300 text-slate-900 px-2 py-1 rounded">
                         {participant.identityCard}
                       </code>
                     </TableCell>
-                    <TableCell>{participant.email}</TableCell>
+                    <TableCell className="text-slate-700">{participant.email}</TableCell>
                     <TableCell>
-                      <Badge variant="outline">{participant.specialty}</Badge>
+                      <Badge variant="outline" className="border-slate-300 text-slate-700 bg-slate-50">{participant.specialty}</Badge>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -224,7 +232,7 @@ export default function AdminParticipants() {
                       page === currentPage - 2 ||
                       page === currentPage + 2
                     ) {
-                      return <span key={page} className="text-gray-400">...</span>;
+                      return <span key={page} className="text-slate-500">...</span>;
                     }
                     return null;
                   })}
@@ -238,7 +246,7 @@ export default function AdminParticipants() {
                   Next
                 </Button>
                 
-                <div className="ml-4 text-sm text-gray-600">
+                <div className="ml-4 text-sm text-slate-300">
                   Page {currentPage} of {totalPages} ({filteredParticipants.length} participants)
                 </div>
               </div>

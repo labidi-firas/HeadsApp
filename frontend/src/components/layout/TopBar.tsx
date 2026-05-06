@@ -1,4 +1,4 @@
-import { Bell, Search, HelpCircle, Check, X, Loader2, Calendar, User } from 'lucide-react';
+import { Bell, Search, HelpCircle, Check, X, Loader2, Calendar, User, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useTheme } from 'next-themes';
 import {
   getPendingSponsorships,
   approveSponorship,
@@ -18,12 +19,15 @@ import { toast } from 'sonner';
 interface TopBarProps {
   title: string;
   subtitle?: string;
+  variant?: 'default' | 'laboratory-dashboard' | 'participant-dashboard';
 }
 
-export function TopBar({ title, subtitle }: TopBarProps) {
+export function TopBar({ title, subtitle, variant = 'default' }: TopBarProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { theme } = useTheme();
+  const isDark = theme !== 'light';
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchValue, setSearchValue] = useState(searchParams.get('q') ?? '');
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -414,22 +418,69 @@ export function TopBar({ title, subtitle }: TopBarProps) {
 
   const isLaboratoryRole = user?.role === 'LABORATORY';
   const bellBadgeClass = isLaboratoryRole ? 'bg-destructive text-white' : 'bg-primary text-primary-foreground';
+  const isLabDashboard = variant === 'laboratory-dashboard' || variant === 'participant-dashboard';
+
+  /* ── Lab dashboard: vivid teal header ── */
+  const headerBackground = isLabDashboard
+    ? 'linear-gradient(135deg, #0891b2 0%, #0e7490 60%, #047857 100%)'
+    : 'rgba(255,255,255,0.97)';
+
+  const headerBorder = isLabDashboard
+    ? 'none'
+    : '1px solid rgba(14,165,233,0.12)';
+
+  const headerShadow = isLabDashboard
+    ? '0 4px 28px rgba(8,145,178,0.5)'
+    : '0 1px 20px rgba(14,165,233,0.07)';
+
+  const badgeTileStyle = isLabDashboard
+    ? { background: 'rgba(255,255,255,0.18)', color: 'white', border: '1px solid rgba(255,255,255,0.25)' }
+    : { background: 'linear-gradient(135deg, #e0f2fe, #dbeafe)', color: '#0ea5e9', border: '1px solid rgba(14,165,233,0.18)' };
+
+  const titleColor = isLabDashboard ? 'white' : '#0f172a';
+  const subtitleColor = isLabDashboard ? 'rgba(167,243,208,0.85)' : '#64748b';
+  const searchBackground = isLabDashboard ? 'rgba(255,255,255,0.15)' : 'rgba(241,245,249,0.8)';
+  const searchBorderColor = isLabDashboard ? 'rgba(255,255,255,0.25)' : 'rgba(14,165,233,0.2)';
+  const searchTextColor = isLabDashboard ? 'white' : '#0f172a';
+  const iconColor = isLabDashboard ? 'rgba(255,255,255,0.75)' : '#64748b';
+  const bellColor = isLabDashboard ? 'white' : '#475569';
+  const helpColor = isLabDashboard ? 'rgba(255,255,255,0.7)' : '#64748b';
 
   return (
-    <header className="h-16 border-b bg-card px-6 flex items-center justify-between">
-      <div>
-        <h1 className="text-xl font-semibold text-foreground">{title}</h1>
-        {subtitle && (
-          <p className="text-sm text-muted-foreground">{subtitle}</p>
-        )}
+    <header
+      className='h-16 px-6 flex items-center justify-between sticky top-0 z-20'
+      style={{
+        background: headerBackground,
+        backdropFilter: 'blur(20px)',
+        borderBottom: headerBorder,
+        boxShadow: headerShadow,
+        position: 'sticky',
+      }}
+    >
+      {/* Bottom accent line for lab variant (white shimmer) */}
+      {isLabDashboard && (
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '2px', background: 'linear-gradient(90deg, rgba(255,255,255,0.15), rgba(167,243,208,0.5), rgba(255,255,255,0.15))', zIndex: 1 }} />
+      )}
+      <div className="flex items-center gap-3 min-w-0">
+        <div
+          className='h-9 w-9 shrink-0 rounded-xl flex items-center justify-center'
+          style={badgeTileStyle}
+        >
+          <Sparkles className="h-4 w-4" />
+        </div>
+        <div className="min-w-0">
+          <h1 className='text-lg font-semibold truncate' style={{ color: titleColor }}>{title}</h1>
+          {subtitle && <p className='text-xs truncate' style={{ color: subtitleColor }}>{subtitle}</p>}
+        </div>
       </div>
 
       <div className="flex items-center gap-4">
         <div className="relative w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4' style={{ color: iconColor }} />
           <Input
             placeholder="Search events..."
-            className="pl-9 bg-background"
+            className='pl-9 focus-visible:ring-white/40'
+            style={{ background: searchBackground, borderColor: searchBorderColor, color: searchTextColor, '--tw-placeholder-color': isLabDashboard ? 'rgba(255,255,255,0.55)' : undefined } as React.CSSProperties}
             value={searchValue}
             onChange={e => handleSearch(e.target.value)}
           />
@@ -437,7 +488,7 @@ export function TopBar({ title, subtitle }: TopBarProps) {
 
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="relative">
+            <Button variant="ghost" size="icon" className='relative' style={{ color: bellColor }}>
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
                 <span className={`absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold ${bellBadgeClass}`}>
@@ -446,42 +497,41 @@ export function TopBar({ title, subtitle }: TopBarProps) {
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-[420px] p-0 shadow-xl">
+          <PopoverContent
+            align="end"
+            className='w-[420px] p-0 shadow-2xl text-slate-900'
+            style={{
+              background: 'rgba(255,255,255,0.98)',
+              border: '1px solid rgba(14,165,233,0.15)',
+              boxShadow: '0 8px 40px rgba(14,165,233,0.12), 0 2px 8px rgba(0,0,0,0.08)',
+            }}
+          >
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 px-4 py-3 border-b">
+            <div className='flex items-start justify-between gap-3 px-4 py-3' style={{ borderBottom: '1px solid rgba(14,165,233,0.1)' }}>
               <div className="flex items-start gap-2 min-w-0">
-                <Bell className="w-4 h-4 text-primary" />
+                <Bell className='w-4 h-4' style={{ color: '#0ea5e9' }} />
                 <div className="min-w-0">
-                  <span className="font-semibold text-sm block truncate">
+                  <span className='font-semibold text-sm block truncate' style={{ color: '#0f172a' }}>
                     {user?.role === 'PARTICIPANT' ? 'My Notifications' : 'Pending Requests'}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">{notificationCount} total</span>
+                  <span className='text-[11px] text-slate-400'>{notificationCount} total</span>
                 </div>
               </div>
               {notificationCount > 0 && (
                 <div className="flex items-center gap-1.5 shrink-0">
                   {unreadCount > 0 && (
-                    <Badge
-                      variant={isLaboratoryRole ? 'destructive' : 'default'}
-                      className="h-7 rounded-md px-2 text-xs"
-                    >
+                    <Badge variant={isLaboratoryRole ? 'destructive' : 'default'} className="h-7 rounded-md px-2 text-xs">
                       {unreadCount} new
                     </Badge>
                   )}
                   {unreadCount > 0 && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 min-w-[96px] px-2 text-xs"
-                      onClick={markAllAsRead}
-                    >
+                    <Button size="sm" variant="ghost" className='h-7 min-w-[96px] px-2 text-xs text-slate-500 hover:text-slate-900 hover:bg-slate-100' onClick={markAllAsRead}>
                       Mark all as read
                     </Button>
                   )}
                   <Button
-                    size="sm"
-                    variant="ghost"
-                    className={`h-7 min-w-[78px] px-2 text-xs ${isLaboratoryRole ? 'text-destructive hover:text-destructive' : 'text-muted-foreground hover:text-foreground'}`}
+                    size="sm" variant="ghost"
+                    className={`h-7 min-w-[78px] px-2 text-xs ${isLaboratoryRole ? 'text-red-400 hover:text-red-600 hover:bg-red-50' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}
                     onClick={deleteAllNotifications}
                   >
                     Delete all
@@ -491,16 +541,14 @@ export function TopBar({ title, subtitle }: TopBarProps) {
             </div>
 
             {/* Body */}
-            <div className="max-h-[420px] overflow-y-auto divide-y">
+            <div className='max-h-[420px] overflow-y-auto'>
               {loading ? (
                 <div className="flex items-center justify-center py-10">
-                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                  <Loader2 className='w-5 h-5 animate-spin text-slate-400' />
                 </div>
               ) : user?.role === 'PARTICIPANT' ? (
                 visibleParticipantNotifications.length === 0 ? (
-                  <div className="py-10 text-center text-sm text-muted-foreground">
-                    No notifications yet
-                  </div>
+                  <div className='py-10 text-center text-sm text-slate-400'>No notifications yet</div>
                 ) : (
                   visibleParticipantNotifications.map(notification => {
                     const status = (notification.sponsorshipStatus || '').toLowerCase();
@@ -508,29 +556,33 @@ export function TopBar({ title, subtitle }: TopBarProps) {
                     const notificationId = getParticipantNotificationId(notification);
                     const isUnread = !readNotifications[notificationId];
                     return (
-                      <div key={notification.id} className={`px-4 py-3 hover:bg-muted/40 transition-colors ${isUnread ? 'bg-primary/5' : ''}`}>
+                      <div
+                        key={notification.id}
+                        className='px-4 py-3 transition-colors'
+                        style={{
+                          background: isUnread ? 'rgba(224,242,254,0.5)' : 'transparent',
+                          borderBottom: '1px solid rgba(14,165,233,0.07)',
+                        }}
+                      >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 mb-0.5">
-                              {isUnread && <span className="inline-block w-2 h-2 rounded-full bg-primary" />}
-                              {isApproved ? (
-                                <Check className="w-3.5 h-3.5 text-green-600 shrink-0" />
-                              ) : (
-                                <X className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                              )}
-                              <span className="font-medium text-sm truncate">
+                              {isUnread && <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: '#0ea5e9' }} />}
+                              {isApproved
+                                ? <Check className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                                : <X className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                              }
+                              <span className='font-medium text-sm truncate' style={{ color: '#0f172a' }}>
                                 {isApproved ? 'Sponsorship accepted' : 'Sponsorship rejected'}
                               </span>
                             </div>
                             {notification.event?.nom && (
                               <div className="flex items-center gap-1.5 mb-1 pl-5">
-                                <Calendar className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                                <span className="text-xs text-foreground/80 truncate">
-                                  {notification.event.nom}
-                                </span>
+                                <Calendar className='w-3.5 h-3.5 text-slate-400 shrink-0' />
+                                <span className='text-xs truncate' style={{ color: '#475569' }}>{notification.event.nom}</span>
                               </div>
                             )}
-                            <p className="text-xs text-muted-foreground pl-5">
+                            <p className='text-xs text-slate-400 pl-5'>
                               {new Date(notification.sponsorshipDate || notification.updatedAt || notification.createdAt).toLocaleDateString('fr-FR', {
                                 day: 'numeric', month: 'short', year: 'numeric',
                               })}
@@ -545,9 +597,7 @@ export function TopBar({ title, subtitle }: TopBarProps) {
                   })
                 )
               ) : visibleRequests.length === 0 ? (
-                <div className="py-10 text-center text-sm text-muted-foreground">
-                  No pending requests
-                </div>
+                <div className='py-10 text-center text-sm text-slate-400'>No pending requests</div>
               ) : (
                 visibleRequests.map(req => {
                   const notificationId = getLabNotificationId(req);
@@ -556,32 +606,25 @@ export function TopBar({ title, subtitle }: TopBarProps) {
                     <button
                       key={req.id}
                       type="button"
-                      className={`w-full text-left px-4 py-3 hover:bg-muted/60 transition-colors cursor-pointer ${isUnread ? 'bg-primary/5' : ''}`}
-                      onClick={() => {
-                        setOpen(false);
-                        navigate('/sponsorship-requests');
+                      className='w-full text-left px-4 py-3 transition-colors cursor-pointer hover:bg-slate-50'
+                      style={{
+                        background: isUnread ? 'rgba(224,242,254,0.5)' : 'transparent',
+                        borderBottom: '1px solid rgba(14,165,233,0.07)',
                       }}
+                      onClick={() => { setOpen(false); navigate('/sponsorship-requests'); }}
                     >
-                      {/* Name */}
                       <div className="flex items-center gap-1.5 mb-0.5">
-                        {isUnread && <span className="inline-block w-2 h-2 rounded-full bg-primary shrink-0" />}
-                        <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                        <span className="font-medium text-sm truncate">
-                          {req.prenom} {req.nom}
-                        </span>
+                        {isUnread && <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ background: '#0ea5e9' }} />}
+                        <User className='w-3.5 h-3.5 text-slate-400 shrink-0' />
+                        <span className='font-medium text-sm truncate' style={{ color: '#0f172a' }}>{req.prenom} {req.nom}</span>
                       </div>
-                      {/* Email */}
-                      <p className="text-xs text-muted-foreground truncate pl-5 mb-1">
-                        {req.email}
-                      </p>
-                      {/* Event */}
+                      <p className='text-xs text-slate-400 truncate pl-5 mb-1'>{req.email}</p>
                       {req.event?.nom && (
                         <div className="flex items-center gap-1.5 mb-1">
-                          <Calendar className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                          <span className="text-xs text-foreground/80 truncate">{req.event.nom}</span>
+                          <Calendar className='w-3.5 h-3.5 text-slate-400 shrink-0' />
+                          <span className='text-xs truncate' style={{ color: '#475569' }}>{req.event.nom}</span>
                         </div>
                       )}
-                      {/* Requested amount */}
                       {(req as any).requestedAmount != null && (
                         <div className="flex items-center gap-1.5 mb-1 pl-5">
                           <span className="text-xs font-semibold text-purple-600">
@@ -589,28 +632,25 @@ export function TopBar({ title, subtitle }: TopBarProps) {
                           </span>
                         </div>
                       )}
-                      {/* Fonction + date */}
                       <div className="flex items-center gap-2 pl-5">
-                        <span className="text-xs text-muted-foreground capitalize">{req.fonction}</span>
-                        <span className="text-xs text-muted-foreground">·</span>
-                        <span className="text-xs text-muted-foreground">
-                          {new Date(req.createdAt).toLocaleDateString('fr-FR', {
-                            day: 'numeric', month: 'short', year: 'numeric',
-                          })}
+                        <span className='text-xs text-slate-400 capitalize'>{req.fonction}</span>
+                        <span className='text-xs text-slate-400'>·</span>
+                        <span className='text-xs text-slate-400'>
+                          {new Date(req.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </span>
                       </div>
-                      {/* Click hint */}
-                      <p className="text-[10px] text-primary/60 pl-5 mt-1">Cliquer pour voir les détails →</p>
+                      <p className='text-[10px] pl-5 mt-1' style={{ color: 'rgba(14,165,233,0.8)' }}>Click to view details →</p>
                     </button>
                   );
                 })
               )}
             </div>
             {/* Footer */}
-            <div className="border-t px-4 py-2.5">
+            <div className='px-4 py-2.5' style={{ borderTop: '1px solid rgba(14,165,233,0.1)' }}>
               <Button
                 variant="ghost"
-                className="w-full h-8 text-xs text-primary hover:text-primary"
+                className='w-full h-8 text-xs hover:bg-sky-50'
+                style={{ color: '#0ea5e9' }}
                 onClick={() => {
                   setOpen(false);
                   navigate(user?.role === 'PARTICIPANT' ? '/participant/registrations' : '/sponsorship-requests');
@@ -622,7 +662,7 @@ export function TopBar({ title, subtitle }: TopBarProps) {
           </PopoverContent>
         </Popover>
 
-        <Button variant="ghost" size="icon">
+        <Button variant="ghost" size="icon" style={{ color: helpColor }}>
           <HelpCircle className="w-5 h-5" />
         </Button>
       </div>

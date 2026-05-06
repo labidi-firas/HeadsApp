@@ -131,36 +131,37 @@ function LaboratoryDashboard() {
   return (
     <AppLayout 
       title="Dashboard" 
-      subtitle="Overview of your sponsorship declarations and requests"
+      subtitle="Clinical operations view for declarations, sponsorship requests, and participant activity"
+      layoutVariant="laboratory-dashboard"
       heroRight={sponsorshipStats && (
         <>
-          <div className="flex items-center gap-2 bg-white/15 rounded-xl px-4 py-2 backdrop-blur-sm">
-            <Clock className="w-4 h-4 text-orange-300" />
+          <div className="flex items-center gap-2 rounded-xl border border-[#b9c6d4] bg-[#edf2f7]/90 px-4 py-2 text-slate-800 shadow-[0_8px_20px_rgba(79,107,134,0.14)] backdrop-blur-sm">
+            <Clock className="w-4 h-4 text-[#5f7b96]" />
             <span className="text-sm font-semibold">{sponsorshipStats.pending ?? '—'} Pending</span>
           </div>
-          <div className="flex items-center gap-2 bg-white/15 rounded-xl px-4 py-2 backdrop-blur-sm">
-            <CheckCircle className="w-4 h-4 text-green-300" />
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-300/40 bg-white/85 px-4 py-2 text-slate-800 shadow-[0_8px_20px_rgba(16,185,129,0.12)] backdrop-blur-sm">
+            <CheckCircle className="w-4 h-4 text-emerald-600" />
             <span className="text-sm font-semibold">{sponsorshipStats.approved ?? '—'} Approved</span>
           </div>
         </>
       )}
     >
-      <div className="space-y-6 animate-fade-in-up">
+      <div className="space-y-6 animate-fade-in-up text-slate-900">
         {/* Sponsorship Requests Section */}
-        <div className="space-y-4">
+        <div className="space-y-4 rounded-2xl border border-[#b9c6d4] bg-gradient-to-br from-[#dfe7ef] via-[#e7eef5] to-[#d8e2ec] p-5 shadow-[0_20px_45px_rgba(79,107,134,0.16)]">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-primary" />
-                Event Registration Requests
+              <h2 className="text-lg font-semibold flex items-center gap-2 text-slate-900">
+                <UserPlus className="w-5 h-5 text-[#5f7b96]" />
+                Clinical Sponsorship Requests
               </h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Participants requesting sponsorship for events
+              <p className="mt-0.5 text-sm text-slate-600">
+                Physicians and participants requesting sponsorship for congress events
               </p>
             </div>
             <Button
               variant="outline"
-              className="gap-2"
+              className="gap-2 border-[#b9c6d4] bg-[#f2f6fa] text-slate-800 hover:border-[#9fb2c6] hover:bg-[#e7eef5] hover:text-[#4f6b86]"
               onClick={() => navigate('/sponsorship-requests')}
             >
               View All Requests
@@ -176,39 +177,38 @@ function LaboratoryDashboard() {
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               {/* Pending */}
               <div
-                className="relative overflow-hidden rounded-2xl cursor-pointer group transition-all hover:-translate-y-1 hover:shadow-xl"
-                style={{ background: 'linear-gradient(135deg, #f97316 0%, #fb923c 60%, #fdba74 100%)' }}
+                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-[#b9c6d4] bg-gradient-to-br from-[#e3eaf2] to-[#f5f8fb] transition-all hover:-translate-y-1 hover:border-[#9fb2c6] hover:shadow-[0_16px_35px_rgba(79,107,134,0.2)]"
                 onClick={() => navigate('/sponsorship-requests')}
               >
-                <div className="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-white/10" />
-                <div className="absolute -right-1 bottom-2 w-14 h-14 rounded-full bg-white/10" />
+                <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-[#d6e0ea]/90" />
+                <div className="absolute -right-1 bottom-2 h-14 w-14 rounded-full bg-[#e3ebf3]/90" />
                 <div className="relative p-5">
                   <div className="flex items-center justify-between mb-6">
-                    <span className="text-xs font-bold uppercase tracking-widest text-white/70">Pending</span>
+                    <span className="text-xs font-bold uppercase tracking-widest text-[#4f6b86]">Pending</span>
                     {(sponsorshipStats?.pending ?? 0) > 0 && (
-                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/30 px-1.5 text-[10px] font-bold text-white animate-pulse">
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#d4dee8] px-1.5 text-[10px] font-bold text-[#4f6b86] animate-pulse">
                         new
                       </span>
                     )}
                   </div>
                   <div className="flex items-end justify-between">
                     <div>
-                      <div className="text-5xl font-black text-white leading-none mb-1">
+                      <div className="mb-1 text-5xl font-black leading-none text-slate-900">
                         {sponsorshipStats?.pending ?? 0}
                       </div>
-                      <div className="text-sm text-white/75 font-medium">
+                      <div className="text-sm font-medium text-slate-600">
                         {sponsorshipStats?.total
                           ? `${Math.round(((sponsorshipStats.pending ?? 0) / sponsorshipStats.total) * 100)}% of total`
                           : 'No requests yet'}
                       </div>
                     </div>
-                    <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/20">
-                      <Clock className="w-6 h-6 text-white" />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#d6e1ec]">
+                      <Clock className="w-6 h-6 text-[#4f6b86]" />
                     </div>
                   </div>
-                  <div className="mt-4 h-1 rounded-full bg-white/20 overflow-hidden">
+                  <div className="mt-4 h-1 overflow-hidden rounded-full bg-[#d3dde8]">
                     <div
-                      className="h-full rounded-full bg-white/70 transition-all duration-700"
+                      className="h-full rounded-full bg-[#6f87a0] transition-all duration-700"
                       style={{ width: `${sponsorshipStats?.total ? Math.round(((sponsorshipStats.pending ?? 0) / sponsorshipStats.total) * 100) : 0}%` }}
                     />
                   </div>
@@ -217,35 +217,34 @@ function LaboratoryDashboard() {
 
               {/* Approved */}
               <div
-                className="relative overflow-hidden rounded-2xl cursor-pointer group transition-all hover:-translate-y-1 hover:shadow-xl"
-                style={{ background: 'linear-gradient(135deg, #16a34a 0%, #22c55e 60%, #4ade80 100%)' }}
+                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-emerald-300 bg-gradient-to-br from-emerald-100/70 to-white transition-all hover:-translate-y-1 hover:border-emerald-400 hover:shadow-[0_16px_35px_rgba(5,150,105,0.16)]"
                 onClick={() => navigate('/sponsorship-requests')}
               >
-                <div className="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-white/10" />
-                <div className="absolute -right-1 bottom-2 w-14 h-14 rounded-full bg-white/10" />
+                <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-emerald-100/80" />
+                <div className="absolute -right-1 bottom-2 h-14 w-14 rounded-full bg-emerald-50/90" />
                 <div className="relative p-5">
                   <div className="flex items-center justify-between mb-6">
-                    <span className="text-xs font-bold uppercase tracking-widest text-white/70">Approved</span>
-                    <TrendingUp className="w-4 h-4 text-white/60" />
+                    <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">Approved</span>
+                    <TrendingUp className="w-4 h-4 text-emerald-700/70" />
                   </div>
                   <div className="flex items-end justify-between">
                     <div>
-                      <div className="text-5xl font-black text-white leading-none mb-1">
+                      <div className="mb-1 text-5xl font-black leading-none text-slate-900">
                         {sponsorshipStats?.approved ?? 0}
                       </div>
-                      <div className="text-sm text-white/75 font-medium">
+                      <div className="text-sm font-medium text-slate-600">
                         {sponsorshipStats?.total
                           ? `${Math.round(((sponsorshipStats.approved ?? 0) / sponsorshipStats.total) * 100)}% approval rate`
                           : 'No requests yet'}
                       </div>
                     </div>
-                    <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/20">
-                      <CheckCircle className="w-6 h-6 text-white" />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100">
+                      <CheckCircle className="w-6 h-6 text-emerald-700" />
                     </div>
                   </div>
-                  <div className="mt-4 h-1 rounded-full bg-white/20 overflow-hidden">
+                  <div className="mt-4 h-1 overflow-hidden rounded-full bg-emerald-100">
                     <div
-                      className="h-full rounded-full bg-white/70 transition-all duration-700"
+                      className="h-full rounded-full bg-emerald-500 transition-all duration-700"
                       style={{ width: `${sponsorshipStats?.total ? Math.round(((sponsorshipStats.approved ?? 0) / sponsorshipStats.total) * 100) : 0}%` }}
                     />
                   </div>
@@ -254,34 +253,33 @@ function LaboratoryDashboard() {
 
               {/* Rejected */}
               <div
-                className="relative overflow-hidden rounded-2xl cursor-pointer group transition-all hover:-translate-y-1 hover:shadow-xl"
-                style={{ background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 60%, #f87171 100%)' }}
+                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-rose-300 bg-gradient-to-br from-rose-100/70 to-white transition-all hover:-translate-y-1 hover:border-rose-400 hover:shadow-[0_16px_35px_rgba(225,29,72,0.14)]"
                 onClick={() => navigate('/sponsorship-requests')}
               >
-                <div className="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-white/10" />
-                <div className="absolute -right-1 bottom-2 w-14 h-14 rounded-full bg-white/10" />
+                <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-rose-100/80" />
+                <div className="absolute -right-1 bottom-2 h-14 w-14 rounded-full bg-rose-50/90" />
                 <div className="relative p-5">
                   <div className="flex items-center justify-between mb-6">
-                    <span className="text-xs font-bold uppercase tracking-widest text-white/70">Rejected</span>
+                    <span className="text-xs font-bold uppercase tracking-widest text-rose-700">Rejected</span>
                   </div>
                   <div className="flex items-end justify-between">
                     <div>
-                      <div className="text-5xl font-black text-white leading-none mb-1">
+                      <div className="mb-1 text-5xl font-black leading-none text-slate-900">
                         {sponsorshipStats?.rejected ?? 0}
                       </div>
-                      <div className="text-sm text-white/75 font-medium">
+                      <div className="text-sm font-medium text-slate-600">
                         {sponsorshipStats?.total
                           ? `${Math.round(((sponsorshipStats.rejected ?? 0) / sponsorshipStats.total) * 100)}% of total`
                           : 'No requests yet'}
                       </div>
                     </div>
-                    <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/20">
-                      <XCircle className="w-6 h-6 text-white" />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100">
+                      <XCircle className="w-6 h-6 text-rose-700" />
                     </div>
                   </div>
-                  <div className="mt-4 h-1 rounded-full bg-white/20 overflow-hidden">
+                  <div className="mt-4 h-1 overflow-hidden rounded-full bg-rose-100">
                     <div
-                      className="h-full rounded-full bg-white/70 transition-all duration-700"
+                      className="h-full rounded-full bg-rose-500 transition-all duration-700"
                       style={{ width: `${sponsorshipStats?.total ? Math.round(((sponsorshipStats.rejected ?? 0) / sponsorshipStats.total) * 100) : 0}%` }}
                     />
                   </div>
@@ -290,29 +288,28 @@ function LaboratoryDashboard() {
 
               {/* Total */}
               <div
-                className="relative overflow-hidden rounded-2xl cursor-pointer group transition-all hover:-translate-y-1 hover:shadow-xl"
-                style={{ background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 60%, #60a5fa 100%)' }}
+                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-indigo-300 bg-gradient-to-br from-indigo-100/65 to-white transition-all hover:-translate-y-1 hover:border-indigo-400 hover:shadow-[0_16px_35px_rgba(79,70,229,0.16)]"
                 onClick={() => navigate('/sponsorship-requests')}
               >
-                <div className="absolute -right-4 -top-4 w-24 h-24 rounded-full bg-white/10" />
-                <div className="absolute -right-1 bottom-2 w-14 h-14 rounded-full bg-white/10" />
+                <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-indigo-100/80" />
+                <div className="absolute -right-1 bottom-2 h-14 w-14 rounded-full bg-indigo-50/90" />
                 <div className="relative p-5">
                   <div className="flex items-center justify-between mb-6">
-                    <span className="text-xs font-bold uppercase tracking-widest text-white/70">Total</span>
+                    <span className="text-xs font-bold uppercase tracking-widest text-indigo-700">Total</span>
                   </div>
                   <div className="flex items-end justify-between">
                     <div>
-                      <div className="text-5xl font-black text-white leading-none mb-1">
+                      <div className="mb-1 text-5xl font-black leading-none text-slate-900">
                         {sponsorshipStats?.total ?? 0}
                       </div>
-                      <div className="text-sm text-white/75 font-medium">All time requests</div>
+                      <div className="text-sm font-medium text-slate-600">All time requests</div>
                     </div>
-                    <div className="flex items-center justify-center w-12 h-12 rounded-2xl bg-white/20">
-                      <Users className="w-6 h-6 text-white" />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100">
+                      <Users className="w-6 h-6 text-indigo-700" />
                     </div>
                   </div>
-                  <div className="mt-4 h-1 rounded-full bg-white/20 overflow-hidden">
-                    <div className="h-full rounded-full bg-white/70 w-full" />
+                  <div className="mt-4 h-1 overflow-hidden rounded-full bg-indigo-100">
+                    <div className="h-full w-full rounded-full bg-indigo-500" />
                   </div>
                 </div>
               </div>
@@ -321,16 +318,16 @@ function LaboratoryDashboard() {
         </div>
 
         {/* User Statistics Section */}
-        <Card>
+        <Card className="border-[#b9c6d4] bg-gradient-to-br from-[#dfe7ef] via-[#e7eef5] to-[#d8e2ec] text-slate-900 shadow-[0_20px_45px_rgba(79,107,134,0.16)]">
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="w-5 h-5" />
-                  Registered Users Statistics
+                <CardTitle className="flex items-center gap-2 text-slate-900">
+                  <Users className="w-5 h-5 text-[#5f7b96]" />
+                  Registered Users Analytics
                 </CardTitle>
-                <CardDescription>
-                  Users registered with your laboratory and their event participation
+                <CardDescription className="text-slate-600">
+                  Laboratory-registered users and their event participation metrics
                 </CardDescription>
               </div>
             </div>
@@ -344,86 +341,86 @@ function LaboratoryDashboard() {
               <div className="space-y-6">
                 {/* Summary Stats */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div className="text-center p-4 bg-purple-50 dark:bg-purple-950/20 rounded-lg">
-                    <Users className="w-8 h-8 mx-auto mb-2 text-purple-600" />
-                    <div className="text-2xl font-bold text-purple-600">
+                  <div className="rounded-xl border border-sky-300 bg-gradient-to-br from-sky-100/85 to-white p-4 text-center shadow-[0_10px_24px_rgba(14,116,144,0.1)]">
+                    <Users className="mx-auto mb-2 h-8 w-8 text-sky-600" />
+                    <div className="text-2xl font-bold text-slate-900">
                       {userStats.stats.totalUsers}
                     </div>
-                    <div className="text-sm text-muted-foreground">Total Users</div>
+                    <div className="text-sm text-slate-600">Total Users</div>
                   </div>
-                  <div className="text-center p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
-                    <Calendar className="w-8 h-8 mx-auto mb-2 text-blue-600" />
-                    <div className="text-2xl font-bold text-blue-600">
+                  <div className="rounded-xl border border-blue-300 bg-gradient-to-br from-blue-100/75 to-white p-4 text-center shadow-[0_10px_24px_rgba(14,116,144,0.1)]">
+                    <Calendar className="mx-auto mb-2 h-8 w-8 text-sky-600" />
+                    <div className="text-2xl font-bold text-slate-900">
                       {userStats.stats.totalEvents}
                     </div>
-                    <div className="text-sm text-muted-foreground">Total Events</div>
+                    <div className="text-sm text-slate-600">Total Events</div>
                   </div>
-                  <div className="text-center p-4 bg-indigo-50 dark:bg-indigo-950/20 rounded-lg">
-                    <CheckCircle className="w-8 h-8 mx-auto mb-2 text-indigo-600" />
-                    <div className="text-2xl font-bold text-indigo-600">
+                  <div className="rounded-xl border border-emerald-300 bg-gradient-to-br from-emerald-100/75 to-white p-4 text-center shadow-[0_10px_24px_rgba(14,116,144,0.1)]">
+                    <CheckCircle className="mx-auto mb-2 h-8 w-8 text-sky-600" />
+                    <div className="text-2xl font-bold text-slate-900">
                       {userStats.stats.totalSponsorships}
                     </div>
-                    <div className="text-sm text-muted-foreground">Sponsorships</div>
+                    <div className="text-sm text-slate-600">Sponsorships</div>
                   </div>
-                  <div className="text-center p-4 bg-teal-50 dark:bg-teal-950/20 rounded-lg">
-                    <UserPlus className="w-8 h-8 mx-auto mb-2 text-teal-600" />
-                    <div className="text-2xl font-bold text-teal-600">
+                  <div className="rounded-xl border border-cyan-300 bg-gradient-to-br from-cyan-100/75 to-white p-4 text-center shadow-[0_10px_24px_rgba(14,116,144,0.1)]">
+                    <UserPlus className="mx-auto mb-2 h-8 w-8 text-sky-600" />
+                    <div className="text-2xl font-bold text-slate-900">
                       {userStats.stats.averageEventsPerUser}
                     </div>
-                    <div className="text-sm text-muted-foreground">Avg Events/User</div>
+                    <div className="text-sm text-slate-600">Avg Events/User</div>
                   </div>
                 </div>
 
                 {/* Top Users Table */}
                 {userStats.users && userStats.users.length > 0 && (
                   <div className="mt-6">
-                    <h3 className="text-sm font-semibold mb-3">Top Users by Event Participation</h3>
-                    <div className="border rounded-lg overflow-hidden">
+                    <h3 className="mb-3 text-sm font-semibold text-slate-900">Top Users by Event Participation</h3>
+                    <div className="overflow-hidden rounded-xl border border-sky-200 bg-white">
                       <table className="w-full">
-                        <thead className="bg-muted">
+                        <thead className="bg-sky-50">
                           <tr>
-                            <th className="text-left p-3 text-sm font-medium">Name</th>
-                            <th className="text-left p-3 text-sm font-medium">Email</th>
-                            <th className="text-center p-3 text-sm font-medium">Events</th>
-                            <th className="text-center p-3 text-sm font-medium">Sponsorships</th>
-                            <th className="text-center p-3 text-sm font-medium">Status</th>
+                            <th className="p-3 text-left text-sm font-medium text-slate-700">Name</th>
+                            <th className="p-3 text-left text-sm font-medium text-slate-700">Email</th>
+                            <th className="p-3 text-center text-sm font-medium text-slate-700">Events</th>
+                            <th className="p-3 text-center text-sm font-medium text-slate-700">Sponsorships</th>
+                            <th className="p-3 text-center text-sm font-medium text-slate-700">Status</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y">
+                        <tbody className="divide-y divide-sky-100">
                           {userStats.users.slice(0, 10).map((user: any, index: number) => (
                             <tr 
                               key={index} 
-                              className="hover:bg-muted/50 cursor-pointer transition-colors"
+                              className="cursor-pointer transition-colors hover:bg-sky-50"
                               onClick={() => handleUserClick(user)}
                             >
-                              <td className="p-3 text-sm">
+                              <td className="p-3 text-sm text-slate-900">
                                 {user.nom} {user.prenom}
                               </td>
-                              <td className="p-3 text-sm text-muted-foreground">
+                              <td className="p-3 text-sm text-slate-600">
                                 {user.email}
                               </td>
                               <td className="p-3 text-center">
-                                <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-semibold text-sm">
+                                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-sky-300/40 bg-sky-100 text-sm font-semibold text-sky-700">
                                   {user.eventCount}
                                 </span>
                               </td>
-                              <td className="p-3 text-center text-sm">
+                              <td className="p-3 text-center text-sm text-slate-700">
                                 {user.sponsorshipCount || 0}
                               </td>
                               <td className="p-3 text-center">
                                 <div className="flex items-center justify-center gap-1 text-xs">
                                   {user.pendingCount > 0 && (
-                                    <span className="px-2 py-1 bg-orange-100 text-orange-700 rounded">
+                                    <span className="rounded border border-amber-300/40 bg-amber-100 px-2 py-1 text-amber-800">
                                       {user.pendingCount} pending
                                     </span>
                                   )}
                                   {user.approvedCount > 0 && (
-                                    <span className="px-2 py-1 bg-green-100 text-green-700 rounded">
+                                    <span className="rounded border border-emerald-300/45 bg-emerald-100 px-2 py-1 text-emerald-800">
                                       {user.approvedCount} approved
                                     </span>
                                   )}
                                   {!user.pendingCount && !user.approvedCount && (
-                                    <span className="text-muted-foreground">-</span>
+                                    <span className="text-slate-400">-</span>
                                   )}
                                 </div>
                               </td>
@@ -433,7 +430,7 @@ function LaboratoryDashboard() {
                       </table>
                     </div>
                     {userStats.users.length > 10 && (
-                      <p className="text-sm text-muted-foreground text-center mt-3">
+                      <p className="mt-3 text-center text-sm text-slate-600">
                         Showing top 10 of {userStats.users.length} users
                       </p>
                     )}
@@ -441,7 +438,7 @@ function LaboratoryDashboard() {
                 )}
               </div>
             ) : (
-              <div className="text-center py-8 text-muted-foreground">
+              <div className="py-8 text-center text-slate-600">
                 No user data available
               </div>
             )}
@@ -449,14 +446,15 @@ function LaboratoryDashboard() {
         </Card>
 
         {/* Manual Declarations Section */}
-        <div>
-          <h2 className="text-lg font-semibold mb-4">Manual Declarations</h2>
+        <div className="space-y-4 rounded-2xl border border-[#b9c6d4] bg-gradient-to-br from-[#dfe7ef] via-[#e7eef5] to-[#d8e2ec] p-5 shadow-[0_20px_45px_rgba(79,107,134,0.16)]">
+          <h2 className="text-lg font-semibold text-slate-900">Manual Declarations Control Panel</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <KPICard
               title="Total Declared"
               value={stats.totalDeclared}
               icon={<Users className="w-6 h-6" />}
               variant="default"
+              uiVariant="medical-light"
             />
             <KPICard
               title="Validated"
@@ -464,12 +462,14 @@ function LaboratoryDashboard() {
               icon={<CheckCircle className="w-6 h-6" />}
               variant="success"
               trend={{ value: 12, isPositive: true }}
+              uiVariant="medical-light"
             />
             <KPICard
               title="Pending"
               value={stats.pending}
               icon={<Clock className="w-6 h-6" />}
               variant="warning"
+              uiVariant="medical-light"
             />
             <KPICard
               title="Rejected"
@@ -477,30 +477,36 @@ function LaboratoryDashboard() {
               icon={<XCircle className="w-6 h-6" />}
               variant="destructive"
               trend={{ value: 3, isPositive: false }}
+              uiVariant="medical-light"
             />
           </div>
         </div>
 
         {/* AI Stats and Activity */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <AIScoreCard
-            averageScore={stats.averageScore}
-            validationRate={stats.validationRate}
-            totalAnalyzed={stats.totalDeclared}
-          />
-          <RecentActivity activities={mockActivities} />
+          <div className="rounded-2xl border border-[#b9c6d4] bg-gradient-to-br from-[#dfe7ef] via-[#e7eef5] to-[#d8e2ec] p-1 shadow-[0_20px_45px_rgba(79,107,134,0.16)]">
+            <AIScoreCard
+              averageScore={stats.averageScore}
+              validationRate={stats.validationRate}
+              totalAnalyzed={stats.totalDeclared}
+              uiVariant="medical-light"
+            />
+          </div>
+          <div className="rounded-2xl border border-[#b9c6d4] bg-gradient-to-br from-[#dfe7ef] via-[#e7eef5] to-[#d8e2ec] p-1 shadow-[0_20px_45px_rgba(79,107,134,0.16)]">
+            <RecentActivity activities={mockActivities} uiVariant="medical-light" />
+          </div>
         </div>
       </div>
 
       {/* User Detail Modal */}
       <Dialog open={showUserModal} onOpenChange={closeUserModal}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-h-[80vh] max-w-2xl overflow-y-auto border-sky-200 bg-white text-slate-900">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-xl">
-              <Users className="h-5 w-5 text-primary" />
+              <Users className="h-5 w-5 text-sky-600" />
               {selectedUser?.nom} {selectedUser?.prenom}
             </DialogTitle>
-            <DialogDescription>{selectedUser?.email}</DialogDescription>
+            <DialogDescription className="text-slate-600">{selectedUser?.email}</DialogDescription>
           </DialogHeader>
 
           {loadingUserDetails ? (
@@ -512,17 +518,17 @@ function LaboratoryDashboard() {
               
               {/* Stats Row */}
               <div className="grid grid-cols-3 gap-3">
-                <div className="text-center p-3 bg-blue-50 rounded-lg">
-                  <div className="text-2xl font-bold text-blue-600">{userDetails.eventCount}</div>
-                  <div className="text-xs text-muted-foreground mt-1">Events</div>
+                <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-3 text-center">
+                  <div className="text-2xl font-bold text-sky-700">{userDetails.eventCount}</div>
+                  <div className="mt-1 text-xs text-slate-600">Events</div>
                 </div>
-                <div className="text-center p-3 bg-purple-50 rounded-lg">
-                  <div className="text-2xl font-bold text-purple-600">{userDetails.sponsorshipCount || 0}</div>
-                  <div className="text-xs text-muted-foreground mt-1">Sponsorships</div>
+                <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-3 text-center">
+                  <div className="text-2xl font-bold text-sky-700">{userDetails.sponsorshipCount || 0}</div>
+                  <div className="mt-1 text-xs text-slate-600">Sponsorships</div>
                 </div>
-                <div className="text-center p-3 bg-teal-50 rounded-lg">
-                  <div className="text-2xl font-bold text-teal-600">{userDetails.requestCount || 0}</div>
-                  <div className="text-xs text-muted-foreground mt-1">Requests</div>
+                <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-3 text-center">
+                  <div className="text-2xl font-bold text-sky-700">{userDetails.requestCount || 0}</div>
+                  <div className="mt-1 text-xs text-slate-600">Requests</div>
                 </div>
               </div>
 
@@ -530,20 +536,20 @@ function LaboratoryDashboard() {
               {userDetails.events && userDetails.events.length > 0 && (
                 <div>
                   <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                    <Calendar className="h-4 w-4" />
+                    <Calendar className="h-4 w-4 text-sky-600" />
                     Events Participated ({userDetails.events.length})
                   </h3>
                   <div className="space-y-2">
                     {userDetails.events.map((event: any, index: number) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
+                      <div key={index} className="flex items-center justify-between rounded-lg border border-sky-200 bg-slate-50/80 p-3">
                         <div>
                           <div className="font-medium text-sm">{event.nom}</div>
-                          <div className="text-xs text-muted-foreground mt-0.5">
+                          <div className="mt-0.5 text-xs text-slate-600">
                             {event.dateDebut ? new Date(event.dateDebut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
                             {event.location?.ville ? ` • ${event.location.ville}` : ''}
                           </div>
                         </div>
-                        <Badge variant={event.status === 'PUBLISHED' ? 'default' : 'secondary'} className="text-xs">
+                        <Badge variant={event.status === 'PUBLISHED' ? 'default' : 'secondary'} className="border border-sky-300/45 bg-sky-100 text-xs text-sky-700">
                           {event.status || 'N/A'}
                         </Badge>
                       </div>
@@ -556,18 +562,18 @@ function LaboratoryDashboard() {
               {userDetails.sponsorships && userDetails.sponsorships.length > 0 && (
                 <div>
                   <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                    <CheckCircle className="h-4 w-4 text-green-600" />
+                    <CheckCircle className="h-4 w-4 text-emerald-600" />
                     Sponsorships from This Lab ({userDetails.sponsorships.length})
                   </h3>
                   <div className="space-y-2">
                     {userDetails.sponsorships.map((s: any, index: number) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div key={index} className="flex items-center justify-between rounded-lg border border-sky-200 bg-slate-50/80 p-3">
                         <div>
                           <div className="text-sm font-medium">{s.specialite || 'No specialty'}</div>
-                          <div className="text-xs text-muted-foreground mt-0.5">
+                          <div className="mt-0.5 text-xs text-slate-600">
                             {s.institution || '—'}{s.ville ? ` • ${s.ville}` : ''}
                           </div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="text-xs text-slate-600">
                             Added: {s.dateCreation ? new Date(s.dateCreation).toLocaleDateString('fr-FR') : '—'}
                             {s.source ? ` • via ${s.source}` : ''}
                           </div>
@@ -591,18 +597,18 @@ function LaboratoryDashboard() {
               {userDetails.requests && userDetails.requests.length > 0 && (
                 <div>
                   <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                    <UserPlus className="h-4 w-4 text-blue-600" />
+                    <UserPlus className="h-4 w-4 text-sky-600" />
                     Registration Requests ({userDetails.requests.length})
                   </h3>
                   <div className="space-y-2">
                     {userDetails.requests.map((r: any, index: number) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div key={index} className="flex items-center justify-between rounded-lg border border-sky-200 bg-slate-50/80 p-3">
                         <div>
                           <div className="text-sm font-medium">{r.event?.nom || 'Unknown Event'}</div>
-                          <div className="text-xs text-muted-foreground mt-0.5">
+                          <div className="mt-0.5 text-xs text-slate-600">
                             {r.specialty || '—'}{r.institution ? ` • ${r.institution}` : ''}
                           </div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="text-xs text-slate-600">
                             {r.createdAt ? new Date(r.createdAt).toLocaleDateString('fr-FR') : '—'}
                           </div>
                         </div>
@@ -622,7 +628,7 @@ function LaboratoryDashboard() {
               )}
 
               {userDetails.events?.length === 0 && userDetails.sponsorships?.length === 0 && userDetails.requests?.length === 0 && (
-                <div className="text-center text-muted-foreground py-6">No detailed records found</div>
+                <div className="py-6 text-center text-slate-600">No detailed records found</div>
               )}
             </div>
           ) : null}

@@ -192,7 +192,20 @@ exports.getUserStatistics = async (req, res) => {
     const sponsorships = await prisma.priseEnCharge.findMany({
       where: { 
         laboratoireId,
-        statut: { in: ['en_attente', 'accepte', 'valide'] } // Only count active sponsorships
+        statut: {
+          in: [
+            'en_attente',
+            'accepte',
+            'valide',
+            'EN_ATTENTE',
+            'ACCEPTE',
+            'VALIDE',
+            'pending',
+            'approved',
+            'PENDING',
+            'APPROVED',
+          ],
+        },
       },
       select: {
         email: true,
@@ -236,10 +249,11 @@ exports.getUserStatistics = async (req, res) => {
         });
       }
       const user = userMap.get(email);
+      const normalizedStatus = (sponsorship.statut || '').toLowerCase();
       user.eventIds.add(sponsorship.eventId);
       user.sponsorshipCount++;
-      if (sponsorship.statut === 'en_attente') user.pendingCount++;
-      if (sponsorship.statut === 'accepte' || sponsorship.statut === 'valide') user.approvedCount++;
+      if (normalizedStatus === 'en_attente' || normalizedStatus === 'pending') user.pendingCount++;
+      if (normalizedStatus === 'accepte' || normalizedStatus === 'valide' || normalizedStatus === 'approved') user.approvedCount++;
     });
 
     // Process registration requests
@@ -258,10 +272,11 @@ exports.getUserStatistics = async (req, res) => {
         });
       }
       const user = userMap.get(email);
+      const normalizedSponsorshipStatus = (request.sponsorshipStatus || '').toLowerCase();
       user.eventIds.add(request.eventId);
       user.requestCount = (user.requestCount || 0) + 1;
-      if (request.sponsorshipStatus === 'pending') user.pendingCount++;
-      if (request.sponsorshipStatus === 'approved') user.approvedCount++;
+      if (normalizedSponsorshipStatus === 'pending') user.pendingCount++;
+      if (normalizedSponsorshipStatus === 'approved') user.approvedCount++;
     });
 
     // Convert map to array and add event count

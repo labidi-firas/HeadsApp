@@ -90,45 +90,53 @@ export default function AdminConflicts() {
     <AppLayout 
       title="Conflict Resolution"
       subtitle="Manage multiple declarations for the same participant"
+      layoutVariant="laboratory-dashboard"
     >
-      <div className="space-y-6 animate-fade-in-up">
+      <style>{`
+        .admin-conflicts-pro .admin-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+      `}</style>
+      <div className="admin-conflicts-pro space-y-6 animate-fade-in-up">
         {/* Summary Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="border-warning/50 bg-warning/5">
+          <Card className="admin-card bg-white border-slate-200">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-warning/20 flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-warning" />
+                <div className="w-12 h-12 rounded-lg bg-amber-100 flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-amber-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">{pendingConflicts.length}</p>
-                  <p className="text-sm text-muted-foreground">Pending Conflicts</p>
+                  <p className="text-2xl font-bold text-slate-900">{pendingConflicts.length}</p>
+                  <p className="text-sm text-slate-600">Pending Conflicts</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="admin-card bg-white border-slate-200">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-success/10 flex items-center justify-center">
-                  <CheckCircle className="w-6 h-6 text-success" />
+                <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
+                  <CheckCircle className="w-6 h-6 text-green-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">{resolvedConflicts.length}</p>
-                  <p className="text-sm text-muted-foreground">Resolved Conflicts</p>
+                  <p className="text-2xl font-bold text-slate-900">{resolvedConflicts.length}</p>
+                  <p className="text-sm text-slate-600">Resolved Conflicts</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="admin-card bg-white border-slate-200">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Building2 className="w-6 h-6 text-primary" />
+                <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
+                  <Building2 className="w-6 h-6 text-blue-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">3</p>
-                  <p className="text-sm text-muted-foreground">Involved Laboratories</p>
+                  <p className="text-2xl font-bold text-slate-900">3</p>
+                  <p className="text-sm text-slate-600">Involved Laboratories</p>
                 </div>
               </div>
             </CardContent>
@@ -136,36 +144,36 @@ export default function AdminConflicts() {
         </div>
 
         {/* Pending Conflicts */}
-        <Card>
+        <Card className="admin-card bg-white border-slate-200">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-warning" />
+            <CardTitle className="flex items-center gap-2 text-slate-900">
+              <AlertTriangle className="w-5 h-5 text-amber-600" />
               Conflicts Pending Resolution
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-slate-600">
               These participants have been declared by multiple laboratories
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {pendingConflicts.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <CheckCircle className="w-12 h-12 mx-auto mb-4 text-success" />
+              <div className="text-center py-8 text-slate-500">
+                <CheckCircle className="w-12 h-12 mx-auto mb-4 text-green-600" />
                 <p>No pending conflicts</p>
               </div>
             ) : (
               pendingConflicts.map((conflict) => (
                 <div 
                   key={conflict.id}
-                  className="p-4 border rounded-lg space-y-4"
+                  className="p-4 border border-slate-200 rounded-lg space-y-4 bg-white hover:bg-slate-50"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-warning/10 flex items-center justify-center">
-                        <User className="w-5 h-5 text-warning" />
+                      <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
+                        <User className="w-5 h-5 text-amber-600" />
                       </div>
                       <div>
-                        <p className="font-medium">{conflict.participantName}</p>
-                        <div className="flex gap-4 text-sm text-muted-foreground">
+                          <p className="font-medium text-slate-900">{conflict.participantName}</p>
+                          <div className="flex gap-4 text-sm text-slate-500">
                           <span className="flex items-center gap-1">
                             <Calendar className="w-3 h-3" />
                             {conflict.dateOfBirth}
@@ -177,7 +185,7 @@ export default function AdminConflicts() {
                         </div>
                       </div>
                     </div>
-                    <Badge variant="secondary" className="bg-warning/10 text-warning">
+                    <Badge variant="secondary" className="bg-amber-50 text-amber-700 border border-amber-200">
                       {conflict.labs.length} laboratories
                     </Badge>
                   </div>
@@ -186,12 +194,12 @@ export default function AdminConflicts() {
                     {conflict.labs.map((lab, index) => (
                       <div 
                         key={index}
-                        className="p-3 bg-muted/50 rounded-lg flex items-center gap-3"
+                        className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-3"
                       >
-                        <Building2 className="w-5 h-5 text-muted-foreground" />
+                        <Building2 className="w-5 h-5 text-slate-400" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{lab.name}</p>
-                          <p className="text-xs text-muted-foreground">{lab.declaredAt}</p>
+                          <p className="text-sm font-medium truncate text-slate-900">{lab.name}</p>
+                          <p className="text-xs text-slate-500">{lab.declaredAt}</p>
                         </div>
                       </div>
                     ))}

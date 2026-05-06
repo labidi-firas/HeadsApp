@@ -104,6 +104,40 @@
   }
 }
 
+/* Force light mode for laboratory dashboard pages — overrides .dark CSS variables */
+.lab-light,
+.dark .lab-light {
+  --background: 210 20% 98%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 187 91% 37%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 215 20% 95%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 215 20% 95%;
+  --muted-foreground: 215 16% 47%;
+  --accent: 215 20% 95%;
+  --accent-foreground: 222 47% 11%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 214 32% 91%;
+  --input: 214 32% 91%;
+  --ring: 187 91% 37%;
+  color-scheme: light;
+  /* Force computed color so descendants inherit dark text, not the body's computed white */
+  color: hsl(222, 47%, 11%);
+  background-color: #f0fdf4;
+}
+
+/* Ensure all text elements inside lab-light use dark text */
+.lab-light *,
+.dark .lab-light * {
+  --tw-text-opacity: 1;
+}
+
 @layer base {
   * {
     @apply border-border;

@@ -12,31 +12,63 @@ interface MatchComparisonProps {
 }
 
 export function MatchComparison({ declared, matched, matchDetails }: MatchComparisonProps) {
+  const normalizeForCompare = (v?: string | null) =>
+    (v || '')
+      .toString()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+
+  const sameValue = (a?: string | null, b?: string | null) =>
+    normalizeForCompare(a) !== '' && normalizeForCompare(a) === normalizeForCompare(b);
+
   const fields = [
     {
-      label: 'Nom complet',
+      label: 'Full Name',
       declaredValue: `${declared.prenom} ${declared.nom}`,
       matchedValue: matched ? `${matched.prenom} ${matched.nom}` : null,
       score: matchDetails?.nameScore || 0,
       icon: User,
+      useScore: true,
     },
     {
-      label: 'Date de naissance',
+      label: 'Date of Birth',
       declaredValue: declared.dateOfBirth,
       matchedValue: matched?.dateOfBirth,
       score: matchDetails?.dateOfBirthScore || 0,
       icon: Calendar,
+      useScore: false,
     },
     {
-      label: "Carte d'identité",
+      label: 'Identity Card',
       declaredValue: declared.identityCard,
       matchedValue: matched?.identityCard,
       score: matchDetails?.identityCardScore || 0,
       icon: CreditCard,
+      useScore: false,
     },
   ];
 
   const isMatch = (score: number) => score >= 85;
+
+  const fieldReason = (label: string, score: number, declared?: string | null, matched?: string | null): string => {
+    if (!matched) return `${label} not available in official list`;
+    if (!declared) return `${label} not provided in declaration`;
+    if (score >= 85) return `${label} matches confidently (${score}%)`;
+    if (score >= 60) return `${label} partially matches — verify manually (${score}%)`;
+    if (score > 0) return `${label} is different — possible error (${score}%)`;
+    return `${label} does not match`;
+  };
+
+  const fieldMatched = (field: typeof fields[number]) => {
+    if (!matched) return false;
+    if (field.useScore) return isMatch(field.score);
+    return sameValue(field.declaredValue, field.matchedValue);
+  };
+
+  const specialtyMatched = matched ? sameValue(declared.specialty, matched.specialty) : false;
 
   return (
     <div className="space-y-6">
@@ -47,9 +79,9 @@ export function MatchComparison({ declared, matched, matchDetails }: MatchCompar
             <Brain className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h3 className="font-semibold">Analyse IA</h3>
+            <h3 className="font-semibold">AI Analysis</h3>
             <p className="text-sm text-muted-foreground">
-              {matchDetails?.explanation || 'Comparaison des données déclarées avec la liste officielle'}
+              {matchDetails?.explanation || 'Comparison of declared data against the official participant list'}
             </p>
           </div>
           {matchDetails && (
@@ -63,38 +95,50 @@ export function MatchComparison({ declared, matched, matchDetails }: MatchCompar
       {/* Comparison Grid */}
       <div className="grid grid-cols-2 gap-6">
         {/* Declared Data */}
-        <Card>
+        <Card style={{ background: 'white', border: '1px solid rgba(239,68,68,0.28)', borderRadius: '12px' }}>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-primary" />
-              Données déclarées (Laboratoire)
+            <CardTitle className="text-sm font-medium flex items-center gap-2" style={{ color: '#b91c1c' }}>
+              <div className="w-2 h-2 rounded-full" style={{ background: '#ef4444' }} />
+              Declared Data (Laboratory)
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {fields.map((field) => (
+            {fields.map((field) => {
+              const ok = fieldMatched(field);
+              return (
               <div key={field.label} className="space-y-1">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <field.icon className="w-4 h-4" />
                   {field.label}
+                  <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full border', ok ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-red-700 bg-red-50 border-red-200')}>
+                    {ok ? 'Match' : 'Different'}
+                  </span>
                 </div>
-                <p className="font-medium text-foreground pl-6">{field.declaredValue}</p>
+                <p className={cn('font-medium pl-6 border rounded px-2 py-1 inline-block', ok ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-red-800 bg-red-50 border-red-200')}>
+                  {field.declaredValue}
+                </p>
               </div>
-            ))}
+            )})}
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                Spécialité médicale
+                Medical Specialty
+                <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full border', specialtyMatched ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-red-700 bg-red-50 border-red-200')}>
+                  {specialtyMatched ? 'Match' : 'Different'}
+                </span>
               </div>
-              <p className="font-medium text-foreground pl-6">{declared.specialty}</p>
+              <p className={cn('font-medium pl-6 border rounded px-2 py-1 inline-block', specialtyMatched ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-red-800 bg-red-50 border-red-200')}>
+                {declared.specialty}
+              </p>
             </div>
           </CardContent>
         </Card>
 
         {/* Matched Data */}
-        <Card>
+        <Card style={{ background: 'white', border: '1px solid rgba(16,185,129,0.28)', borderRadius: '12px' }}>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-success" />
-              Données officielles (Liste des inscrits)
+            <CardTitle className="text-sm font-medium flex items-center gap-2" style={{ color: '#047857' }}>
+              <div className="w-2 h-2 rounded-full" style={{ background: '#10b981' }} />
+              Sponsorship Request (Participant)
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -106,27 +150,24 @@ export function MatchComparison({ declared, matched, matchDetails }: MatchCompar
                       <field.icon className="w-4 h-4" />
                       {field.label}
                     </div>
-                    <p className={cn(
-                      'font-medium pl-6',
-                      isMatch(field.score)
-                        ? 'comparison-highlight-match'
-                        : 'comparison-highlight-diff'
-                    )}>
+                    <p className={cn('font-medium pl-6 border rounded px-2 py-1 inline-block', fieldMatched(field) ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-red-800 bg-red-50 border-red-200')}>
                       {field.matchedValue}
                     </p>
                   </div>
                 ))}
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    Spécialité médicale
+                    Medical Specialty
                   </div>
-                  <p className="font-medium text-foreground pl-6">{matched.specialty}</p>
+                  <p className={cn('font-medium pl-6 border rounded px-2 py-1 inline-block', specialtyMatched ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-red-800 bg-red-50 border-red-200')}>
+                    {matched.specialty}
+                  </p>
                 </div>
               </>
             ) : (
               <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
                 <AlertCircle className="w-8 h-8 mb-2" />
-                <p className="text-sm">Aucune correspondance trouvée</p>
+                <p className="text-sm">No match found</p>
               </div>
             )}
           </CardContent>
@@ -135,9 +176,9 @@ export function MatchComparison({ declared, matched, matchDetails }: MatchCompar
 
       {/* Score Breakdown */}
       {matchDetails && (
-        <Card>
+        <Card style={{ background: 'white', border: '1px solid rgba(8,145,178,0.15)', borderRadius: '12px' }}>
           <CardHeader>
-            <CardTitle className="text-sm font-medium">Détail des scores de correspondance</CardTitle>
+            <CardTitle className="text-sm font-medium" style={{ color: '#0e7490' }}>Match Score Breakdown</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {fields.map((field) => (
@@ -162,6 +203,9 @@ export function MatchComparison({ declared, matched, matchDetails }: MatchCompar
                   </div>
                 </div>
                 <Progress value={field.score} className="h-2" />
+                <p className="text-xs text-muted-foreground pl-6">
+                  {fieldReason(field.label, field.score, field.declaredValue, field.matchedValue)}
+                </p>
               </div>
             ))}
           </CardContent>

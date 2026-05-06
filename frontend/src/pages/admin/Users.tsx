@@ -398,21 +398,21 @@ export default function Users() {
     switch (role) {
       case 'ADMIN':
         return (
-          <Badge variant="outline" className="bg-purple-50 text-purple-700">
+          <Badge variant="outline" className="bg-violet-950/35 border-violet-700/50 text-violet-200">
             <Shield className="w-3 h-3 mr-1" />
             Administrator
           </Badge>
         );
       case 'LABORATORY':
         return (
-          <Badge variant="outline" className="bg-blue-50 text-blue-700">
+          <Badge variant="outline" className="bg-blue-950/35 border-blue-700/50 text-blue-200">
             <Building2 className="w-3 h-3 mr-1" />
             Laboratory
           </Badge>
         );
       case 'PARTICIPANT':
         return (
-          <Badge variant="outline" className="bg-green-50 text-green-700">
+          <Badge variant="outline" className="bg-emerald-950/35 border-emerald-700/50 text-emerald-200">
             <UsersIcon className="w-3 h-3 mr-1" />
             Participant
           </Badge>
@@ -423,36 +423,43 @@ export default function Users() {
   };
 
   return (
-    <AppLayout title="User Management" subtitle="Manage users and permissions">
-      <div className="space-y-6">
+    <AppLayout title="User Management" subtitle="Manage users and permissions" layoutVariant="laboratory-dashboard">
+      <style>{`
+        .admin-users-pro .admin-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+      `}</style>
+      <div className="admin-users-pro space-y-6">
         {/* Stats Cards */}
         {stats && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card>
+            <Card className="admin-card bg-white">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-gray-600">
+                <CardTitle className="text-sm font-medium text-slate-500">
                   Total Users
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats.totalUsers}</div>
+                <div className="text-2xl font-bold text-slate-900">{stats.totalUsers}</div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="admin-card bg-white">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-gray-600">
+                <CardTitle className="text-sm font-medium text-slate-500">
                   Active
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-600">
+                <div className="text-2xl font-bold text-emerald-600">
                   {stats.activeUsers}
                 </div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="admin-card bg-white">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-gray-600">
+                <CardTitle className="text-sm font-medium text-slate-500">
                   Laboratories
                 </CardTitle>
               </CardHeader>
@@ -462,14 +469,14 @@ export default function Users() {
                 </div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="admin-card bg-white">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-gray-600">
+                <CardTitle className="text-sm font-medium text-slate-500">
                   Participants
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-purple-600">
+                <div className="text-2xl font-bold text-violet-600">
                   {stats.participantUsers}
                 </div>
               </CardContent>
@@ -480,16 +487,16 @@ export default function Users() {
         {/* Filters and Actions */}
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
             <Input
               placeholder="Search users..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10"
+              className="pl-10 border-slate-300 bg-white text-slate-900 placeholder:text-slate-400"
             />
           </div>
           <Select value={roleFilter} onValueChange={setRoleFilter}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-[180px] border-slate-300 bg-white text-slate-900">
               <SelectValue placeholder="All Roles" />
             </SelectTrigger>
             <SelectContent>
@@ -500,7 +507,7 @@ export default function Users() {
             </SelectContent>
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-[180px] border-slate-300 bg-white text-slate-900">
               <SelectValue placeholder="All Status" />
             </SelectTrigger>
             <SelectContent>
@@ -516,9 +523,9 @@ export default function Users() {
         </div>
 
         {/* External Laboratory Requests */}
-        <Card>
+        <Card className="admin-card bg-white">
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
+            <CardTitle className="text-base flex items-center gap-2 text-slate-900">
               <Mail className="w-4 h-4" />
               External Laboratory Requests
             </CardTitle>
@@ -529,39 +536,39 @@ export default function Users() {
                 <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
               </div>
             ) : externalLabRequests.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No pending external laboratory requests.</p>
+              <p className="text-sm text-slate-500">No pending external laboratory requests.</p>
             ) : (
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Laboratory</TableHead>
-                    <TableHead>Participant</TableHead>
-                    <TableHead>Event</TableHead>
-                    <TableHead>Requested Amount</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                  <TableRow className="border-slate-200">
+                    <TableHead className="text-slate-900">Laboratory</TableHead>
+                    <TableHead className="text-slate-900">Participant</TableHead>
+                    <TableHead className="text-slate-900">Event</TableHead>
+                    <TableHead className="text-slate-900">Requested Amount</TableHead>
+                    <TableHead className="text-right text-slate-900">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {externalLabRequests.map((request) => (
-                    <TableRow key={request.registrationId}>
+                    <TableRow key={request.registrationId} className="border-slate-200 hover:bg-slate-50">
                       <TableCell>
-                        <div className="font-medium">{request.laboratory.name}</div>
-                        <div className="text-xs text-muted-foreground">{request.laboratory.email}</div>
+                        <div className="font-medium text-slate-900">{request.laboratory.name}</div>
+                        <div className="text-xs text-slate-500">{request.laboratory.email}</div>
                         {request.laboratory.phone && (
-                          <div className="text-xs text-muted-foreground">{request.laboratory.phone}</div>
+                          <div className="text-xs text-slate-500">{request.laboratory.phone}</div>
                         )}
                       </TableCell>
                       <TableCell>
-                        <div>{request.participant.prenom} {request.participant.nom}</div>
-                        <div className="text-xs text-muted-foreground">{request.participant.email}</div>
+                        <div className="text-slate-900">{request.participant.prenom} {request.participant.nom}</div>
+                        <div className="text-xs text-slate-500">{request.participant.email}</div>
                       </TableCell>
                       <TableCell>
-                        <div>{request.event?.nom || '-'}</div>
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-slate-900">{request.event?.nom || '-'}</div>
+                        <div className="text-xs text-slate-500">
                           {request.event?.dateDebut ? new Date(request.event.dateDebut).toLocaleDateString('en-US') : '-'}
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="text-slate-700">
                         {request.requestedAmount != null
                           ? `${request.requestedAmount.toLocaleString('fr-DZ')} DA`
                           : '-'}
@@ -591,7 +598,7 @@ export default function Users() {
         </Card>
 
         {/* Users Table */}
-        <div className="bg-white rounded-lg border">
+        <div className="admin-card rounded-lg bg-white">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
@@ -599,33 +606,33 @@ export default function Users() {
           ) : (
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Function</TableHead>
-                  <TableHead>Laboratory</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                <TableRow className="border-slate-200">
+                  <TableHead className="text-slate-900">Name</TableHead>
+                  <TableHead className="text-slate-900">Email</TableHead>
+                  <TableHead className="text-slate-900">Role</TableHead>
+                  <TableHead className="text-slate-900">Function</TableHead>
+                  <TableHead className="text-slate-900">Laboratory</TableHead>
+                  <TableHead className="text-slate-900">Status</TableHead>
+                  <TableHead className="text-right text-slate-900">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {currentUsers.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell className="font-medium">
+                  <TableRow key={user.id} className="border-slate-200 hover:bg-slate-50">
+                    <TableCell className="font-medium text-slate-900">
                       {user.prenom} {user.nom}
                     </TableCell>
-                    <TableCell>{user.email}</TableCell>
+                    <TableCell className="text-slate-700">{user.email}</TableCell>
                     <TableCell>{getRoleBadge(user.role)}</TableCell>
-                    <TableCell>{user.fonction || '-'}</TableCell>
-                    <TableCell>
+                    <TableCell className="text-slate-700">{user.fonction || '-'}</TableCell>
+                    <TableCell className="text-slate-700">
                       {user.laboratoire?.nomLaboratoire || '-'}
                     </TableCell>
                     <TableCell>
                       {user.statut === 'ACTIVE' ? (
                         <Badge
                           variant="outline"
-                          className="bg-green-50 text-green-700"
+                          className="bg-emerald-50 border-emerald-200 text-emerald-700"
                         >
                           <CheckCircle2 className="w-3 h-3 mr-1" />
                           Active
@@ -633,7 +640,7 @@ export default function Users() {
                       ) : (
                         <Badge
                           variant="outline"
-                          className="bg-red-50 text-red-700"
+                          className="bg-red-50 border-red-200 text-red-700"
                         >
                           <XCircle className="w-3 h-3 mr-1" />
                           Inactive
@@ -734,7 +741,7 @@ export default function Users() {
                 Next
               </Button>
               
-              <div className="ml-4 text-sm text-gray-600">
+              <div className="ml-4 text-sm text-slate-600">
                 Page {currentPage} of {totalPages} ({users.length} users)
               </div>
             </div>

@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import Cropper, { type Area } from 'react-easy-crop';
+import 'react-easy-crop/react-easy-crop.css';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -81,6 +83,56 @@ function loadAvatarConfig(userId: string): AvatarConfig {
 
 function saveAvatarConfig(userId: string, config: AvatarConfig) {
   localStorage.setItem(`avatar_${userId}`, JSON.stringify(config));
+}
+
+async function createImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.addEventListener('load', () => resolve(image));
+    image.addEventListener('error', reject);
+    image.src = src;
+  });
+}
+
+async function getCroppedFile(
+  imageSrc: string,
+  pixelCrop: Area,
+  fileName: string,
+  mimeType: string,
+): Promise<File> {
+  const image = await createImage(imageSrc);
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+
+  if (!context) {
+    throw new Error('Could not prepare the cropped image.');
+  }
+
+  canvas.width = pixelCrop.width;
+  canvas.height = pixelCrop.height;
+
+  context.drawImage(
+    image,
+    pixelCrop.x,
+    pixelCrop.y,
+    pixelCrop.width,
+    pixelCrop.height,
+    0,
+    0,
+    pixelCrop.width,
+    pixelCrop.height,
+  );
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((result) => {
+      if (result) resolve(result);
+      else reject(new Error('Could not crop the image.'));
+    }, mimeType || 'image/jpeg', 0.95);
+  });
+
+  const baseName = fileName.replace(/\.[^.]+$/, '') || 'profile-photo';
+  const extension = (mimeType || 'image/jpeg').split('/')[1] || 'jpg';
+  return new File([blob], `${baseName}-cropped.${extension}`, { type: mimeType || 'image/jpeg' });
 }
 
 // ─── Avatar renderer ──────────────────────────────────────────────────────────
@@ -179,9 +231,9 @@ function AvatarBuilderDialog({
 
   return (
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md" style={{ background: 'white', border: '1px solid rgba(8,145,178,0.2)', borderRadius: '16px', color: '#0f172a' }}>
         <DialogHeader>
-          <DialogTitle>Customize Your Avatar</DialogTitle>
+          <DialogTitle style={{ color: '#0e7490' }}>Customize Your Avatar</DialogTitle>
         </DialogHeader>
 
         {/* Live preview */}
@@ -297,6 +349,91 @@ function AvatarBuilderDialog({
   );
 }
 
+function PhotoCropDialog({
+  open,
+  imageSrc,
+  fileName,
+  mimeType,
+  crop,
+  zoom,
+  onCropChange,
+  onZoomChange,
+  onCropComplete,
+  onClose,
+  onSave,
+  saving,
+}: {
+  open: boolean;
+  imageSrc: string | null;
+  fileName: string;
+  mimeType: string;
+  crop: { x: number; y: number };
+  zoom: number;
+  onCropChange: (value: { x: number; y: number }) => void;
+  onZoomChange: (value: number) => void;
+  onCropComplete: (_croppedArea: Area, croppedAreaPixels: Area) => void;
+  onClose: () => void;
+  onSave: () => void;
+  saving: boolean;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(value) => { if (!value) onClose(); }}>
+      <DialogContent className="max-w-2xl" style={{ background: 'white', border: '1px solid rgba(148,163,184,0.22)', borderRadius: '18px', color: '#0f172a' }}>
+        <DialogHeader>
+          <DialogTitle style={{ color: '#0f172a' }}>Crop your profile photo</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="relative w-full h-[360px] overflow-hidden rounded-2xl bg-slate-100 border border-slate-200">
+            {imageSrc && (
+              <Cropper
+                image={imageSrc}
+                crop={crop}
+                zoom={zoom}
+                aspect={1}
+                cropShape="round"
+                showGrid={false}
+                onCropChange={onCropChange}
+                onZoomChange={onZoomChange}
+                onCropComplete={onCropComplete}
+              />
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Zoom</span>
+              <span>{Math.round(zoom * 100)}%</span>
+            </div>
+            <input
+              type="range"
+              min="1"
+              max="3"
+              step="0.01"
+              value={zoom}
+              onChange={(event) => onZoomChange(Number(event.target.value))}
+              className="w-full"
+            />
+          </div>
+
+          <div className="text-xs text-slate-500 flex items-center justify-between gap-3">
+            <span>{fileName}</span>
+            <span>{mimeType}</span>
+          </div>
+
+          <div className="flex gap-3 justify-end">
+            <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button onClick={onSave} disabled={saving || !imageSrc} className="gap-2">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+              Save cropped photo
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ─── Main Profile Page ────────────────────────────────────────────────────────
 
 export default function ParticipantProfile() {
@@ -313,6 +450,14 @@ export default function ParticipantProfile() {
   const [avatarBuilderOpen, setAvatarBuilderOpen] = useState(false);
   const [avatarConfig, setAvatarConfig] = useState<AvatarConfig>(DEFAULT_AVATAR);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [cropFileName, setCropFileName] = useState('profile-photo.jpg');
+  const [cropMimeType, setCropMimeType] = useState('image/jpeg');
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
+  const [isCropping, setIsCropping] = useState(false);
   const [formData, setFormData] = useState({
     nom: '',
     prenom: '',
@@ -360,7 +505,7 @@ export default function ParticipantProfile() {
   };
 
   /** Upload file to Cloudinary then save URL to backend */
-  const handlePhotoUpload = async (file: File) => {
+  const uploadPhotoFile = async (file: File) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       toast({ title: 'Invalid file', description: 'Please select an image file.', variant: 'destructive' });
@@ -400,6 +545,52 @@ export default function ParticipantProfile() {
       toast({ title: 'Upload failed', description: err.message || 'Could not upload photo.', variant: 'destructive' });
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handlePhotoUpload = (file: File) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast({ title: 'Invalid file', description: 'Please select an image file.', variant: 'destructive' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: 'File too large', description: 'Image must be under 5 MB.', variant: 'destructive' });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCropImageSrc(reader.result as string);
+      setCropFileName(file.name || 'profile-photo.jpg');
+      setCropMimeType(file.type || 'image/jpeg');
+      setCrop({ x: 0, y: 0 });
+      setZoom(1);
+      setCroppedAreaPixels(null);
+      setCropDialogOpen(true);
+    };
+    reader.onerror = () => {
+      toast({ title: 'Error', description: 'Could not read the selected image.', variant: 'destructive' });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCropSave = async () => {
+    if (!cropImageSrc || !croppedAreaPixels) {
+      toast({ title: 'Crop not ready', description: 'Please adjust the crop and try again.', variant: 'destructive' });
+      return;
+    }
+
+    setIsCropping(true);
+    try {
+      const croppedFile = await getCroppedFile(cropImageSrc, croppedAreaPixels, cropFileName, cropMimeType);
+      await uploadPhotoFile(croppedFile);
+      setCropDialogOpen(false);
+      setCropImageSrc(null);
+    } catch (err: any) {
+      toast({ title: 'Crop failed', description: err.message || 'Could not crop photo.', variant: 'destructive' });
+    } finally {
+      setIsCropping(false);
     }
   };
 
@@ -525,8 +716,35 @@ export default function ParticipantProfile() {
   };
 
   return (
-    <AppLayout title="My Profile" subtitle="View and edit your personal information">
-      <div className="max-w-3xl mx-auto space-y-6 animate-fade-in">
+    <AppLayout title="My Profile" subtitle="View and edit your personal information" layoutVariant="participant-dashboard">
+      <style>{`
+        .participant-profile-pro .profile-card {
+          background: white;
+          border: 1px solid rgba(8,145,178,0.15);
+          border-radius: 16px;
+          box-shadow: 0 2px 12px rgba(8,145,178,0.08);
+        }
+        .participant-profile-pro input,
+        .participant-profile-pro textarea {
+          background: white !important;
+          border-color: rgba(8,145,178,0.3) !important;
+          color: #0f172a !important;
+        }
+        .participant-profile-pro input::placeholder,
+        .participant-profile-pro textarea::placeholder {
+          color: #94a3b8 !important;
+        }
+        .participant-profile-pro input:disabled,
+        .participant-profile-pro textarea:disabled {
+          background: rgba(8,145,178,0.04) !important;
+          color: #64748b !important;
+        }
+        .participant-profile-pro label {
+          color: #0e7490;
+        }
+      `}</style>
+
+      <div className="participant-profile-pro max-w-3xl mx-auto space-y-6 animate-fade-in">
 
         {/* Hidden file input for photo upload */}
         <input
@@ -554,7 +772,7 @@ export default function ParticipantProfile() {
         />
 
         {/* Profile Header Card */}
-        <Card>
+        <Card className="profile-card">
           <CardContent className="pt-6">
             <div className="flex items-center gap-6">
               {/* Avatar with hover overlay */}
@@ -583,11 +801,11 @@ export default function ParticipantProfile() {
               </div>
 
               <div className="flex-1 min-w-0">
-                <h2 className="text-2xl font-semibold text-foreground">
+                <h2 className="text-2xl font-semibold" style={{ color: '#0f172a' }}>
                   {formData.prenom} {formData.nom}
                 </h2>
-                <p className="text-muted-foreground text-sm truncate">{formData.email}</p>
-                <p className="text-xs text-muted-foreground mt-0.5 capitalize">{user?.role?.toLowerCase() || 'Participant'}</p>
+                <p className="text-sm truncate" style={{ color: '#475569' }}>{formData.email}</p>
+                <p className="text-xs mt-0.5 capitalize" style={{ color: '#64748b' }}>{user?.role?.toLowerCase() || 'Participant'}</p>
                 {/* Action links */}
                 <div className="flex flex-wrap items-center gap-3 mt-2">
                   <label
@@ -597,16 +815,17 @@ export default function ParticipantProfile() {
                     {isUploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
                     {isUploading ? 'Uploading...' : 'Upload photo'}
                   </label>
-                  <span className="text-gray-200">|</span>
+                  <span style={{ color: '#94a3b8' }}>|</span>
                   <button
                     type="button"
                     onClick={() => setAvatarBuilderOpen(true)}
-                    className="text-xs text-muted-foreground hover:text-primary hover:underline flex items-center gap-1"
+                    className="text-xs hover:underline flex items-center gap-1"
+                    style={{ color: '#64748b' }}
                   >
                     <Camera className="w-3 h-3" />
                     Customize avatar
                   </button>
-                  <span className="text-gray-200">|</span>
+                  <span style={{ color: '#94a3b8' }}>|</span>
                   <label
                     htmlFor="ai-avatar-file-input"
                     className="text-xs text-purple-600 hover:text-purple-800 hover:underline flex items-center gap-1 cursor-pointer"
@@ -618,7 +837,7 @@ export default function ParticipantProfile() {
                   </label>
                   {photoUrl && (
                     <>
-                      <span className="text-gray-200">|</span>
+                      <span style={{ color: '#94a3b8' }}>|</span>
                       <button
                         type="button"
                         onClick={handleRemovePhoto}
@@ -655,6 +874,27 @@ export default function ParticipantProfile() {
         </Card>
 
         {/* Avatar Builder Dialog */}
+        <PhotoCropDialog
+          open={cropDialogOpen}
+          imageSrc={cropImageSrc}
+          fileName={cropFileName}
+          mimeType={cropMimeType}
+          crop={crop}
+          zoom={zoom}
+          onCropChange={setCrop}
+          onZoomChange={setZoom}
+          onCropComplete={(_, croppedPixels) => setCroppedAreaPixels(croppedPixels)}
+          onClose={() => {
+            if (!isCropping) {
+              setCropDialogOpen(false);
+              setCropImageSrc(null);
+            }
+          }}
+          onSave={handleCropSave}
+          saving={isCropping || isUploading}
+        />
+
+        {/* Avatar Builder Dialog */}
         <AvatarBuilderDialog
           open={avatarBuilderOpen}
           onClose={() => setAvatarBuilderOpen(false)}
@@ -665,9 +905,9 @@ export default function ParticipantProfile() {
 
         {/* AI Avatar Preview Dialog */}
         <Dialog open={aiPreviewOpen} onOpenChange={(v) => { if (!v) { setAiPreviewOpen(false); setAiPreviewBase64(null); } }}>
-          <DialogContent className="max-w-sm">
+          <DialogContent className="max-w-sm" style={{ background: 'white', border: '1px solid rgba(8,145,178,0.2)', borderRadius: '16px', color: '#0f172a' }}>
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
+              <DialogTitle className="flex items-center gap-2" style={{ color: '#0e7490' }}>
                 <Sparkles className="w-5 h-5 text-purple-500" />
                 Your AI-Generated Avatar
               </DialogTitle>
@@ -707,13 +947,13 @@ export default function ParticipantProfile() {
         </Dialog>
 
         {/* Personal Information */}
-        <Card>
+        <Card className="profile-card">
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <User className="w-5 h-5 text-primary" />
+            <CardTitle className="text-lg flex items-center gap-2" style={{ color: '#0e7490' }}>
+              <User className="w-5 h-5" style={{ color: '#0891b2' }} />
               Personal Information
             </CardTitle>
-            <CardDescription>Your identity and contact details</CardDescription>
+            <CardDescription style={{ color: '#64748b' }}>Your identity and contact details</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -755,9 +995,9 @@ export default function ParticipantProfile() {
                   onChange={(e) => handleChange('email', e.target.value)}
                   disabled={true}
                   placeholder="email@example.com"
-                  className="bg-muted"
+
                 />
-                <p className="text-xs text-muted-foreground">Email cannot be changed</p>
+                <p className="text-xs" style={{ color: '#94a3b8' }}>Email cannot be changed</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="phone" className="flex items-center gap-2">
@@ -803,13 +1043,13 @@ export default function ParticipantProfile() {
         </Card>
 
         {/* Professional Information */}
-        <Card>
+        <Card className="profile-card">
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-primary" />
+            <CardTitle className="text-lg flex items-center gap-2" style={{ color: '#0e7490' }}>
+              <Building2 className="w-5 h-5" style={{ color: '#0891b2' }} />
               Professional Information
             </CardTitle>
-            <CardDescription>Your specialty and work details</CardDescription>
+            <CardDescription style={{ color: '#64748b' }}>Your specialty and work details</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -857,13 +1097,13 @@ export default function ParticipantProfile() {
         </Card>
 
         {/* Biography */}
-        <Card>
+        <Card className="profile-card">
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <FileText className="w-5 h-5 text-primary" />
+            <CardTitle className="text-lg flex items-center gap-2" style={{ color: '#0e7490' }}>
+              <FileText className="w-5 h-5" style={{ color: '#0891b2' }} />
               Biography
             </CardTitle>
-            <CardDescription>Tell us about yourself</CardDescription>
+            <CardDescription style={{ color: '#64748b' }}>Tell us about yourself</CardDescription>
           </CardHeader>
           <CardContent>
             <Textarea

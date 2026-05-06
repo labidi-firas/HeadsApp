@@ -15,6 +15,9 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
+    /* Suppress deprecation warnings for TypeScript 7.0 migration */
+    "ignoreDeprecations": "6.0",
+
     /* Linting */
     "strict": false,
     "noUnusedLocals": false,

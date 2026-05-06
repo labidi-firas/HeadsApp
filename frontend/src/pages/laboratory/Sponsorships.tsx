@@ -31,18 +31,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { 
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Plus, Upload, ArrowLeft, CheckCircle, XCircle, Edit, Loader2, Trash2, Save, Download, FileText } from 'lucide-react';
+import { Plus, Upload, ArrowLeft, CheckCircle, XCircle, Edit, Loader2, Trash2, Save, Download, FileText, Brain, Search } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
-import { getPrisesEnChargeByLab, deletePriseEnCharge, updatePriseEnCharge, bulkDeletePrisesEnCharge } from '@/lib/api/prisesEnCharge';
+import { getPrisesEnChargeByLab, deletePriseEnCharge, updatePriseEnCharge, bulkDeletePrisesEnCharge, runAIMatching, bulkRunAIMatching, sendAIFeedback, getAIModelStatus, type AIMatchResult, type ModelStatus } from '@/lib/api/prisesEnCharge';
 import { getEventById, getAllEvents } from '@/lib/api/events';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -169,6 +162,7 @@ export default function Sponsorships() {
   const [allEvents, setAllEvents] = useState<Event[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
+  const [eventSearch, setEventSearch] = useState('');
   const eventId = searchParams.get('eventId');
   const refreshParam = searchParams.get('refresh');
   
@@ -181,6 +175,10 @@ export default function Sponsorships() {
   const [isSaving, setIsSaving] = useState(false);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
   const [bulkDeleteIds, setBulkDeleteIds] = useState<string[]>([]);
+  const [isRunningAI, setIsRunningAI] = useState(false);
+  const [isBulkRunningAI, setIsBulkRunningAI] = useState(false);
+  const [aiResult, setAiResult] = useState<AIMatchResult | null>(null);
+  const [modelStatus, setModelStatus] = useState<ModelStatus | null>(null);
 
   const editForm = useForm<z.infer<typeof editSchema>>({
     resolver: zodResolver(editSchema),
@@ -249,40 +247,70 @@ export default function Sponsorships() {
         );
 
         // Map PriseEnCharge to Sponsorship format
-        const mappedSponsorships: Sponsorship[] = prisesEnCharge.map(pec => ({
-          id: pec.id,
-          eventId: pec.eventId,
-          laboratoryId: pec.laboratoireId,
-          participant: {
+        const mappedSponsorships: Sponsorship[] = prisesEnCharge.map(pec => {
+          // Use best correspondance if available
+          const bestCorr = pec.correspondances && pec.correspondances.length > 0
+            ? [...pec.correspondances].sort((a: any, b: any) => (b.score || 0) - (a.score || 0))[0]
+            : null;
+          const reg = bestCorr?.eventRegistration;
+
+          return {
             id: pec.id,
-            prenom: pec.prenom,
-            nom: pec.nom,
-            dateOfBirth: pec.dateNaissance || '',
-            identityCard: pec.carteIdentite || '',
-            email: pec.email || '',
-            specialty: pec.specialite || '',
-            telephone: pec.telephone || '',
-            ville: pec.ville || '',
-            codePostal: pec.codePostal || '',
-            adresse: pec.adresse || '',
-            institution: pec.institution || '',
-            fonction: pec.fonction || '',
-            notes: pec.notes || '',
-          },
-          status: pec.statut === 'VALIDE' ? 'validated' : 
-                  pec.statut === 'REJETE' ? 'rejected' : 'pending',
-          similarityScore: pec.scoreSimilarite || 0,
-          matchDetails: {
-            nameScore: pec.scoreSimilarite || 0,
-            dateOfBirthScore: 0,
-            identityCardScore: 0,
-            overallScore: pec.scoreSimilarite || 0,
-            explanation: 'Déclaration manuelle',
-          },
-          createdAt: pec.dateCreation,
-        }));
+            eventId: pec.eventId,
+            laboratoryId: pec.laboratoireId,
+            participant: {
+              id: pec.id,
+              prenom: pec.prenom,
+              nom: pec.nom,
+              dateOfBirth: pec.dateNaissance || '',
+              identityCard: pec.carteIdentite || '',
+              email: pec.email || '',
+              specialty: pec.specialite || '',
+              telephone: pec.telephone || '',
+              ville: pec.ville || '',
+              codePostal: pec.codePostal || '',
+              adresse: pec.adresse || '',
+              institution: pec.institution || '',
+              fonction: pec.fonction || '',
+              notes: pec.notes || '',
+            },
+            matchedParticipant: reg ? {
+              id: reg.id,
+              prenom: reg.prenom,
+              nom: reg.nom,
+              dateOfBirth: reg.dateNaissance ? new Date(reg.dateNaissance).toLocaleDateString('fr-FR') : '',
+              identityCard: reg.carteIdentite || '',
+              email: reg.email || '',
+              specialty: reg.specialty || '',
+            } : undefined,
+            status: (pec.statut === 'VALIDE' || pec.statut === 'valide') ? 'validated' :
+                    (pec.statut === 'REJETE' || pec.statut === 'rejete') ? 'rejected' : 'pending',
+            similarityScore: pec.scoreSimilarite || 0,
+            matchDetails: bestCorr ? {
+              nameScore: Math.round((bestCorr.scoreNom || 0) * 100),
+              dateOfBirthScore: Math.round((bestCorr.scoreDateNaissance || 0) * 100),
+              identityCardScore: Math.round((bestCorr.scoreCIN || 0) * 100),
+              overallScore: Math.round((bestCorr.score || 0) * 100),
+              explanation: bestCorr.score >= 0.85
+                ? 'High confidence match — identity confirmed'
+                : bestCorr.score >= 0.6
+                ? 'Partial match — manual verification recommended'
+                : 'Low match — insufficient data',
+            } : {
+              nameScore: 0,
+              dateOfBirthScore: 0,
+              identityCardScore: 0,
+              overallScore: 0,
+              explanation: 'No AI analysis yet. Click "Run AI Analysis" to compare.',
+            },
+            createdAt: pec.dateCreation,
+          };
+        });
 
         setSponsorships(mappedSponsorships);
+
+        // Load AI model status in background
+        getAIModelStatus().then(setModelStatus).catch(() => {});
       } catch (error) {
         console.error('Error loading sponsorships:', error);
         toast.error('Erreur lors du chargement des déclarations');
@@ -303,17 +331,156 @@ export default function Sponsorships() {
 
   const handleViewDetails = (sponsorship: Sponsorship) => {
     setSelectedSponsorship(sponsorship);
+    setAiResult(null);
     setIsDetailOpen(true);
   };
 
-  const handleValidate = () => {
-    toast.success('Déclaration validée avec succès');
-    setIsDetailOpen(false);
+  const handleRunAI = async () => {
+    if (!selectedSponsorship) return;
+    setIsRunningAI(true);
+    try {
+      const result = await runAIMatching(selectedSponsorship.id);
+      setAiResult(result);
+
+      // Update local sponsorship state with new scores
+      const best = result.bestMatch;
+      const updatedDetails = best ? {
+        nameScore: best.scoreNom,
+        dateOfBirthScore: best.scoreDateNaissance,
+        identityCardScore: best.scoreCIN,
+        overallScore: best.overall,
+        explanation: best.overall >= 85
+          ? 'High confidence match — identity confirmed'
+          : best.overall >= 60
+          ? 'Partial match — manual verification recommended'
+          : 'Low match — insufficient data',
+      } : {
+        nameScore: 0, dateOfBirthScore: 0, identityCardScore: 0, overallScore: 0,
+        explanation: 'No match found in the official participant list.',
+      };
+
+      const updatedMatched = best ? {
+        id: best.eventRegistration.id,
+        prenom: best.eventRegistration.prenom,
+        nom: best.eventRegistration.nom,
+        dateOfBirth: best.eventRegistration.dateNaissance
+          ? new Date(best.eventRegistration.dateNaissance).toLocaleDateString('fr-FR') : '',
+        identityCard: best.eventRegistration.carteIdentite || '',
+        email: best.eventRegistration.email || '',
+        specialty: best.eventRegistration.specialty || '',
+      } : undefined;
+
+      const newStatus = selectedSponsorship.status; // AI never changes status
+      const updated: Sponsorship = {
+        ...selectedSponsorship,
+        similarityScore: result.bestScore,
+        matchDetails: updatedDetails,
+        matchedParticipant: updatedMatched,
+        status: newStatus,
+      };
+      setSelectedSponsorship(updated);
+      setSponsorships(prev => prev.map(s => s.id === updated.id ? { ...s, similarityScore: result.bestScore, matchDetails: updatedDetails, matchedParticipant: updatedMatched, status: newStatus } : s));
+
+      if (result.totalCandidates === 0) {
+        toast.info('No sponsorship requests found for this lab and event');
+      } else if (!best || result.bestScore < 30) {
+        toast.warning(`No satisfactory match found (${result.totalCandidates} candidates analyzed)`);
+      } else {
+        const rec = result.bestScore >= 85 ? 'High confidence' : result.bestScore >= 60 ? 'Partial match' : 'Low match';
+        toast.success(`AI recommendation: ${rec} — ${result.bestScore}% similarity. You have been notified. Please review and decide.`);
+      }
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Erreur lors de l\'analyse IA');
+    } finally {
+      setIsRunningAI(false);
+    }
   };
 
-  const handleReject = () => {
-    toast.error('Déclaration rejetée');
-    setIsDetailOpen(false);
+  const handleValidate = async () => {
+    if (!selectedSponsorship) return;
+    try {
+      await updatePriseEnCharge(selectedSponsorship.id, { statut: 'valide' });
+      setSponsorships(prev => prev.map(s =>
+        s.id === selectedSponsorship.id ? { ...s, status: 'validated' } : s
+      ));
+      // Send positive feedback to AI (best-effort, don't block UI)
+      sendAIFeedback(selectedSponsorship.id, 1)
+        .then(() => getAIModelStatus().then(setModelStatus).catch(() => {}))
+        .catch(() => {});
+      toast.success('Declaration validated — AI is learning from this decision');
+      setIsDetailOpen(false);
+      setSelectedSponsorship(null);
+    } catch {
+      toast.error('Erreur lors de la validation');
+    }
+  };
+
+  const handleReject = async () => {
+    if (!selectedSponsorship) return;
+    try {
+      await updatePriseEnCharge(selectedSponsorship.id, { statut: 'rejete' });
+      setSponsorships(prev => prev.map(s =>
+        s.id === selectedSponsorship.id ? { ...s, status: 'rejected' } : s
+      ));
+      // Send negative feedback to AI (best-effort, don't block UI)
+      sendAIFeedback(selectedSponsorship.id, 0)
+        .then(() => getAIModelStatus().then(setModelStatus).catch(() => {}))
+        .catch(() => {});
+      toast.error('Declaration rejected — AI is learning from this decision');
+      setIsDetailOpen(false);
+      setSelectedSponsorship(null);
+    } catch {
+      toast.error('Erreur lors du rejet');
+    }
+  };
+
+  const handleBulkAI = async () => {
+    if (!user?.laboratoireId) return;
+    setIsBulkRunningAI(true);
+    try {
+      const eventId = searchParams.get('eventId') || undefined;
+      const result = await bulkRunAIMatching(user.laboratoireId, eventId);
+      // Reload sponsorships to reflect updated statuses
+      const pecs = await getPrisesEnChargeByLab(user.laboratoireId, eventId ? { eventId } : undefined);
+      const mapped = pecs.map((pec: any) => {
+        const bestCorr = pec.correspondances?.[0];
+        const reg = bestCorr?.eventRegistration;
+        return {
+          id: pec.id,
+          participant: {
+            id: pec.id, prenom: pec.prenom, nom: pec.nom,
+            dateOfBirth: pec.dateNaissance ? new Date(pec.dateNaissance).toLocaleDateString('fr-FR') : '',
+            identityCard: pec.carteIdentite || '', email: pec.email || '', specialty: pec.specialite || '',
+          },
+          matchedParticipant: reg ? {
+            id: reg.id, prenom: reg.prenom, nom: reg.nom,
+            dateOfBirth: reg.dateNaissance ? new Date(reg.dateNaissance).toLocaleDateString('fr-FR') : '',
+            identityCard: reg.carteIdentite || '', email: reg.email || '', specialty: reg.specialty || '',
+          } : undefined,
+          status: (pec.statut === 'VALIDE' || pec.statut === 'valide') ? 'validated' :
+                  (pec.statut === 'REJETE' || pec.statut === 'rejete') ? 'rejected' : 'pending',
+          similarityScore: pec.scoreSimilarite || 0,
+          matchDetails: bestCorr ? {
+            nameScore: Math.round((bestCorr.scoreNom || 0) * 100),
+            dateOfBirthScore: Math.round((bestCorr.scoreDateNaissance || 0) * 100),
+            identityCardScore: Math.round((bestCorr.scoreCIN || 0) * 100),
+            overallScore: Math.round((bestCorr.score || 0) * 100),
+            explanation: bestCorr.score >= 0.85 ? 'High confidence match — identity confirmed'
+              : bestCorr.score >= 0.60 ? 'Partial match — manual verification recommended'
+              : 'Low match — insufficient data',
+          } : undefined,
+          event: pec.event,
+          laboratoire: pec.laboratoire,
+          requestedAmount: pec.requestedAmount,
+        } as any;
+      });
+      setSponsorships(mapped);
+      toast.success(`Analysis complete: ${result.processed}/${result.total} analyzed. Check your notifications to review matches.`);
+    } catch {
+      toast.error('Bulk AI analysis failed');
+    } finally {
+      setIsBulkRunningAI(false);
+    }
   };
 
   const handleEdit = (sponsorship: Sponsorship) => {
@@ -583,11 +750,31 @@ export default function Sponsorships() {
     setSearchParams({ eventId: selectedEventId });
   };
 
+  const getEventLocationLabel = (evt: Event) => {
+    if (!evt.location) return '';
+    if (typeof evt.location === 'string') return evt.location;
+    if (typeof evt.location === 'object') {
+      return evt.location.name || evt.location.city || evt.location.address || '';
+    }
+    return '';
+  };
+
+  const publishedEvents = allEvents.filter((evt) => evt.status === 'PUBLISHED');
+  const normalizedSearch = eventSearch.trim().toLowerCase();
+  const filteredEvents = normalizedSearch
+    ? publishedEvents.filter((evt) => {
+        const eventName = evt.nom?.toLowerCase() || '';
+        const eventLocation = getEventLocationLabel(evt).toLowerCase();
+        return eventName.includes(normalizedSearch) || eventLocation.includes(normalizedSearch);
+      })
+    : publishedEvents;
+
   if (!eventId) {
     return (
-      <AppLayout 
+      <AppLayout
         title="Sponsorship Declarations"
         subtitle="Select an event to manage your declarations"
+        layoutVariant="laboratory-dashboard"
       >
         <div className="max-w-3xl mx-auto py-8 animate-fade-in-up">
           <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-2xl p-8 border border-primary/20 shadow-lg">
@@ -637,58 +824,53 @@ export default function Sponsorships() {
                   </svg>
                   Event
                 </label>
-                <Select onValueChange={handleEventSelect}>
-                  <SelectTrigger className="w-full h-12 bg-background border-2 hover:border-primary/50 transition-colors">
-                    <SelectValue placeholder="Select an event..." />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[300px]" position="popper" sideOffset={4}>
-                    {isLoadingEvents ? (
-                      <div className="flex items-center justify-center py-8">
-                        <div className="space-y-2 text-center">
-                          <Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" />
-                          <p className="text-sm text-muted-foreground">Loading events...</p>
-                        </div>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-cyan-700" />
+                  <Input
+                    value={eventSearch}
+                    onChange={(e) => setEventSearch(e.target.value)}
+                    placeholder="Search an event by name or location..."
+                    className="h-12 pl-10 border-2 hover:border-primary/50 focus-visible:ring-cyan-500/20"
+                    style={{ background: 'white', color: '#0f172a', borderColor: 'rgba(8,145,178,0.3)' }}
+                  />
+                </div>
+
+                <div className="max-h-[300px] overflow-y-auto rounded-xl border p-2" style={{ background: 'white', borderColor: 'rgba(8,145,178,0.2)' }}>
+                  {isLoadingEvents ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="space-y-2 text-center">
+                        <Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" />
+                        <p className="text-sm text-muted-foreground">Loading events...</p>
                       </div>
-                    ) : allEvents.filter(e => e.status === 'PUBLISHED').length === 0 ? (
-                      <div className="py-8 text-center">
-                        <div className="space-y-2">
-                          <svg 
-                            xmlns="http://www.w3.org/2000/svg" 
-                            className="w-12 h-12 mx-auto text-muted-foreground/50" 
-                            fill="none" 
-                            viewBox="0 0 24 24" 
-                            stroke="currentColor"
-                          >
-                            <path 
-                              strokeLinecap="round" 
-                              strokeLinejoin="round" 
-                              strokeWidth={2} 
-                              d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" 
-                            />
-                          </svg>
-                          <p className="text-sm text-muted-foreground font-medium">No events available</p>
-                        </div>
-                      </div>
-                    ) : (
-                      allEvents
-                        .filter(e => e.status === 'PUBLISHED')
-                        .map((evt) => (
-                          <SelectItem key={evt.id} value={evt.id} className="py-3">
-                            <div className="flex flex-col">
-                              <span className="font-medium">{evt.nom}</span>
-                              <span className="text-xs text-muted-foreground">
-                                {new Date(evt.dateDebut).toLocaleDateString('fr-FR', { 
-                                  day: 'numeric', 
-                                  month: 'long', 
-                                  year: 'numeric' 
-                                })}
-                              </span>
-                            </div>
-                          </SelectItem>
-                        ))
-                    )}
-                  </SelectContent>
-                </Select>
+                    </div>
+                  ) : publishedEvents.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-8">No events available</p>
+                  ) : filteredEvents.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-8">No event matches your search</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {filteredEvents.map((evt) => (
+                        <button
+                          key={evt.id}
+                          type="button"
+                          onClick={() => handleEventSelect(evt.id)}
+                          className="w-full text-left rounded-lg border px-3 py-2 transition-colors hover:bg-cyan-50 hover:border-cyan-300"
+                          style={{ borderColor: 'rgba(8,145,178,0.25)' }}
+                        >
+                          <div className="font-medium text-slate-900">{evt.nom}</div>
+                          <div className="text-xs text-slate-500">
+                            {new Date(evt.dateDebut).toLocaleDateString('fr-FR', {
+                              day: 'numeric',
+                              month: 'long',
+                              year: 'numeric',
+                            })}
+                            {getEventLocationLabel(evt) ? ` • ${getEventLocationLabel(evt)}` : ''}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -698,9 +880,10 @@ export default function Sponsorships() {
   }
 
   return (
-    <AppLayout 
+    <AppLayout
       title="Sponsorship Declarations"
       subtitle={event?.nom || 'Loading...'}
+      layoutVariant="laboratory-dashboard"
     >
       <div className="space-y-6 animate-fade-in-up">
         {/* Header with actions */}
@@ -722,6 +905,33 @@ export default function Sponsorships() {
             <Button variant="outline" onClick={() => navigate(`/import?eventId=${eventId}`)}>
               <Upload className="w-4 h-4 mr-2" />
               Import
+            </Button>
+            {modelStatus && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-medium bg-muted/40">
+                <Brain className="w-3.5 h-3.5 text-primary" />
+                {modelStatus.trained ? (
+                  <span className="text-green-700">
+                    AI Learned · {modelStatus.samples} decisions
+                    {modelStatus.accuracy != null ? ` · ${modelStatus.accuracy}% acc` : ''}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">
+                    AI Learning · {modelStatus.samples}/{modelStatus.minSamples} decisions
+                  </span>
+                )}
+              </div>
+            )}
+            <Button
+              variant="outline"
+              onClick={handleBulkAI}
+              disabled={isBulkRunningAI}
+              className="gap-2 border-primary/40 text-primary hover:bg-primary/5"
+            >
+              {isBulkRunningAI ? (
+                <><Loader2 className="w-4 h-4 animate-spin" />Analyzing…</>
+              ) : (
+                <><Brain className="w-4 h-4" />AI Analysis (all)</>
+              )}
             </Button>
             <Button onClick={() => navigate(`/declare?eventId=${eventId}`)}>
               <Plus className="w-4 h-4 mr-2" />
@@ -757,15 +967,45 @@ export default function Sponsorships() {
 
         {/* Detail Dialog */}
         <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="lab-light max-w-4xl max-h-[90vh] overflow-y-auto" style={{ background: 'white', border: '1px solid rgba(8,145,178,0.2)', borderRadius: '16px', color: '#0f172a' }}>
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle style={{ color: '#0e7490' }}>
                 Declaration Details
               </DialogTitle>
             </DialogHeader>
 
             {selectedSponsorship && (
               <div className="space-y-6">
+                {/* AI Matching button */}
+                <div className="flex items-center justify-between p-3 bg-muted/40 rounded-lg border">
+                  <div className="flex items-center gap-2">
+                    <Brain className="w-4 h-4 text-primary" />
+                    <span className="text-sm font-medium">AI Analysis</span>
+                    {aiResult && (
+                      <span className="text-xs text-muted-foreground">
+                        — {aiResult.totalCandidates} candidate(s) analyzed
+                      </span>
+                    )}
+                    {selectedSponsorship.similarityScore >= 85 && selectedSponsorship.status === 'pending' && (
+                      <span className="text-xs bg-blue-100 text-blue-700 font-semibold px-2 py-0.5 rounded-full">
+                        AI: High match — your decision
+                      </span>
+                    )}
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={handleRunAI}
+                    disabled={isRunningAI}
+                    className="gap-2"
+                  >
+                    {isRunningAI ? (
+                      <><Loader2 className="w-3.5 h-3.5 animate-spin" />Analyzing…</>
+                    ) : (
+                      <><Brain className="w-3.5 h-3.5" />Run AI Analysis</>
+                    )}
+                  </Button>
+                </div>
+
                 <MatchComparison
                   declared={selectedSponsorship.participant}
                   matched={selectedSponsorship.matchedParticipant}
@@ -775,7 +1015,7 @@ export default function Sponsorships() {
                 {/* Actions */}
                 {selectedSponsorship.status === 'pending' && (
                   <div className="flex justify-end gap-3 pt-4 border-t">
-                    <Button variant="outline">
+                    <Button variant="outline" onClick={() => { setIsDetailOpen(false); handleEdit(selectedSponsorship); }}>
                       <Edit className="w-4 h-4 mr-2" />
                       Edit
                     </Button>
@@ -796,10 +1036,10 @@ export default function Sponsorships() {
 
         {/* Edit Dialog */}
         <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="lab-light max-w-2xl max-h-[90vh] overflow-y-auto" style={{ background: 'white', border: '1px solid rgba(8,145,178,0.2)', borderRadius: '16px', color: '#0f172a' }}>
             <DialogHeader>
-              <DialogTitle>Modifier la Déclaration</DialogTitle>
-              <DialogDescription>
+              <DialogTitle style={{ color: '#0e7490' }}>Modifier la Déclaration</DialogTitle>
+              <DialogDescription style={{ color: '#475569' }}>
                 Modifiez les informations du participant
               </DialogDescription>
             </DialogHeader>
@@ -922,7 +1162,7 @@ export default function Sponsorships() {
 
         {/* Delete Confirmation Dialog */}
         <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
-          <AlertDialogContent>
+          <AlertDialogContent style={{ background: 'white', border: '1px solid rgba(8,145,178,0.2)', borderRadius: '16px' }}>
             <AlertDialogHeader>
               <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
               <AlertDialogDescription>
@@ -958,7 +1198,7 @@ export default function Sponsorships() {
 
         {/* Bulk Delete Confirmation Dialog */}
         <AlertDialog open={isBulkDeleteOpen} onOpenChange={setIsBulkDeleteOpen}>
-          <AlertDialogContent>
+          <AlertDialogContent style={{ background: 'white', border: '1px solid rgba(8,145,178,0.2)', borderRadius: '16px' }}>
             <AlertDialogHeader>
               <AlertDialogTitle>Confirm Bulk Deletion</AlertDialogTitle>
               <AlertDialogDescription>

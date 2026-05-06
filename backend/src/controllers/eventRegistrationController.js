@@ -150,6 +150,7 @@ exports.registerForEvent = async (req, res) => {
     const { eventId } = req.params;
     const {
       prenom, nom, email, phone,
+      dateNaissance, carteIdentite,
       specialty, fonction, institution, motivation,
       accountOption,
       requestedLaboratoryId,
@@ -233,6 +234,8 @@ exports.registerForEvent = async (req, res) => {
         nom,
         email,
         phone: phone || null,
+        dateNaissance: dateNaissance ? new Date(dateNaissance) : null,
+        carteIdentite: carteIdentite || null,
         specialty,
         fonction,
         institution: institution || null,
