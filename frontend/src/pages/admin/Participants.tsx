@@ -69,6 +69,13 @@ export default function AdminParticipants() {
           border: 1px solid #e2e8f0;
           box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
+        .admin-participants-pro table thead tr {
+          background-color: #f8fafc;
+          border-bottom: 2px solid #e2e8f0;
+        }
+        .admin-participants-pro table tbody tr:hover {
+          background-color: #f8fafc;
+        }
       `}</style>
       <div className="admin-participants-pro space-y-6 animate-fade-in-up">
         {/* Event Selection & Upload */}
@@ -111,41 +118,44 @@ export default function AdminParticipants() {
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="admin-card bg-white border-slate-200">
-            <CardContent className="pt-6">
+          <Card className="shadow-lg relative overflow-hidden" style={{background: '#3b82f6'}}>
+            <div className="absolute -top-8 -right-8 w-32 h-32 bg-blue-400 rounded-full opacity-30"></div>
+            <CardContent className="pt-6 relative z-10">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
-                  <FileSpreadsheet className="w-6 h-6 text-blue-600" />
+                <div className="w-12 h-12 rounded-lg bg-white/20 flex items-center justify-center">
+                  <FileSpreadsheet className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-slate-900">{participants.length}</p>
-                  <p className="text-sm text-slate-600">Official Participants</p>
+                  <p className="text-2xl font-bold text-white">{participants.length}</p>
+                  <p className="text-sm text-blue-100">Official Participants</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card className="admin-card bg-white border-slate-200">
-            <CardContent className="pt-6">
+          <Card className="shadow-lg relative overflow-hidden" style={{background: '#10b981'}}>
+            <div className="absolute -top-8 -right-8 w-32 h-32 bg-emerald-400 rounded-full opacity-30"></div>
+            <CardContent className="pt-6 relative z-10">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
-                  <CheckCircle className="w-6 h-6 text-green-600" />
+                <div className="w-12 h-12 rounded-lg bg-white/20 flex items-center justify-center">
+                  <CheckCircle className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-slate-900">89%</p>
-                  <p className="text-sm text-slate-600">Match Rate</p>
+                  <p className="text-2xl font-bold text-white">89%</p>
+                  <p className="text-sm text-emerald-100">Match Rate</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card className="admin-card bg-white border-slate-200">
-            <CardContent className="pt-6">
+          <Card className="shadow-lg relative overflow-hidden" style={{background: '#f59e0b'}}>
+            <div className="absolute -top-8 -right-8 w-32 h-32 bg-amber-400 rounded-full opacity-30"></div>
+            <CardContent className="pt-6 relative z-10">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-amber-100 flex items-center justify-center">
-                  <FileSpreadsheet className="w-6 h-6 text-amber-600" />
+                <div className="w-12 h-12 rounded-lg bg-white/20 flex items-center justify-center">
+                  <FileSpreadsheet className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-slate-900">3</p>
-                  <p className="text-sm text-slate-600">Conflicts to Resolve</p>
+                  <p className="text-2xl font-bold text-white">3</p>
+                  <p className="text-sm text-amber-100">Conflicts to Resolve</p>
                 </div>
               </div>
             </CardContent>
@@ -246,7 +256,7 @@ export default function AdminParticipants() {
                   Next
                 </Button>
                 
-                <div className="ml-4 text-sm text-slate-300">
+                <div className="ml-4 text-sm text-slate-600">
                   Page {currentPage} of {totalPages} ({filteredParticipants.length} participants)
                 </div>
               </div>

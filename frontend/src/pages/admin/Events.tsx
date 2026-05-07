@@ -359,39 +359,76 @@ export default function AdminEvents() {
           border: 1px solid #e2e8f0;
           box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
+        .admin-events-pro table thead tr {
+          background-color: #f8fafc;
+          border-bottom: 2px solid #e2e8f0;
+        }
+        .admin-events-pro table tbody tr:hover {
+          background-color: #f8fafc;
+        }
+        .stat-card-blue {
+          background: #3b82f6 !important;
+          border: none !important;
+        }
+        .stat-card-amber {
+          background: #f59e0b !important;
+          border: none !important;
+        }
+        .stat-card-emerald {
+          background: #10b981 !important;
+          border: none !important;
+        }
+        .stat-card-slate {
+          background: #6b7280 !important;
+          border: none !important;
+        }
+        .stat-card-purple {
+          background: #a855f7 !important;
+          border: none !important;
+        }
       `}</style>
 
       <div className="admin-events-pro space-y-6 animate-fade-in-up">
         {stats && (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <Card className="admin-panel bg-white border-slate-200">
-              <CardContent className="p-4">
-                <div className="text-2xl font-bold text-slate-900">{stats.total}</div>
-                <div className="text-sm text-slate-600">Total</div>
+            <Card className="stat-card-blue shadow-lg relative overflow-hidden" style={{background: '#3b82f6'}}>
+              <div className="absolute -top-8 -right-8 w-32 h-32 bg-blue-400 rounded-full opacity-30"></div>
+              <CardContent className="p-6 relative z-10">
+                <div className="text-xs font-bold text-blue-100 uppercase tracking-wide mb-4">Total</div>
+                <div className="text-4xl font-bold text-white">{stats.total}</div>
+                <div className="text-sm text-blue-100 mt-3">Events</div>
               </CardContent>
             </Card>
-            <Card className="admin-panel bg-white border-slate-200">
-              <CardContent className="p-4">
-                <div className="text-2xl font-bold text-amber-600">{stats.draft}</div>
-                <div className="text-sm text-slate-600">Upcoming</div>
+            <Card className="stat-card-amber shadow-lg relative overflow-hidden" style={{background: '#f59e0b'}}>
+              <div className="absolute -top-8 -right-8 w-32 h-32 bg-amber-400 rounded-full opacity-30"></div>
+              <CardContent className="p-6 relative z-10">
+                <div className="text-xs font-bold text-amber-100 uppercase tracking-wide mb-4">Upcoming</div>
+                <div className="text-4xl font-bold text-white">{stats.draft}</div>
+                <div className="text-sm text-amber-100 mt-3">Drafts</div>
               </CardContent>
             </Card>
-            <Card className="admin-panel bg-white border-slate-200">
-              <CardContent className="p-4">
-                <div className="text-2xl font-bold text-emerald-600">{stats.published}</div>
-                <div className="text-sm text-slate-600">Ongoing</div>
+            <Card className="stat-card-emerald shadow-lg relative overflow-hidden" style={{background: '#10b981'}}>
+              <div className="absolute -top-8 -right-8 w-32 h-32 bg-emerald-400 rounded-full opacity-30"></div>
+              <CardContent className="p-6 relative z-10">
+                <div className="text-xs font-bold text-emerald-100 uppercase tracking-wide mb-4">Ongoing</div>
+                <div className="text-4xl font-bold text-white">{stats.published}</div>
+                <div className="text-sm text-emerald-100 mt-3">Published</div>
               </CardContent>
             </Card>
-            <Card className="admin-panel bg-white border-slate-200">
-              <CardContent className="p-4">
-                <div className="text-2xl font-bold text-slate-600">{stats.completed}</div>
-                <div className="text-sm text-slate-600">Completed</div>
+            <Card className="stat-card-slate shadow-lg relative overflow-hidden" style={{background: '#6b7280'}}>
+              <div className="absolute -top-8 -right-8 w-32 h-32 bg-slate-400 rounded-full opacity-30"></div>
+              <CardContent className="p-6 relative z-10">
+                <div className="text-xs font-bold text-slate-100 uppercase tracking-wide mb-4">Completed</div>
+                <div className="text-4xl font-bold text-white">{stats.completed}</div>
+                <div className="text-sm text-slate-100 mt-3">Events</div>
               </CardContent>
             </Card>
-            <Card className="admin-panel bg-white border-slate-200">
-              <CardContent className="p-4">
-                <div className="text-2xl font-bold text-blue-600">{stats.totalRegistrations}</div>
-                <div className="text-sm text-slate-600">Registrations</div>
+            <Card className="stat-card-purple shadow-lg relative overflow-hidden" style={{background: '#a855f7'}}>
+              <div className="absolute -top-8 -right-8 w-32 h-32 bg-purple-400 rounded-full opacity-30"></div>
+              <CardContent className="p-6 relative z-10">
+                <div className="text-xs font-bold text-purple-100 uppercase tracking-wide mb-4">Registrations</div>
+                <div className="text-4xl font-bold text-white">{stats.totalRegistrations}</div>
+                <div className="text-sm text-purple-100 mt-3">Total</div>
               </CardContent>
             </Card>
           </div>
@@ -430,7 +467,7 @@ export default function AdminEvents() {
             <Button onClick={() => { setFormData(initialFormData); setFormErrors({}); setIsCreateOpen(true); }}><Plus className="w-4 h-4 mr-2" />New Event</Button>
           </div>
         </div>
-        <div className="text-sm text-slate-300">{total} event(s){searchQuery && ` for ""`}</div>
+        <div className="text-sm text-slate-600">{total} event(s){searchQuery && ` for ""`}</div>
 
         <Card className="admin-panel">
           <CardContent className="p-0">
@@ -438,43 +475,43 @@ export default function AdminEvents() {
               <div className="flex items-center justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
             ) : events.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
-                <Calendar className="w-12 h-12 text-slate-500 mb-4" />
-                <h3 className="text-lg font-medium text-slate-100">No events</h3>
-                <p className="text-sm text-slate-400 mt-1">{searchQuery ? 'No results found' : 'Start by creating an event'}</p>
+                <Calendar className="w-12 h-12 text-slate-400 mb-4" />
+                <h3 className="text-lg font-medium text-slate-900">No events</h3>
+                <p className="text-sm text-slate-600 mt-1">{searchQuery ? 'No results found' : 'Start by creating an event'}</p>
               </div>
             ) : (
               <Table>
                 <TableHeader>
-                  <TableRow className="border-slate-700">
-                    <TableHead className="text-slate-200">Event</TableHead>
-                    <TableHead className="text-slate-200">Dates</TableHead>
-                    <TableHead className="text-slate-200">Location</TableHead>
-                    <TableHead className="text-slate-200">Participants</TableHead>
-                    <TableHead className="text-slate-200">Status</TableHead>
-                    <TableHead className="text-right text-slate-200">Actions</TableHead>
+                  <TableRow className="border-slate-200 bg-slate-50">
+                    <TableHead className="text-slate-900">Event</TableHead>
+                    <TableHead className="text-slate-900">Dates</TableHead>
+                    <TableHead className="text-slate-900">Location</TableHead>
+                    <TableHead className="text-slate-900">Participants</TableHead>
+                    <TableHead className="text-slate-900">Status</TableHead>
+                    <TableHead className="text-right text-slate-900">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {currentEvents.map((event) => (
-                    <TableRow key={event.id} className="border-slate-700 hover:bg-slate-800/60">
+                    <TableRow key={event.id} className="border-slate-200 hover:bg-slate-50">
                       <TableCell>
-                        <div className="font-medium text-slate-100">{event.nom}</div>
-                        {event.association && <div className="text-xs text-slate-400">{event.association}</div>}
+                        <div className="font-medium text-slate-900">{event.nom}</div>
+                        {event.association && <div className="text-xs text-slate-600">{event.association}</div>}
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2 text-sm text-slate-200">
+                        <div className="flex items-center gap-2 text-sm text-slate-700">
                           <Calendar className="w-4 h-4 text-slate-400" />
                           <div>
                             <div>{formatDate(event.dateDebut)}</div>
-                            <div className="text-xs text-slate-400">→ {formatDate(event.dateFin)}</div>
+                            <div className="text-xs text-slate-600">→ {formatDate(event.dateFin)}</div>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell><div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-slate-400" /><span className="text-sm text-slate-200">{typeof event.location === 'string' ? event.location : (event.location?.address || 'Online')}</span></div></TableCell>
-                      <TableCell><div className="flex items-center gap-2"><Users className="w-4 h-4 text-slate-400" /><span className="text-slate-200">{event.participantCount || 0} / {event.capacity}</span></div></TableCell>
+                      <TableCell><div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-slate-400" /><span className="text-sm text-slate-700">{typeof event.location === 'string' ? event.location : (event.location?.address || 'Online')}</span></div></TableCell>
+                      <TableCell><div className="flex items-center gap-2"><Users className="w-4 h-4 text-slate-400" /><span className="text-slate-700">{event.participantCount || 0} / {event.capacity}</span></div></TableCell>
                       <TableCell>
                         <Select value={event.status} onValueChange={(v) => handleStatusChange(event, v)}>
-                          <SelectTrigger className="w-32 h-8 border-slate-600/70 bg-slate-900/70 text-slate-100"><SelectValue /></SelectTrigger>
+                          <SelectTrigger className="w-32 h-8 border-slate-300 bg-white text-slate-900"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="DRAFT">Draft</SelectItem>
                             <SelectItem value="PUBLISHED">Published</SelectItem>
@@ -529,7 +566,7 @@ export default function AdminEvents() {
                       page === currentPage - 2 ||
                       page === currentPage + 2
                     ) {
-                      return <span key={page} className="text-gray-400">...</span>;
+                      return <span key={page} className="text-slate-600">...</span>;
                     }
                     return null;
                   })}
@@ -544,7 +581,7 @@ export default function AdminEvents() {
                   Next
                 </Button>
                 
-                <div className="ml-4 text-sm text-slate-300">
+                <div className="ml-4 text-sm text-slate-600">
                   Page {currentPage} of {totalPages} ({events.length} events)
                 </div>
               </div>

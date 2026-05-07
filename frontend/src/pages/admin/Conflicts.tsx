@@ -102,41 +102,44 @@ export default function AdminConflicts() {
       <div className="admin-conflicts-pro space-y-6 animate-fade-in-up">
         {/* Summary Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="admin-card bg-white border-slate-200">
-            <CardContent className="pt-6">
+          <Card className="shadow-lg relative overflow-hidden" style={{background: '#f59e0b'}}>
+            <div className="absolute -top-8 -right-8 w-32 h-32 bg-amber-400 rounded-full opacity-30"></div>
+            <CardContent className="pt-6 relative z-10">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-amber-100 flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-amber-600" />
+                <div className="w-12 h-12 rounded-lg bg-white/20 flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-slate-900">{pendingConflicts.length}</p>
-                  <p className="text-sm text-slate-600">Pending Conflicts</p>
+                  <p className="text-2xl font-bold text-white">{pendingConflicts.length}</p>
+                  <p className="text-sm text-amber-100">Pending Conflicts</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card className="admin-card bg-white border-slate-200">
-            <CardContent className="pt-6">
+          <Card className="shadow-lg relative overflow-hidden" style={{background: '#10b981'}}>
+            <div className="absolute -top-8 -right-8 w-32 h-32 bg-emerald-400 rounded-full opacity-30"></div>
+            <CardContent className="pt-6 relative z-10">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
-                  <CheckCircle className="w-6 h-6 text-green-600" />
+                <div className="w-12 h-12 rounded-lg bg-white/20 flex items-center justify-center">
+                  <CheckCircle className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-slate-900">{resolvedConflicts.length}</p>
-                  <p className="text-sm text-slate-600">Resolved Conflicts</p>
+                  <p className="text-2xl font-bold text-white">{resolvedConflicts.length}</p>
+                  <p className="text-sm text-emerald-100">Resolved Conflicts</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card className="admin-card bg-white border-slate-200">
-            <CardContent className="pt-6">
+          <Card className="shadow-lg relative overflow-hidden" style={{background: '#3b82f6'}}>
+            <div className="absolute -top-8 -right-8 w-32 h-32 bg-blue-400 rounded-full opacity-30"></div>
+            <CardContent className="pt-6 relative z-10">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
-                  <Building2 className="w-6 h-6 text-blue-600" />
+                <div className="w-12 h-12 rounded-lg bg-white/20 flex items-center justify-center">
+                  <Building2 className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-slate-900">3</p>
-                  <p className="text-sm text-slate-600">Involved Laboratories</p>
+                  <p className="text-2xl font-bold text-white">3</p>
+                  <p className="text-sm text-blue-100">Involved Laboratories</p>
                 </div>
               </div>
             </CardContent>

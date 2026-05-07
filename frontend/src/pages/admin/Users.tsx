@@ -398,21 +398,21 @@ export default function Users() {
     switch (role) {
       case 'ADMIN':
         return (
-          <Badge variant="outline" className="bg-violet-950/35 border-violet-700/50 text-violet-200">
+          <Badge variant="outline" className="bg-violet-100 border-violet-300 text-violet-800">
             <Shield className="w-3 h-3 mr-1" />
             Administrator
           </Badge>
         );
       case 'LABORATORY':
         return (
-          <Badge variant="outline" className="bg-blue-950/35 border-blue-700/50 text-blue-200">
+          <Badge variant="outline" className="bg-blue-100 border-blue-300 text-blue-800">
             <Building2 className="w-3 h-3 mr-1" />
             Laboratory
           </Badge>
         );
       case 'PARTICIPANT':
         return (
-          <Badge variant="outline" className="bg-emerald-950/35 border-emerald-700/50 text-emerald-200">
+          <Badge variant="outline" className="bg-emerald-100 border-emerald-300 text-emerald-800">
             <UsersIcon className="w-3 h-3 mr-1" />
             Participant
           </Badge>
@@ -430,53 +430,64 @@ export default function Users() {
           border: 1px solid #e2e8f0;
           box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
+        .admin-users-pro table thead tr {
+          background-color: #f8fafc;
+          border-bottom: 2px solid #e2e8f0;
+        }
+        .admin-users-pro table tbody tr:hover {
+          background-color: #f8fafc;
+        }
       `}</style>
       <div className="admin-users-pro space-y-6">
         {/* Stats Cards */}
         {stats && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card className="admin-card bg-white">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-slate-500">
+            <Card className="shadow-lg relative overflow-hidden" style={{background: '#6b7280'}}>
+              <div className="absolute -top-8 -right-8 w-32 h-32 bg-slate-400 rounded-full opacity-30"></div>
+              <CardHeader className="pb-3 relative z-10">
+                <CardTitle className="text-sm font-bold text-slate-100 uppercase tracking-wide">
                   Total Users
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-slate-900">{stats.totalUsers}</div>
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold text-white">{stats.totalUsers}</div>
               </CardContent>
             </Card>
-            <Card className="admin-card bg-white">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-slate-500">
+            <Card className="shadow-lg relative overflow-hidden" style={{background: '#10b981'}}>
+              <div className="absolute -top-8 -right-8 w-32 h-32 bg-emerald-400 rounded-full opacity-30"></div>
+              <CardHeader className="pb-3 relative z-10">
+                <CardTitle className="text-sm font-bold text-emerald-100 uppercase tracking-wide">
                   Active
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-emerald-600">
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold text-white">
                   {stats.activeUsers}
                 </div>
               </CardContent>
             </Card>
-            <Card className="admin-card bg-white">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-slate-500">
+            <Card className="shadow-lg relative overflow-hidden" style={{background: '#3b82f6'}}>
+              <div className="absolute -top-8 -right-8 w-32 h-32 bg-blue-400 rounded-full opacity-30"></div>
+              <CardHeader className="pb-3 relative z-10">
+                <CardTitle className="text-sm font-bold text-blue-100 uppercase tracking-wide">
                   Laboratories
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-blue-600">
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold text-white">
                   {stats.laboratoryUsers}
                 </div>
               </CardContent>
             </Card>
-            <Card className="admin-card bg-white">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-slate-500">
+            <Card className="shadow-lg relative overflow-hidden" style={{background: '#a855f7'}}>
+              <div className="absolute -top-8 -right-8 w-32 h-32 bg-purple-400 rounded-full opacity-30"></div>
+              <CardHeader className="pb-3 relative z-10">
+                <CardTitle className="text-sm font-bold text-purple-100 uppercase tracking-wide">
                   Participants
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-violet-600">
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold text-white">
                   {stats.participantUsers}
                 </div>
               </CardContent>
@@ -727,7 +738,7 @@ export default function Users() {
                     page === currentPage - 2 ||
                     page === currentPage + 2
                   ) {
-                    return <span key={page} className="text-gray-400">...</span>;
+                    return <span key={page} className="text-slate-600">...</span>;
                   }
                   return null;
                 })}
