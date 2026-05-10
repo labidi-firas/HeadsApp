@@ -68,6 +68,12 @@ model User {
   refreshToken          String?
   refreshTokenExpiresAt DateTime?
 
+  // Lab team role — only for LABORATORY users
+  // "DELEGUE" = full lab access + can create team members
+  // "SUPERVISEUR" = restricted (no exports)
+  labRole         String? // "DELEGUE" | "SUPERVISEUR"
+  supervisedLabId String? @db.ObjectId // supervisors share this lab; delegués own their Laboratoire
+
   // Timestamps
   lastLogin DateTime?
   createdAt DateTime  @default(now())
@@ -99,6 +105,7 @@ model Laboratoire {
   contactEmail   String
   telephone      String?
   adresse        String?
+  domain         String?  // e.g., "@adwya.com" — email domain for team members
   dateCreation   DateTime @default(now())
 
   prisesEnCharge PriseEnCharge[]

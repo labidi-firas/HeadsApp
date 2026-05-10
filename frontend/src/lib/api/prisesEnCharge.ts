@@ -217,3 +217,11 @@ export async function getPriseEnChargeStats(laboratoireId: string): Promise<Pris
   );
   return response.data.data;
 }
+
+/**
+ * Generate and email a PDF badge to the participant for a validated declaration.
+ */
+export async function sendBadge(id: string): Promise<{ message: string }> {
+  const response = await axiosInstance.post(`/prises-en-charge/${id}/send-badge`);
+  return response.data;
+}

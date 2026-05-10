@@ -27,6 +27,7 @@ import SponsorshipRequests from "./pages/laboratory/SponsorshipRequests";
 import Declare from "./pages/laboratory/Declare";
 import Import from "./pages/laboratory/Import";
 import LaboratoryProfile from "./pages/laboratory/Profile";
+import Team from "./pages/laboratory/Team";
 
 // Participant Pages
 import ParticipantEvents from "./pages/participant/Events";
@@ -140,6 +141,11 @@ function AppRoutes() {
       <Route path="/laboratory/profile" element={
         <ProtectedRoute allowedRoles={['LABORATORY']}>
           <LaboratoryProfile />
+        </ProtectedRoute>
+      } />
+      <Route path="/laboratory/team" element={
+        <ProtectedRoute allowedRoles={['LABORATORY']}>
+          <Team />
         </ProtectedRoute>
       } />
 

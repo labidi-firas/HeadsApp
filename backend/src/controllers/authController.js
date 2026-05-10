@@ -21,6 +21,22 @@ function sanitizeUser(user) {
   return safe;
 }
 
+const LAB_SELECT = { id: true, nomLaboratoire: true, contactEmail: true, telephone: true, adresse: true, domain: true };
+
+async function attachLabToUser(user) {
+  if (user.role !== 'LABORATORY') return;
+  let lab = null;
+  if (user.labRole === 'SUPERVISEUR' && user.supervisedLabId) {
+    lab = await prisma.laboratoire.findUnique({ where: { id: user.supervisedLabId }, select: LAB_SELECT });
+  } else {
+    lab = await prisma.laboratoire.findUnique({ where: { userId: user.id }, select: LAB_SELECT });
+  }
+  if (lab) {
+    user.laboratoireId = lab.id;
+    user.laboratoire = lab;
+  }
+}
+
 // ─── FLOW A — Signup + email verification ────────────────────────────────────
 
 /**
@@ -221,25 +237,7 @@ exports.login = async (req, res) => {
       },
     });
 
-    // If user is LABORATORY, fetch the associated laboratoire
-    if (user.role === 'LABORATORY') {
-      const laboratoire = await prisma.laboratoire.findUnique({
-        where: { userId: user.id },
-        select: {
-          id: true,
-          nomLaboratoire: true,
-          contactEmail: true,
-          telephone: true,
-          adresse: true,
-        },
-      });
-
-      if (laboratoire) {
-        user.laboratoireId = laboratoire.id;
-        user.laboratoire = laboratoire;
-      }
-    }
-
+    await attachLabToUser(user);
     const token = accessToken;
 
     res.status(200).json({
@@ -307,24 +305,7 @@ exports.refresh = async (req, res) => {
       },
     });
 
-    // If user is LABORATORY, fetch the associated laboratoire
-    if (matchedUser.role === 'LABORATORY') {
-      const laboratoire = await prisma.laboratoire.findUnique({
-        where: { userId: matchedUser.id },
-        select: {
-          id: true,
-          nomLaboratoire: true,
-          contactEmail: true,
-          telephone: true,
-          adresse: true,
-        },
-      });
-
-      if (laboratoire) {
-        matchedUser.laboratoireId = laboratoire.id;
-        matchedUser.laboratoire = laboratoire;
-      }
-    }
+    await attachLabToUser(matchedUser);
 
     res.status(200).json({
       success: true,
@@ -364,25 +345,7 @@ exports.completeProfile = async (req, res) => {
       },
     });
 
-    // If user is LABORATORY, fetch the associated laboratoire
-    if (user.role === 'LABORATORY') {
-      const laboratoire = await prisma.laboratoire.findUnique({
-        where: { userId: user.id },
-        select: {
-          id: true,
-          nomLaboratoire: true,
-          contactEmail: true,
-          telephone: true,
-          adresse: true,
-        },
-      });
-
-      if (laboratoire) {
-        user.laboratoireId = laboratoire.id;
-        user.laboratoire = laboratoire;
-      }
-    }
-
+    await attachLabToUser(user);
     const token = generateTokenAndSetCookie(res, user);
 
     res.status(200).json({
@@ -657,25 +620,7 @@ exports.getProfile = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    // If user is LABORATORY, fetch the associated laboratoire
-    if (user.role === 'LABORATORY') {
-      const laboratoire = await prisma.laboratoire.findUnique({
-        where: { userId: userId },
-        select: {
-          id: true,
-          nomLaboratoire: true,
-          contactEmail: true,
-          telephone: true,
-          adresse: true,
-        },
-      });
-
-      if (laboratoire) {
-        user.laboratoireId = laboratoire.id;
-        user.laboratoire = laboratoire;
-      }
-    }
-
+    await attachLabToUser(user);
     res.json({ success: true, data: { user } });
   } catch (error) {
     console.error('❌ [AuthController] Get profile error:', error);

@@ -71,8 +71,20 @@ export interface CreateUserData {
   contactEmail?: string;
   telephone?: string;
   adresse?: string;
+  domain?: string;
   // Optional custom password
   customPassword?: string;
+}
+
+export interface TeamMember {
+  id: string;
+  nom: string;
+  prenom: string;
+  email: string;
+  labRole: 'SUPERVISEUR';
+  statut: string;
+  createdAt: string;
+  lastLogin?: string;
 }
 
 export interface UpdateUserData extends Partial<CreateUserData> {
@@ -192,6 +204,22 @@ export async function createLaboratoryFromExternalRequest(
     ...response.data.data,
     message: response.data.message,
   };
+}
+
+// ─── Team Member API (Delegué only) ──────────────────────────────────────────
+
+export async function getTeamMembers(): Promise<TeamMember[]> {
+  const response = await axiosInstance.get(`${API_URL}/team-members`);
+  return response.data.data;
+}
+
+export async function createTeamMember(data: { nom: string; prenom: string; email: string }): Promise<{ message: string }> {
+  const response = await axiosInstance.post(`${API_URL}/team-member`, data);
+  return response.data;
+}
+
+export async function deleteTeamMember(id: string): Promise<void> {
+  await axiosInstance.delete(`${API_URL}/team-member/${id}`);
 }
 
 /**

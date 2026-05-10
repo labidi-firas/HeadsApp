@@ -70,6 +70,7 @@ exports.getAllUsers = async (req, res) => {
           id: true, nom: true, prenom: true, email: true, phone: true,
           fonction: true, specialite: true, role: true,
           statut: true, isVerified: true, createdAt: true,
+          labRole: true, supervisedLabId: true,
         },
         orderBy: { [sortBy]: sortOrder },
         take: parseInt(limit),
@@ -82,11 +83,19 @@ exports.getAllUsers = async (req, res) => {
     const usersWithDetails = await Promise.all(
       users.map(async (user) => {
         if (user.role === 'LABORATORY') {
-          const lab = await prisma.laboratoire.findFirst({
-            where: { userId: user.id },
-            select: { nomLaboratoire: true, contactEmail: true, telephone: true, adresse: true },
-          });
-          return { ...user, laboratoire: lab };
+          let lab = null;
+          if (user.labRole === 'SUPERVISEUR' && user.supervisedLabId) {
+            lab = await prisma.laboratoire.findUnique({
+              where: { id: user.supervisedLabId },
+              select: { id: true, nomLaboratoire: true, contactEmail: true, telephone: true, adresse: true, domain: true },
+            });
+          } else {
+            lab = await prisma.laboratoire.findFirst({
+              where: { userId: user.id },
+              select: { id: true, nomLaboratoire: true, contactEmail: true, telephone: true, adresse: true, domain: true },
+            });
+          }
+          return { ...user, laboratoire: lab, laboratoireId: lab?.id || null };
         }
         return user;
       })
@@ -401,7 +410,7 @@ exports.createUser = async (req, res) => {
   try {
     const {
       nom, prenom, email, phone, fonction, specialite, role,
-      nomLaboratoire, contactEmail, telephone, adresse,
+      nomLaboratoire, contactEmail, telephone, adresse, domain,
       customPassword,
     } = req.body;
 
@@ -454,8 +463,11 @@ exports.createUser = async (req, res) => {
           contactEmail: contactEmail || email,
           telephone: telephone?.trim() || null,
           adresse: adresse?.trim() || null,
+          domain: domain ? (domain.startsWith('@') ? domain.toLowerCase().trim() : '@' + domain.toLowerCase().trim()) : null,
         },
       });
+      // Mark as delegué
+      await prisma.user.update({ where: { id: user.id }, data: { labRole: 'DELEGUE' } });
     }
 
     let emailSent = false;
@@ -616,6 +628,140 @@ exports.resetPassword = async (req, res) => {
     });
   } catch (error) {
     console.error('Error resetting password:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ─── POST /api/users/team-member ────────────────────────────────────────────
+// Delegué creates a supervisor account under the same laboratory.
+exports.createTeamMember = async (req, res) => {
+  try {
+    const requestingUser = req.user; // injected by verifyToken
+
+    // Only DELEGUE lab users may create team members
+    if (requestingUser.role !== 'LABORATORY' || requestingUser.labRole === 'SUPERVISEUR') {
+      return res.status(403).json({ success: false, message: 'Only the laboratory delegué can create team members' });
+    }
+
+    // Find the delegué's laboratory
+    const lab = await prisma.laboratoire.findUnique({ where: { userId: requestingUser.id } });
+    if (!lab) {
+      return res.status(404).json({ success: false, message: 'Laboratory profile not found' });
+    }
+
+    const { nom, prenom, email } = req.body;
+    if (!nom || !prenom || !email) {
+      return res.status(400).json({ success: false, message: 'nom, prenom and email are required' });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ success: false, message: 'Invalid email format' });
+    }
+
+    // Enforce domain restriction
+    if (lab.domain) {
+      const expectedDomain = lab.domain.toLowerCase();
+      if (!email.toLowerCase().endsWith(expectedDomain)) {
+        return res.status(400).json({
+          success: false,
+          message: `Email must use the laboratory domain ${expectedDomain}`,
+        });
+      }
+    }
+
+    const existing = await prisma.user.findFirst({ where: { email: email.toLowerCase() } });
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'An account with this email already exists' });
+    }
+
+    const plainPassword = generatePassword();
+    const hashedPassword = await bcrypt.hash(plainPassword, 10);
+
+    const supervisor = await prisma.user.create({
+      data: {
+        nom: nom.trim(),
+        prenom: prenom.trim(),
+        email: email.toLowerCase().trim(),
+        password: hashedPassword,
+        role: 'LABORATORY',
+        labRole: 'SUPERVISEUR',
+        supervisedLabId: lab.id,
+        statut: 'ACTIVE',
+        isVerified: true,
+      },
+    });
+
+    let emailSent = false;
+    try {
+      await sendAccountCreationCredentials(supervisor.email, `${supervisor.prenom} ${supervisor.nom}`, plainPassword, 'SUPERVISEUR');
+      emailSent = true;
+    } catch (emailError) {
+      console.error('❌ Team member email error:', emailError);
+    }
+
+    res.status(201).json({
+      success: true,
+      message: emailSent
+        ? 'Team member account created. Credentials sent by email.'
+        : 'Account created but email could not be sent.',
+      data: {
+        id: supervisor.id,
+        nom: supervisor.nom,
+        prenom: supervisor.prenom,
+        email: supervisor.email,
+        labRole: supervisor.labRole,
+        laboratoireId: lab.id,
+        emailSent,
+      },
+    });
+  } catch (error) {
+    console.error('Error creating team member:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ─── GET /api/users/team-members ────────────────────────────────────────────
+// Delegué lists supervisors under their laboratory.
+exports.getTeamMembers = async (req, res) => {
+  try {
+    const requestingUser = req.user;
+    if (requestingUser.role !== 'LABORATORY' || requestingUser.labRole === 'SUPERVISEUR') {
+      return res.status(403).json({ success: false, message: 'Only the laboratory delegué can view team members' });
+    }
+    const lab = await prisma.laboratoire.findUnique({ where: { userId: requestingUser.id } });
+    if (!lab) return res.status(404).json({ success: false, message: 'Laboratory not found' });
+
+    const members = await prisma.user.findMany({
+      where: { supervisedLabId: lab.id, role: 'LABORATORY' },
+      select: { id: true, nom: true, prenom: true, email: true, labRole: true, statut: true, createdAt: true, lastLogin: true },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    res.json({ success: true, data: members });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ─── DELETE /api/users/team-member/:id ───────────────────────────────────────
+exports.deleteTeamMember = async (req, res) => {
+  try {
+    const requestingUser = req.user;
+    if (requestingUser.role !== 'LABORATORY' || requestingUser.labRole === 'SUPERVISEUR') {
+      return res.status(403).json({ success: false, message: 'Only the laboratory delegué can remove team members' });
+    }
+    const lab = await prisma.laboratoire.findUnique({ where: { userId: requestingUser.id } });
+    if (!lab) return res.status(404).json({ success: false, message: 'Laboratory not found' });
+
+    const member = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!member || member.supervisedLabId !== lab.id) {
+      return res.status(404).json({ success: false, message: 'Team member not found' });
+    }
+
+    await prisma.user.delete({ where: { id: req.params.id } });
+    res.json({ success: true, message: 'Team member removed' });
+  } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 };

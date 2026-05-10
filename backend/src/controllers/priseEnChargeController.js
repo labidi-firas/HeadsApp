@@ -1,4 +1,6 @@
 const prisma = require('../config/database');
+const { generateBadge } = require('../services/badgeService');
+const { sendBadgeEmail } = require('../config/email');
 const {
   normalizeName,
   normalizeEmail,
@@ -1916,6 +1918,90 @@ exports.getModelStatus = async (req, res) => {
     res.status(200).json({ success: true, data: status });
   } catch (error) {
     res.status(200).json({ success: true, data: { trained: false, samples: 0, minSamples: 10, modelUsed: 'weighted', accuracy: null } });
+  }
+};
+
+/**
+ * POST /api/prises-en-charge/:id/send-badge
+ * Generate a PDF badge and send it by email to the participant.
+ * Only allowed for validated (VALIDE) declarations.
+ */
+exports.sendBadge = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const pec = await prisma.priseEnCharge.findUnique({
+      where: { id },
+      include: { event: true, laboratoire: true },
+    });
+
+    if (!pec) {
+      return res.status(404).json({ success: false, message: 'Declaration not found' });
+    }
+
+    if (pec.statut !== 'valide' && pec.statut !== 'VALIDE') {
+      return res.status(400).json({
+        success: false,
+        message: 'Badge can only be sent for validated declarations',
+      });
+    }
+
+    if (!pec.email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Participant email is required to send the badge',
+      });
+    }
+
+    const eventName = pec.event?.nom || '';
+    const eventDate = pec.event?.dateDebut
+      ? new Date(pec.event.dateDebut).toLocaleDateString('fr-FR', {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+        })
+      : '';
+    const eventLocation = (() => {
+      const loc = pec.event?.location;
+      if (!loc) return '';
+      if (typeof loc === 'string') return loc;
+      if (typeof loc === 'object') return loc.name || loc.city || loc.address || '';
+      return '';
+    })();
+    const laboratoryName = pec.laboratoire?.nom || pec.laboratoire?.name || '';
+
+    const badgeBuffer = await generateBadge({
+      prenom: pec.prenom,
+      nom: pec.nom,
+      email: pec.email,
+      specialite: pec.specialite || '',
+      eventName,
+      eventDate,
+      eventLocation,
+      laboratoryName,
+      priseEnChargeId: id,
+    });
+
+    await sendBadgeEmail(
+      pec.email,
+      `${pec.prenom} ${pec.nom}`,
+      eventName,
+      eventDate,
+      laboratoryName,
+      badgeBuffer,
+    );
+
+    console.log(`✅ [Badge] Sent to ${pec.email} for declaration ${id}`);
+
+    res.status(200).json({
+      success: true,
+      message: `Badge sent to ${pec.email}`,
+    });
+  } catch (error) {
+    console.error('❌ [Badge] Error sending badge:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to generate or send badge',
+      error: error.message,
+    });
   }
 };
 

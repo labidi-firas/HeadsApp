@@ -11,6 +11,11 @@ const { authorizeRoles } = require('../middleware/roleCheck');
 // Public endpoint - Get laboratories (no auth required)
 router.get('/laboratories/public', userController.getPublicLaboratories);
 
+// Team management — delegué creates/lists/removes supervisors for their lab
+router.get('/team-members', verifyToken, authorizeRoles(['LABORATORY']), userController.getTeamMembers);
+router.post('/team-member', verifyToken, authorizeRoles(['LABORATORY']), userController.createTeamMember);
+router.delete('/team-member/:id', verifyToken, authorizeRoles(['LABORATORY']), userController.deleteTeamMember);
+
 // Get user statistics
 router.get('/stats', verifyToken, authorizeRoles(['ADMIN']), userController.getStats);
 

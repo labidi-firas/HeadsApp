@@ -503,7 +503,95 @@ const sendNewLaboratoryRequestToAdmins = async (adminEmails, payload) => {
   });
 };
 
-//  Exports 
+/**
+ * Send an event access badge to a participant via email.
+ * @param {string} email - Recipient email
+ * @param {string} userName - Full name of the participant
+ * @param {string} eventName
+ * @param {string} eventDate
+ * @param {string} laboratoryName
+ * @param {Buffer} badgePdfBuffer - The badge PDF as a Buffer
+ */
+const sendBadgeEmail = async (email, userName, eventName, eventDate, laboratoryName, badgePdfBuffer) => {
+  const trans = await transporterPromise;
+
+  const safeEvent = eventName || 'the event';
+  const safeLab = laboratoryName || 'your laboratory';
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8" />
+      <style>
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #f1f5f9; }
+        .wrapper { max-width: 560px; margin: 40px auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(15,23,42,0.10); }
+        .header { background: linear-gradient(135deg, #0f172a 0%, #0c1445 50%, #1e1b4b 100%); padding: 32px 36px; }
+        .header h1 { margin: 0; color: #fff; font-size: 22px; font-weight: 700; }
+        .header p  { margin: 6px 0 0; color: #7dd3fc; font-size: 13px; }
+        .badge-strip { background: linear-gradient(90deg, #0891b2, #0284c7); height: 4px; }
+        .body { padding: 32px 36px; }
+        .body p { color: #374151; font-size: 14px; line-height: 1.7; margin: 0 0 14px; }
+        .highlight { background: #f0f9ff; border-left: 4px solid #0891b2; border-radius: 8px; padding: 14px 18px; margin: 18px 0; }
+        .highlight strong { color: #0284c7; }
+        .info-row { display: flex; align-items: center; gap: 8px; color: #475569; font-size: 13px; margin: 8px 0; }
+        .footer { background: #f8fafc; padding: 20px 36px; border-top: 1px solid #e2e8f0; }
+        .footer p { color: #94a3b8; font-size: 12px; margin: 0; }
+      </style>
+    </head>
+    <body>
+      <div class="wrapper">
+        <div class="header">
+          <h1>🏅 Your Event Badge</h1>
+          <p>HeadsApp — Sponsorship Management Platform</p>
+        </div>
+        <div class="badge-strip"></div>
+        <div class="body">
+          <p>Dear <strong>${userName}</strong>,</p>
+          <p>We are pleased to inform you that your sponsorship has been approved. Please find your official access badge attached to this email.</p>
+
+          <div class="highlight">
+            <div class="info-row">📅 <span>Event: <strong>${safeEvent}</strong></span></div>
+            <div class="info-row">🗓️ <span>Date: <strong>${eventDate || '—'}</strong></span></div>
+            <div class="info-row">🏢 <span>Sponsored by: <strong>${safeLab}</strong></span></div>
+          </div>
+
+          <p>Please present your badge (printed or digital) at the event entrance. The QR code on your badge will be scanned for quick verification.</p>
+          <p>We look forward to welcoming you!</p>
+        </div>
+        <div class="footer">
+          <p>This email was sent by HeadsApp on behalf of ${safeLab}. Do not reply to this email.</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const mailOptions = {
+    from: `HeadsApp <${process.env.EMAIL_USER || 'noreply@headsapp.com'}>`,
+    to: email,
+    subject: `🏅 Your Access Badge — ${safeEvent}`,
+    html,
+    attachments: [
+      {
+        filename: `badge_${userName.replace(/\s+/g, '_')}_${safeEvent.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 30)}.pdf`,
+        content: badgePdfBuffer,
+        contentType: 'application/pdf',
+      },
+    ],
+  };
+
+  try {
+    const info = await trans.sendMail(mailOptions);
+    console.log('✅ Badge email sent:', info.messageId);
+    return info;
+  } catch (error) {
+    console.error('❌ Badge email error:', error);
+    throw new Error("Erreur lors de l'envoi du badge par email");
+  }
+};
+
+//  Exports
 module.exports = {
   sendEmail,
   sendPasswordResetEmail,
@@ -518,5 +606,6 @@ module.exports = {
   sendSponsorshipApprovedEmail,
   sendSponsorshipRejectedEmail,
   sendNewLaboratoryRequestToAdmins,
+  sendBadgeEmail,
   transporter,
 };

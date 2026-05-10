@@ -40,6 +40,8 @@ function mapBackendUser(raw: Record<string, unknown>): User {
     address: raw.address as string | undefined,
     statut: (raw.statut as string) || 'ACTIVE',
     role: (raw.role as UserRole) || 'PARTICIPANT',
+    labRole: raw.labRole as any,
+    supervisedLabId: raw.supervisedLabId as string | undefined,
     dateInscription: raw.dateInscription as string | undefined,
     statutInscription: raw.statutInscription as string | undefined,
     biographie: raw.biographie as string | undefined,

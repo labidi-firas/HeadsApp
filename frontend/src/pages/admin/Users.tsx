@@ -246,6 +246,7 @@ export default function Users() {
         contactEmail: '',
         telephone: '',
         adresse: '',
+        domain: '',
         customPassword: '',
       });
       setErrors({});
@@ -923,6 +924,26 @@ export default function Users() {
                         rows={3}
                         placeholder="Full laboratory address"
                       />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        Team Email Domain
+                        <span className="text-xs text-muted-foreground font-normal">(optional)</span>
+                      </Label>
+                      <div className="flex items-center border rounded-md overflow-hidden focus-within:ring-2 focus-within:ring-primary/30">
+                        <span className="px-3 py-2 bg-muted text-sm text-muted-foreground border-r">@</span>
+                        <Input
+                          className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                          value={(formData.domain || '').replace(/^@/, '')}
+                          onChange={(e) =>
+                            setFormData({ ...formData, domain: e.target.value ? '@' + e.target.value.replace(/^@/, '') : '' })
+                          }
+                          placeholder="adwya.com"
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Supervisors created by this lab must use this email domain (e.g. user@adwya.com).
+                      </p>
                     </div>
                   </div>
                 )}

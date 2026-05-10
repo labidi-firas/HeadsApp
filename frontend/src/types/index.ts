@@ -4,6 +4,8 @@ export type UserRole = 'ADMIN' | 'LABORATORY' | 'PARTICIPANT';
 
 // ─── User ─────────────────────────────────────────────────────────────────────
 
+export type LabRole = 'DELEGUE' | 'SUPERVISEUR';
+
 export interface User {
   id: string;
   nom: string;
@@ -14,6 +16,8 @@ export interface User {
   address?: string;
   statut: string;           // ACTIVE | INACTIVE | BANNED
   role: UserRole;
+  labRole?: LabRole;        // For LABORATORY users only
+  supervisedLabId?: string; // For SUPERVISEUR: the lab they belong to
   dateInscription?: string;
   statutInscription?: string;
   biographie?: string;
@@ -38,6 +42,7 @@ export interface Laboratoire {
   contactEmail: string;
   telephone?: string;
   adresse?: string;
+  domain?: string;          // e.g. "@adwya.com" — enforced on team member emails
 }
 
 // ─── Event ────────────────────────────────────────────────────────────────────

@@ -113,6 +113,18 @@ router.get(
 );
 
 /**
+ * @route   POST /api/prises-en-charge/:id/send-badge
+ * @desc    Generate a PDF badge and email it to the participant
+ * @access  Private (Laboratory or Admin)
+ */
+router.post(
+  '/:id/send-badge',
+  verifyToken,
+  authorizeRoles(['LABORATORY', 'ADMIN']),
+  priseEnChargeController.sendBadge
+);
+
+/**
  * @route   POST /api/prises-en-charge/:id/feedback
  * @desc    Send validate/reject decision to AI for learning
  * @access  Private (Laboratory or Admin)

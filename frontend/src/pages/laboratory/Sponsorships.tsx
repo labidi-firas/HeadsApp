@@ -31,11 +31,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Plus, Upload, ArrowLeft, CheckCircle, XCircle, Edit, Loader2, Trash2, Save, Download, FileText, Brain, Search } from 'lucide-react';
+import { Plus, Upload, ArrowLeft, CheckCircle, XCircle, Edit, Loader2, Trash2, Save, Download, FileText, Brain, Search, Badge } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
-import { getPrisesEnChargeByLab, deletePriseEnCharge, updatePriseEnCharge, bulkDeletePrisesEnCharge, runAIMatching, bulkRunAIMatching, sendAIFeedback, getAIModelStatus, type AIMatchResult, type ModelStatus } from '@/lib/api/prisesEnCharge';
+import { getPrisesEnChargeByLab, deletePriseEnCharge, updatePriseEnCharge, bulkDeletePrisesEnCharge, runAIMatching, bulkRunAIMatching, sendAIFeedback, getAIModelStatus, sendBadge, type AIMatchResult, type ModelStatus } from '@/lib/api/prisesEnCharge';
 import { getEventById, getAllEvents } from '@/lib/api/events';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -179,6 +179,8 @@ export default function Sponsorships() {
   const [isBulkRunningAI, setIsBulkRunningAI] = useState(false);
   const [aiResult, setAiResult] = useState<AIMatchResult | null>(null);
   const [modelStatus, setModelStatus] = useState<ModelStatus | null>(null);
+  const [isSendingBadge, setIsSendingBadge] = useState(false);
+  const [badgeSentIds, setBadgeSentIds] = useState<Set<string>>(new Set());
 
   const editForm = useForm<z.infer<typeof editSchema>>({
     resolver: zodResolver(editSchema),
@@ -400,16 +402,16 @@ export default function Sponsorships() {
     if (!selectedSponsorship) return;
     try {
       await updatePriseEnCharge(selectedSponsorship.id, { statut: 'valide' });
+      const updatedSponsorship = { ...selectedSponsorship, status: 'validated' as const };
       setSponsorships(prev => prev.map(s =>
-        s.id === selectedSponsorship.id ? { ...s, status: 'validated' } : s
+        s.id === selectedSponsorship.id ? updatedSponsorship : s
       ));
+      setSelectedSponsorship(updatedSponsorship);
       // Send positive feedback to AI (best-effort, don't block UI)
       sendAIFeedback(selectedSponsorship.id, 1)
         .then(() => getAIModelStatus().then(setModelStatus).catch(() => {}))
         .catch(() => {});
-      toast.success('Declaration validated — AI is learning from this decision');
-      setIsDetailOpen(false);
-      setSelectedSponsorship(null);
+      toast.success('Declaration validated — send the badge to the participant below');
     } catch {
       toast.error('Erreur lors de la validation');
     }
@@ -431,6 +433,19 @@ export default function Sponsorships() {
       setSelectedSponsorship(null);
     } catch {
       toast.error('Erreur lors du rejet');
+    }
+  };
+
+  const handleSendBadge = async (sponsorship: Sponsorship) => {
+    setIsSendingBadge(true);
+    try {
+      await sendBadge(sponsorship.id);
+      setBadgeSentIds(prev => new Set(prev).add(sponsorship.id));
+      toast.success(`Badge sent to ${sponsorship.participant.email || 'participant'}`);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Failed to send badge');
+    } finally {
+      setIsSendingBadge(false);
     }
   };
 
@@ -894,14 +909,18 @@ export default function Sponsorships() {
           </Button>
           
           <div className="flex gap-3">
-            <Button variant="outline" onClick={handleExportExcel}>
-              <Download className="w-4 h-4 mr-2" />
-              Export Excel
-            </Button>
-            <Button variant="outline" onClick={handleExportPdf}>
-              <FileText className="w-4 h-4 mr-2" />
-              Export PDF
-            </Button>
+            {user?.labRole !== 'SUPERVISEUR' && (
+              <>
+                <Button variant="outline" onClick={handleExportExcel}>
+                  <Download className="w-4 h-4 mr-2" />
+                  Export Excel
+                </Button>
+                <Button variant="outline" onClick={handleExportPdf}>
+                  <FileText className="w-4 h-4 mr-2" />
+                  Export PDF
+                </Button>
+              </>
+            )}
             <Button variant="outline" onClick={() => navigate(`/import?eventId=${eventId}`)}>
               <Upload className="w-4 h-4 mr-2" />
               Import
@@ -1027,6 +1046,52 @@ export default function Sponsorships() {
                       <CheckCircle className="w-4 h-4 mr-2" />
                       Validate
                     </Button>
+                  </div>
+                )}
+
+                {selectedSponsorship.status === 'validated' && (
+                  <div className="pt-4 border-t space-y-3">
+                    {/* Validated status banner */}
+                    <div className="flex items-center gap-2 px-4 py-2 rounded-lg" style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.2)' }}>
+                      <CheckCircle className="w-4 h-4 shrink-0" style={{ color: '#16a34a' }} />
+                      <span className="text-sm font-medium" style={{ color: '#15803d' }}>This declaration has been validated</span>
+                    </div>
+
+                    {/* Badge send card */}
+                    <div className="rounded-xl overflow-hidden" style={{ border: '1.5px solid rgba(8,145,178,0.3)', boxShadow: '0 2px 12px rgba(8,145,178,0.08)' }}>
+                      <div className="px-5 py-4 flex items-center gap-4" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #0c1445 60%, #1e1b4b 100%)' }}>
+                        <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'rgba(8,145,178,0.2)', border: '1px solid rgba(8,145,178,0.3)' }}>
+                          <Badge className="w-6 h-6" style={{ color: '#38bdf8' }} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold" style={{ color: '#ffffff' }}>Send Access Badge</p>
+                          <p className="text-xs mt-0.5" style={{ color: '#94a3b8' }}>
+                            A PDF badge with QR code will be emailed to{' '}
+                            <span style={{ color: '#38bdf8' }}>{selectedSponsorship.participant.email || 'participant'}</span>
+                          </p>
+                        </div>
+                        <Button
+                          onClick={() => handleSendBadge(selectedSponsorship)}
+                          disabled={isSendingBadge || badgeSentIds.has(selectedSponsorship.id)}
+                          style={{
+                            background: badgeSentIds.has(selectedSponsorship.id)
+                              ? 'linear-gradient(135deg, #16a34a, #15803d)'
+                              : 'linear-gradient(135deg, #0891b2, #0284c7)',
+                            color: '#fff',
+                            border: 'none',
+                            minWidth: '140px',
+                          }}
+                        >
+                          {isSendingBadge ? (
+                            <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Sending…</>
+                          ) : badgeSentIds.has(selectedSponsorship.id) ? (
+                            <><CheckCircle className="w-4 h-4 mr-2" />Badge Sent ✓</>
+                          ) : (
+                            <><Badge className="w-4 h-4 mr-2" />Send Badge</>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>

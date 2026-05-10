@@ -13,6 +13,7 @@ import {
   User,
   UserPlus,
   FlaskConical,
+  UsersRound,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -28,6 +29,7 @@ const navItems: NavItem[] = [
   { icon: Calendar,        label: 'Events',                path: '/laboratory/events',         roles: ['LABORATORY'] },
   { icon: UserPlus,        label: 'Sponsorship Requests',  path: '/sponsorship-requests',      roles: ['LABORATORY'] },
   { icon: FileText,        label: 'Sponsorships',          path: '/sponsorships',              roles: ['LABORATORY'] },
+  { icon: UsersRound,      label: 'My Team',               path: '/laboratory/team',           roles: ['LABORATORY'] },
   { icon: User,            label: 'Profile',               path: '/laboratory/profile',        roles: ['LABORATORY'] },
   { icon: Calendar,        label: 'Events',                path: '/participant/events',        roles: ['PARTICIPANT'] },
   { icon: ListChecks,      label: 'My Registrations',      path: '/participant/registrations', roles: ['PARTICIPANT'] },
@@ -46,6 +48,7 @@ const DARK_ICON_MAP: Record<string, { bg: string; color: string }> = {
   'Events':                 { bg: 'rgba(34,211,238,0.18)',  color: '#67e8f9' },
   'Sponsorship Requests':   { bg: 'rgba(167,139,250,0.18)', color: '#c4b5fd' },
   'Sponsorships':           { bg: 'rgba(52,211,153,0.18)',  color: '#6ee7b7' },
+  'My Team':                { bg: 'rgba(52,211,153,0.18)',  color: '#6ee7b7' },
   'Profile':                { bg: 'rgba(251,191,36,0.18)',  color: '#fcd34d' },
   'My Registrations':       { bg: 'rgba(129,140,248,0.18)', color: '#a5b4fc' },
   'Official Participants':  { bg: 'rgba(52,211,153,0.18)',  color: '#6ee7b7' },
@@ -60,6 +63,7 @@ const LIGHT_ICON_MAP: Record<string, { bg: string; color: string; activeBg: stri
   'Events':                 { bg: '#ccfbf1', color: '#0f766e', activeBg: '#99f6e4', activeColor: '#134e4a', glow: 'rgba(15,118,110,0.2)' },
   'Sponsorship Requests':   { bg: '#ede9fe', color: '#6d28d9', activeBg: '#ddd6fe', activeColor: '#4c1d95', glow: 'rgba(109,40,217,0.2)' },
   'Sponsorships':           { bg: '#d1fae5', color: '#047857', activeBg: '#a7f3d0', activeColor: '#064e3b', glow: 'rgba(4,120,87,0.2)'  },
+  'My Team':                { bg: '#d1fae5', color: '#047857', activeBg: '#a7f3d0', activeColor: '#064e3b', glow: 'rgba(4,120,87,0.2)'  },
   'Profile':                { bg: '#fef3c7', color: '#b45309', activeBg: '#fde68a', activeColor: '#78350f', glow: 'rgba(180,83,9,0.2)'  },
   'My Registrations':       { bg: '#e0e7ff', color: '#4338ca', activeBg: '#c7d2fe', activeColor: '#312e81', glow: 'rgba(67,56,202,0.2)' },
   'Official Participants':  { bg: '#d1fae5', color: '#047857', activeBg: '#a7f3d0', activeColor: '#064e3b', glow: 'rgba(4,120,87,0.2)'  },
@@ -81,7 +85,12 @@ export function AppSidebar({ variant = 'default' }: AppSidebarProps) {
   const isLab = variant === 'laboratory-dashboard' || variant === 'participant-dashboard';
   const roleLabel = variant === 'participant-dashboard' ? 'Participant' : 'Laboratory';
 
-  const filteredItems = navItems.filter(item => user && item.roles.includes(user.role));
+  const filteredItems = navItems.filter(item => {
+    if (!user || !item.roles.includes(user.role)) return false;
+    // "My Team" is only visible to delegués, not supervisors
+    if (item.label === 'My Team' && (user as any).labRole === 'SUPERVISEUR') return false;
+    return true;
+  });
   const handleLogout = () => { logout(); navigate('/'); };
   const goToProfile = () => {
     if (user?.role === 'PARTICIPANT') navigate('/participant/profile');

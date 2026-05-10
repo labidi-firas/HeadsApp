@@ -158,96 +158,263 @@ function Header() {
   );
 }
 
+// ─── Medical Animated Visual (right panel of hero) ───────────────────────────
+function MedicalHeroVisual() {
+  return (
+    <div style={{ position: 'relative', width: '100%', maxWidth: 480, height: 480, flexShrink: 0 }}>
+      {/* Outer rotating ring */}
+      <div style={{
+        position: 'absolute', inset: 0, borderRadius: '50%',
+        border: '1px solid rgba(37,99,235,0.2)',
+        animation: 'heroSpin 22s linear infinite',
+      }}>
+        {[
+          { angle: 0,   icon: '🧬', label: 'DNA', color: '#60a5fa' },
+          { angle: 72,  icon: '🫀', label: 'Cardio', color: '#f472b6' },
+          { angle: 144, icon: '🧪', label: 'Lab', color: '#34d399' },
+          { angle: 216, icon: '🩺', label: 'Clinical', color: '#a78bfa' },
+          { angle: 288, icon: '🧠', label: 'Neuro', color: '#fbbf24' },
+        ].map(({ angle, icon, label, color }) => {
+          const rad = (angle * Math.PI) / 180;
+          const r = 220;
+          const x = 50 + (r / 2 / 2.4) * Math.cos(rad);
+          const y = 50 + (r / 2 / 2.4) * Math.sin(rad);
+          return (
+            <div key={label} style={{
+              position: 'absolute',
+              left: `${x}%`, top: `${y}%`,
+              transform: 'translate(-50%, -50%)',
+              animation: `heroSpinR 22s linear infinite`,
+            }}>
+              <div style={{
+                width: 52, height: 52, borderRadius: 16,
+                background: `linear-gradient(135deg, ${color}22, ${color}11)`,
+                border: `1px solid ${color}44`,
+                backdropFilter: 'blur(8px)',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                gap: 2,
+                boxShadow: `0 8px 24px ${color}22`,
+              }}>
+                <span style={{ fontSize: 20 }}>{icon}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Middle ring */}
+      <div style={{
+        position: 'absolute', inset: '14%', borderRadius: '50%',
+        border: '1px dashed rgba(8,145,178,0.25)',
+        animation: 'heroSpinR 15s linear infinite',
+      }} />
+
+      {/* Inner ring */}
+      <div style={{
+        position: 'absolute', inset: '28%', borderRadius: '50%',
+        border: '1px solid rgba(20,184,166,0.2)',
+        animation: 'heroSpin 10s linear infinite',
+      }}>
+        {[
+          { angle: 0,   bg: '#0891b2', icon: '⚕' },
+          { angle: 120, bg: '#7c3aed', icon: '✚' },
+          { angle: 240, bg: '#059669', icon: '◎' },
+        ].map(({ angle, bg, icon }) => {
+          const rad = (angle * Math.PI) / 180;
+          const r = 0.36;
+          const x = 50 + r * 100 * Math.cos(rad);
+          const y = 50 + r * 100 * Math.sin(rad);
+          return (
+            <div key={angle} style={{
+              position: 'absolute', left: `${x}%`, top: `${y}%`,
+              transform: 'translate(-50%,-50%)',
+              animation: `heroSpinR 10s linear infinite`,
+            }}>
+              <div style={{
+                width: 32, height: 32, borderRadius: '50%',
+                background: `${bg}cc`, border: `1px solid ${bg}`,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 13, color: 'white',
+                boxShadow: `0 4px 16px ${bg}66`,
+              }}>{icon}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Core */}
+      <div style={{
+        position: 'absolute', inset: '38%', borderRadius: '50%',
+        background: 'linear-gradient(135deg, #0891b2, #14b8a6, #2563eb)',
+        boxShadow: '0 0 0 8px rgba(8,145,178,0.12), 0 0 0 20px rgba(8,145,178,0.06), 0 0 80px rgba(8,145,178,0.4)',
+        animation: 'corePulse 3s ease-in-out infinite',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}>
+        <Stethoscope style={{ width: 32, height: 32, color: 'white' }} />
+      </div>
+
+      {/* ECG waveform card */}
+      <div style={{
+        position: 'absolute', bottom: 20, left: -10,
+        background: 'rgba(2,6,23,0.85)', backdropFilter: 'blur(16px)',
+        border: '1px solid rgba(8,145,178,0.3)', borderRadius: 14,
+        padding: '10px 14px', width: 180,
+        boxShadow: '0 12px 32px rgba(0,0,0,0.4)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+          <Activity style={{ width: 12, height: 12, color: '#34d399' }} />
+          <span style={{ fontSize: 10, color: '#34d399', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}>Live ECG</span>
+          <span style={{ marginLeft: 'auto', width: 6, height: 6, borderRadius: '50%', background: '#34d399', animation: 'pulse 1.5s infinite' }} />
+        </div>
+        <svg viewBox="0 0 160 40" style={{ width: '100%', height: 40 }}>
+          <path d="M0,20 L20,20 L28,5 L36,35 L44,20 L60,20 L68,5 L76,35 L84,20 L100,20 L108,5 L116,35 L124,20 L160,20"
+            fill="none" stroke="#34d399" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
+            style={{ animation: 'ecgDash 2s linear infinite', strokeDasharray: 300, strokeDashoffset: 300 }} />
+        </svg>
+      </div>
+
+      {/* AI Match confidence card */}
+      <div style={{
+        position: 'absolute', top: 30, right: -20,
+        background: 'rgba(2,6,23,0.85)', backdropFilter: 'blur(16px)',
+        border: '1px solid rgba(37,99,235,0.3)', borderRadius: 14,
+        padding: '12px 16px', width: 170,
+        boxShadow: '0 12px 32px rgba(0,0,0,0.4)',
+      }}>
+        <div style={{ fontSize: 10, fontWeight: 700, color: '#818cf8', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>AI Confidence</div>
+        {[
+          { label: 'Name match', val: 97, color: '#34d399' },
+          { label: 'Identity', val: 94, color: '#60a5fa' },
+          { label: 'Specialty', val: 89, color: '#a78bfa' },
+        ].map(({ label, val, color }) => (
+          <div key={label} style={{ marginBottom: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
+              <span style={{ fontSize: 10, color: 'rgba(148,163,184,0.8)' }}>{label}</span>
+              <span style={{ fontSize: 10, fontWeight: 700, color }}>{val}%</span>
+            </div>
+            <div style={{ height: 3, background: 'rgba(255,255,255,0.08)', borderRadius: 99 }}>
+              <div style={{ height: '100%', width: `${val}%`, background: color, borderRadius: 99, boxShadow: `0 0 6px ${color}88` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Floating lab stat */}
+      <div style={{
+        position: 'absolute', top: '42%', left: -30,
+        background: 'rgba(2,6,23,0.85)', backdropFilter: 'blur(16px)',
+        border: '1px solid rgba(20,184,166,0.3)', borderRadius: 12,
+        padding: '8px 14px',
+        boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+      }}>
+        <div style={{ fontSize: 18, fontWeight: 900, color: 'white', lineHeight: 1 }}>98%</div>
+        <div style={{ fontSize: 9, color: '#14b8a6', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Accuracy</div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 function HeroSection({ searchQuery, onSearchChange }: { searchQuery: string; onSearchChange: (v: string) => void }) {
   return (
     <section style={{
       minHeight: '100vh', position: 'relative', display: 'flex', flexDirection: 'column',
-      alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+      justifyContent: 'center', overflow: 'hidden',
       background: 'linear-gradient(135deg, #020617 0%, #0c1445 35%, #1e1b4b 65%, #0f172a 100%)',
     }}>
       <Particles />
 
-      <div style={{ position: 'relative', maxWidth: 800, margin: '0 auto', padding: '96px 24px 64px', textAlign: 'center' }}>
-        {/* Badge */}
-        <div style={{
-          display: 'inline-flex', alignItems: 'center', gap: 8,
-          background: 'rgba(59,130,246,0.12)', border: '1px solid rgba(59,130,246,0.25)',
-          borderRadius: 999, padding: '6px 16px', marginBottom: 32,
-        }}>
-          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#60a5fa', animation: 'pulse 2s infinite' }} />
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#93c5fd', letterSpacing: '0.15em', textTransform: 'uppercase' }}>
-            Medical Events Platform
-          </span>
-        </div>
+      <div style={{ position: 'relative', maxWidth: 1240, margin: '0 auto', padding: '100px 32px 80px', width: '100%' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 48, flexWrap: 'wrap' }}>
 
-        {/* Headline */}
-        <h1 style={{ fontSize: 'clamp(40px, 6vw, 76px)', fontWeight: 900, lineHeight: 1.07, letterSpacing: '-0.03em', color: 'white', marginBottom: 24 }}>
-          The Smart Way to
-          <br />
-          <span style={{ background: 'linear-gradient(90deg, #60a5fa, #818cf8, #34d399)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-            Manage Medical
-          </span>
-          <br />
-          <span style={{ color: 'white' }}>Events</span>
-        </h1>
-
-        <p style={{ fontSize: 17, color: 'rgba(148,163,184,0.9)', maxWidth: 520, margin: '0 auto 40px', lineHeight: 1.7 }}>
-          Discover, register, and manage participation in medical congresses — powered by AI-driven identity verification with 97% accuracy.
-        </p>
-
-        {/* Search bar */}
-        <div style={{ maxWidth: 580, margin: '0 auto 12px', position: 'relative' }}>
-          <div style={{
-            display: 'flex', alignItems: 'center',
-            background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)',
-            borderRadius: 16, overflow: 'hidden', backdropFilter: 'blur(20px)',
-            boxShadow: '0 20px 60px rgba(0,0,0,0.4)',
-          }}>
-            <Search style={{ position: 'absolute', left: 18, width: 18, height: 18, color: '#94a3b8' }} />
-            <input
-              placeholder="Search events by name, location..."
-              value={searchQuery}
-              onChange={e => onSearchChange(e.target.value)}
-              style={{
-                flex: 1, height: 56, paddingLeft: 48, paddingRight: 140,
-                background: 'transparent', border: 'none', outline: 'none',
-                color: 'white', fontSize: 14,
-              }}
-            />
-            <button
-              onClick={() => document.getElementById('events')?.scrollIntoView({ behavior: 'smooth' })}
-              style={{
-                position: 'absolute', right: 8, height: 40, padding: '0 20px',
-                background: 'linear-gradient(135deg, #2563eb, #4f46e5)', borderRadius: 10,
-                border: 'none', color: 'white', fontSize: 13, fontWeight: 700, cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(37,99,235,0.4)',
-              }}>
-              Search
-            </button>
-          </div>
-        </div>
-        <p style={{ fontSize: 12, color: '#475569', marginBottom: 52 }}>Browse 120+ medical events across Algeria and beyond</p>
-
-        {/* Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, maxWidth: 640, margin: '0 auto' }}>
-          {[
-            { icon: Globe, value: '120+', label: 'Events' },
-            { icon: Users, value: '15k+', label: 'Participants' },
-            { icon: CheckCircle2, value: '98%', label: 'Validated' },
-            { icon: Clock, value: '<2min', label: 'Processing' },
-          ].map(({ icon: Icon, value, label }) => (
-            <div key={label} style={{
-              padding: '20px 12px', borderRadius: 16,
-              background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)',
-              backdropFilter: 'blur(10px)', textAlign: 'center',
-              transition: 'background 0.2s',
+          {/* ── Left: Text ── */}
+          <div style={{ flex: '1 1 420px', minWidth: 0 }}>
+            {/* Badge */}
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', gap: 8,
+              background: 'rgba(8,145,178,0.12)', border: '1px solid rgba(8,145,178,0.3)',
+              borderRadius: 999, padding: '6px 16px', marginBottom: 28,
             }}>
-              <Icon style={{ width: 18, height: 18, color: '#60a5fa', margin: '0 auto 10px' }} />
-              <div style={{ fontSize: 24, fontWeight: 800, color: 'white', lineHeight: 1 }}>{value}</div>
-              <div style={{ fontSize: 11, color: '#64748b', marginTop: 6, fontWeight: 500 }}>{label}</div>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22d3ee', animation: 'pulse 2s infinite' }} />
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#67e8f9', letterSpacing: '0.15em', textTransform: 'uppercase' }}>
+                AI-Powered Medical Platform
+              </span>
             </div>
-          ))}
+
+            {/* Headline */}
+            <h1 style={{ fontSize: 'clamp(38px, 5vw, 68px)', fontWeight: 900, lineHeight: 1.08, letterSpacing: '-0.03em', color: 'white', marginBottom: 20 }}>
+              The Future of
+              <br />
+              <span style={{ background: 'linear-gradient(90deg, #22d3ee, #818cf8, #34d399)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+                Medical Congress
+              </span>
+              <br />
+              Management
+            </h1>
+
+            <p style={{ fontSize: 16, color: 'rgba(148,163,184,0.85)', maxWidth: 460, marginBottom: 36, lineHeight: 1.72 }}>
+              Register, verify, and manage medical event participation — powered by AI identity matching with <strong style={{ color: '#34d399' }}>97% accuracy</strong> across Algeria and beyond.
+            </p>
+
+            {/* Search bar */}
+            <div style={{ maxWidth: 520, marginBottom: 12, position: 'relative' }}>
+              <div style={{
+                display: 'flex', alignItems: 'center',
+                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)',
+                borderRadius: 16, overflow: 'hidden', backdropFilter: 'blur(20px)',
+                boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+              }}>
+                <Search style={{ position: 'absolute', left: 18, width: 18, height: 18, color: '#64748b', flexShrink: 0 }} />
+                <input
+                  placeholder="Search events by name or location…"
+                  value={searchQuery}
+                  onChange={e => onSearchChange(e.target.value)}
+                  style={{
+                    flex: 1, height: 54, paddingLeft: 48, paddingRight: 130,
+                    background: 'transparent', border: 'none', outline: 'none',
+                    color: 'white', fontSize: 14,
+                  }}
+                />
+                <button
+                  onClick={() => document.getElementById('events')?.scrollIntoView({ behavior: 'smooth' })}
+                  style={{
+                    position: 'absolute', right: 7, height: 40, padding: '0 18px',
+                    background: 'linear-gradient(135deg, #0891b2, #14b8a6)', borderRadius: 10,
+                    border: 'none', color: 'white', fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                    boxShadow: '0 4px 14px rgba(8,145,178,0.5)',
+                    whiteSpace: 'nowrap',
+                  }}>
+                  Explore
+                </button>
+              </div>
+            </div>
+            <p style={{ fontSize: 11, color: '#334155', marginBottom: 44 }}>120+ medical events · Updated daily</p>
+
+            {/* Stats */}
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {[
+                { icon: Globe, value: '120+', label: 'Events', color: '#22d3ee' },
+                { icon: Users, value: '15k+', label: 'Participants', color: '#818cf8' },
+                { icon: CheckCircle2, value: '98%', label: 'Validated', color: '#34d399' },
+                { icon: Clock, value: '<2min', label: 'Processing', color: '#fbbf24' },
+              ].map(({ icon: Icon, value, label, color }) => (
+                <div key={label} style={{
+                  padding: '14px 18px', borderRadius: 14,
+                  background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
+                  backdropFilter: 'blur(10px)', textAlign: 'center', flex: '1 1 80px',
+                }}>
+                  <Icon style={{ width: 16, height: 16, color, margin: '0 auto 8px' }} />
+                  <div style={{ fontSize: 20, fontWeight: 800, color: 'white', lineHeight: 1 }}>{value}</div>
+                  <div style={{ fontSize: 10, color: '#475569', marginTop: 4, fontWeight: 600, letterSpacing: '0.05em' }}>{label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Right: Medical Visual ── */}
+          <div className="hero-visual-wrap" style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <MedicalHeroVisual />
+          </div>
         </div>
       </div>
 
@@ -255,9 +422,9 @@ function HeroSection({ searchQuery, onSearchChange }: { searchQuery: string; onS
       <a href="#features" style={{
         position: 'absolute', bottom: 28, left: '50%', transform: 'translateX(-50%)',
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-        color: '#475569', textDecoration: 'none', transition: 'color 0.2s',
+        color: '#334155', textDecoration: 'none',
       }}>
-        <span style={{ fontSize: 11, fontWeight: 500 }}>Scroll to explore</span>
+        <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }}>Discover more</span>
         <ChevronDown style={{ width: 16, height: 16, animation: 'bounce 2s infinite' }} />
       </a>
     </section>
@@ -594,13 +761,33 @@ export default function LandingPage() {
         }
         @keyframes pulse {
           0%, 100% { opacity: 1; }
-          50% { opacity: 0.5; }
+          50% { opacity: 0.45; }
         }
         @keyframes bounce {
           0%, 100% { transform: translateY(0); }
           50% { transform: translateY(6px); }
         }
-        ::placeholder { color: #64748b !important; }
+        @keyframes heroSpin {
+          from { transform: rotate(0deg); }
+          to   { transform: rotate(360deg); }
+        }
+        @keyframes heroSpinR {
+          from { transform: translate(-50%,-50%) rotate(0deg); }
+          to   { transform: translate(-50%,-50%) rotate(-360deg); }
+        }
+        @keyframes corePulse {
+          0%,100% { box-shadow: 0 0 0 8px rgba(8,145,178,0.12), 0 0 0 20px rgba(8,145,178,0.06), 0 0 80px rgba(8,145,178,0.4); }
+          50%     { box-shadow: 0 0 0 14px rgba(8,145,178,0.18), 0 0 0 32px rgba(8,145,178,0.08), 0 0 120px rgba(8,145,178,0.55); }
+        }
+        @keyframes ecgDash {
+          0%   { stroke-dashoffset: 300; }
+          100% { stroke-dashoffset: -300; }
+        }
+        .hero-visual-wrap { display:flex; }
+        @media (max-width: 900px) {
+          .hero-visual-wrap { display: none !important; }
+        }
+        ::placeholder { color: #475569 !important; }
       `}</style>
 
       <Header />

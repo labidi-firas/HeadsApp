@@ -3,9 +3,8 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Calendar, MapPin, Users, ArrowLeft, CheckCircle, User, Mail, Phone, Building2, Stethoscope, Loader2, Shield, XCircle, AlertCircle, BadgeDollarSign, Moon, UtensilsCrossed, ListChecks } from 'lucide-react';
+import { Calendar, MapPin, Users, ArrowLeft, CheckCircle, User, Mail, Phone, Building2, Stethoscope, Loader2, Shield, XCircle, AlertCircle, BadgeDollarSign, Moon, UtensilsCrossed, ListChecks, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { getEventById, type Event } from '@/lib/api/events';
@@ -22,7 +21,6 @@ interface FieldErrors {
   motivation?: string;
   requestedLaboratoryId?: string;
   customLaboratoryName?: string;
-  customLaboratoryEmail?: string;
   customLaboratoryPhone?: string;
 }
 
@@ -131,7 +129,6 @@ export default function EventRegister() {
     motivation: '',
     requestedLaboratoryId: '',
     customLaboratoryName: '',
-    customLaboratoryEmail: '',
     customLaboratoryPhone: '',
   });
 
@@ -139,6 +136,7 @@ export default function EventRegister() {
   const [requestedAmount, setRequestedAmount] = useState<string>('');
   const [laboratories, setLaboratories] = useState<Array<{ id: string, name: string }>>([]);
   const [isLoadingLabs, setIsLoadingLabs] = useState(false);
+  const [laboratorySearch, setLaboratorySearch] = useState('');
 
   useEffect(() => {
     const fetchEvent = async () => {
@@ -241,6 +239,11 @@ export default function EventRegister() {
   }
 
   const programmeSessions = parseProgrammeSessions(event.programme);
+  const normalizedLabSearch = laboratorySearch.trim().toLowerCase();
+  const filteredLaboratories = normalizedLabSearch
+    ? laboratories.filter((lab) => lab.name.toLowerCase().includes(normalizedLabSearch))
+    : laboratories;
+  const selectedLaboratory = laboratories.find((lab) => lab.id === formData.requestedLaboratoryId);
 
   const validateField = (name: string, value: string): string | undefined => {
     switch (name) {
@@ -301,13 +304,6 @@ export default function EventRegister() {
           if (value.trim().length < 2) return 'Laboratory name must be at least 2 characters';
         }
         break;
-      case 'customLaboratoryEmail':
-        if (formData.requestedLaboratoryId === 'other_laboratory') {
-          if (!value.trim()) return 'Laboratory email is required';
-          const customLabEmailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-          if (!customLabEmailRegex.test(value)) return 'Invalid laboratory email format';
-        }
-        break;
       case 'customLaboratoryPhone':
         if (formData.requestedLaboratoryId === 'other_laboratory') {
           if (!value.trim()) return 'Laboratory phone is required';
@@ -358,7 +354,7 @@ export default function EventRegister() {
     const allTouched: Record<string, boolean> = {};
     requiredFields.forEach(field => { allTouched[field] = true; });
     if (formData.requestedLaboratoryId === 'other_laboratory') {
-      const customLabFields = ['customLaboratoryName', 'customLaboratoryEmail', 'customLaboratoryPhone'];
+      const customLabFields = ['customLaboratoryName', 'customLaboratoryPhone'];
       customLabFields.forEach((field) => {
         const error = validateField(field, formData[field as keyof typeof formData]);
         if (error) { errors[field as keyof FieldErrors] = error; isValid = false; }
@@ -398,7 +394,6 @@ export default function EventRegister() {
           requestedAmount: formData.requestedLaboratoryId && requestedAmount ? parseFloat(requestedAmount) : undefined,
           selectedProgramme,
           customLaboratoryName: formData.requestedLaboratoryId === 'other_laboratory' ? formData.customLaboratoryName : undefined,
-          customLaboratoryEmail: formData.requestedLaboratoryId === 'other_laboratory' ? formData.customLaboratoryEmail : undefined,
           customLaboratoryPhone: formData.requestedLaboratoryId === 'other_laboratory' ? formData.customLaboratoryPhone : undefined,
         }),
       });
@@ -797,31 +792,97 @@ export default function EventRegister() {
                   <FieldSection icon={<Building2 className="h-4 w-4 text-cyan-700" />} title="Sponsorship request (optional)">
                     <div className="space-y-3">
                       <Label className="text-xs font-medium text-slate-700">Request sponsorship from a laboratory</Label>
-                      <Select
-                        value={formData.requestedLaboratoryId}
-                        onValueChange={v => {
-                          handleChange('requestedLaboratoryId', v);
-                          setTouched(prev => ({ ...prev, requestedLaboratoryId: true }));
-                          if (v !== 'other_laboratory') {
-                            setFormData(prev => ({ ...prev, customLaboratoryName: '', customLaboratoryEmail: '', customLaboratoryPhone: '' }));
-                          }
-                        }}
-                        disabled={isLoadingLabs || laboratories.length === 0}
-                      >
-                        <SelectTrigger className={`h-11 rounded-xl bg-white text-slate-900 ${fieldErrors.requestedLaboratoryId && touched.requestedLaboratoryId ? 'border-red-500' : 'border-slate-300'}`}>
-                          <SelectValue placeholder={isLoadingLabs ? 'Loading laboratories...' : laboratories.length === 0 ? 'No laboratories available' : 'Select a laboratory'} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {laboratories.length > 0 ? (
-                            <>
-                              {laboratories.map(lab => <SelectItem key={lab.id} value={lab.id}>{lab.name}</SelectItem>)}
-                              <SelectItem value="other_laboratory">Other laboratory (not listed)</SelectItem>
-                            </>
-                          ) : (
-                            <div className="p-2 text-center text-xs text-slate-500">No laboratories found</div>
-                          )}
-                        </SelectContent>
-                      </Select>
+                      <div className="space-y-2">
+                        <div className="relative">
+                          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                          <Input
+                            value={laboratorySearch}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              setLaboratorySearch(value);
+                              setTouched((prev) => ({ ...prev, requestedLaboratoryId: true }));
+
+                              const exactLab = laboratories.find(
+                                (lab) => lab.name.toLowerCase() === value.trim().toLowerCase()
+                              );
+
+                              if (exactLab) {
+                                handleChange('requestedLaboratoryId', exactLab.id);
+                              } else if (formData.requestedLaboratoryId !== 'other_laboratory') {
+                                handleChange('requestedLaboratoryId', '');
+                              }
+                            }}
+                            onBlur={() => {
+                              if (!laboratorySearch.trim() && formData.requestedLaboratoryId !== 'other_laboratory') {
+                                handleChange('requestedLaboratoryId', '');
+                              }
+                            }}
+                            placeholder={isLoadingLabs ? 'Loading laboratories...' : 'Search laboratory by name...'}
+                            className={`h-11 rounded-xl bg-white pl-9 text-slate-900 ${fieldErrors.requestedLaboratoryId && touched.requestedLaboratoryId ? 'border-red-500' : 'border-slate-300'}`}
+                            disabled={isLoadingLabs}
+                          />
+                        </div>
+
+                        {!isLoadingLabs && formData.requestedLaboratoryId !== 'other_laboratory' && laboratorySearch.trim() && (
+                          <div className="max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white">
+                            {filteredLaboratories.length > 0 ? (
+                              filteredLaboratories.slice(0, 8).map((lab) => (
+                                <button
+                                  key={lab.id}
+                                  type="button"
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => {
+                                    setLaboratorySearch(lab.name);
+                                    handleChange('requestedLaboratoryId', lab.id);
+                                    setTouched((prev) => ({ ...prev, requestedLaboratoryId: true }));
+                                  }}
+                                  className="block w-full px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
+                                >
+                                  {lab.name}
+                                </button>
+                              ))
+                            ) : (
+                              <p className="px-3 py-2 text-xs text-slate-500">No laboratory found for this search.</p>
+                            )}
+                          </div>
+                        )}
+
+                        {selectedLaboratory && formData.requestedLaboratoryId !== 'other_laboratory' && (
+                          <p className="text-xs font-medium text-emerald-700">Selected laboratory: {selectedLaboratory.name}</p>
+                        )}
+
+                        {formData.requestedLaboratoryId !== 'other_laboratory' && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-10 rounded-xl border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                            onClick={() => {
+                              handleChange('requestedLaboratoryId', 'other_laboratory');
+                              setTouched((prev) => ({ ...prev, requestedLaboratoryId: true }));
+                              setFormData((prev) => ({
+                                ...prev,
+                                customLaboratoryName: laboratorySearch.trim() || prev.customLaboratoryName,
+                              }));
+                            }}
+                          >
+                            I cannot find my laboratory (enter manually)
+                          </Button>
+                        )}
+
+                        {formData.requestedLaboratoryId === 'other_laboratory' && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="h-9 px-0 text-xs text-cyan-700 hover:bg-transparent hover:text-cyan-800"
+                            onClick={() => {
+                              handleChange('requestedLaboratoryId', '');
+                              setFormData((prev) => ({ ...prev, customLaboratoryName: '', customLaboratoryPhone: '' }));
+                            }}
+                          >
+                            Back to laboratory search
+                          </Button>
+                        )}
+                      </div>
                       {fieldErrors.requestedLaboratoryId && touched.requestedLaboratoryId && (
                         <p className="text-[10px] text-red-500">{fieldErrors.requestedLaboratoryId}</p>
                       )}
@@ -834,11 +895,6 @@ export default function EventRegister() {
                             <Label className="text-xs font-medium text-slate-700">Laboratory name *</Label>
                             <Input value={formData.customLaboratoryName} onChange={e => handleChange('customLaboratoryName', e.target.value)} onBlur={() => handleBlur('customLaboratoryName')} placeholder="e.g., Bio Pharma Lab" className={`h-11 rounded-xl bg-white text-slate-900 ${fieldErrors.customLaboratoryName && touched.customLaboratoryName ? 'border-red-500' : 'border-slate-300'}`} />
                             {fieldErrors.customLaboratoryName && touched.customLaboratoryName && <p className="text-[10px] text-red-500">{fieldErrors.customLaboratoryName}</p>}
-                          </div>
-                          <div className="space-y-1">
-                            <Label className="text-xs font-medium text-slate-700">Laboratory email *</Label>
-                            <Input type="email" value={formData.customLaboratoryEmail} onChange={e => handleChange('customLaboratoryEmail', e.target.value)} onBlur={() => handleBlur('customLaboratoryEmail')} placeholder="lab@example.com" className={`h-11 rounded-xl bg-white text-slate-900 ${fieldErrors.customLaboratoryEmail && touched.customLaboratoryEmail ? 'border-red-500' : 'border-slate-300'}`} />
-                            {fieldErrors.customLaboratoryEmail && touched.customLaboratoryEmail && <p className="text-[10px] text-red-500">{fieldErrors.customLaboratoryEmail}</p>}
                           </div>
                           <div className="space-y-1">
                             <Label className="text-xs font-medium text-slate-700">Laboratory phone *</Label>
