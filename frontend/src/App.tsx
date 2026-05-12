@@ -42,6 +42,15 @@ import AdminParticipants from "./pages/admin/Participants";
 import AdminConflicts from "./pages/admin/Conflicts";
 import Users from "./pages/admin/Users";
 import AIConfig from "./pages/admin/AIConfig";
+import AdminCheckIn from "./pages/admin/CheckIn";
+import AdminOfficialAttendees from "./pages/admin/OfficialAttendees";
+import AdminCertificates from "./pages/admin/Certificates";
+
+// Participant extras
+import ParticipantCertificates from "./pages/participant/Certificates";
+
+// Public
+import VerifyCertificate from "./pages/VerifyCertificate";
 
 const queryClient = new QueryClient();
 
@@ -203,6 +212,31 @@ function AppRoutes() {
           <AIConfig />
         </ProtectedRoute>
       } />
+      <Route path="/admin/check-in" element={
+        <ProtectedRoute allowedRoles={['ADMIN']}>
+          <AdminCheckIn />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/official-attendees" element={
+        <ProtectedRoute allowedRoles={['ADMIN']}>
+          <AdminOfficialAttendees />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/certificates" element={
+        <ProtectedRoute allowedRoles={['ADMIN']}>
+          <AdminCertificates />
+        </ProtectedRoute>
+      } />
+
+      {/* Participant certificate route */}
+      <Route path="/participant/certificates" element={
+        <ProtectedRoute allowedRoles={['PARTICIPANT']}>
+          <ParticipantCertificates />
+        </ProtectedRoute>
+      } />
+
+      {/* Public certificate verification */}
+      <Route path="/verify/certificate/:token" element={<VerifyCertificate />} />
 
       {/* Catch-all */}
       <Route path="*" element={<NotFound />} />

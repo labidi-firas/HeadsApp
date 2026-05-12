@@ -172,24 +172,7 @@ function LaboratoryDashboard() {
                 : 'All declarations are up to date.'}
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={() => navigate('/import')} style={{
-              height: 38, padding: '0 16px', borderRadius: 10, cursor: 'pointer',
-              background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)',
-              color: 'white', fontSize: 13, fontWeight: 600,
-              display: 'flex', alignItems: 'center', gap: 7,
-            }}>
-              <Upload style={{ width: 14, height: 14 }} /> Bulk Import
-            </button>
-            <button onClick={() => navigate('/declare')} style={{
-              height: 38, padding: '0 16px', borderRadius: 10, border: 'none', cursor: 'pointer',
-              background: '#0d9488', color: 'white', fontSize: 13, fontWeight: 700,
-              display: 'flex', alignItems: 'center', gap: 7,
-              boxShadow: '0 4px 14px rgba(13,148,136,0.45)',
-            }}>
-              <UserPlus style={{ width: 14, height: 14 }} /> New Declaration
-            </button>
-          </div>
+          <div />
         </div>
       </div>
 

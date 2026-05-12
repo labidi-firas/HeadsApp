@@ -3,6 +3,7 @@ import {
   LayoutDashboard, Calendar, FileText, Users, Shield, Brain,
   AlertTriangle, LogOut, ListChecks, UserCheck, User,
   UserPlus, FlaskConical, UsersRound, Sparkles, Upload,
+  QrCode, Award, ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEffect, useState } from 'react';
@@ -26,6 +27,7 @@ const navItems: NavItem[] = [
   { icon: User,            label: 'Profile',               path: '/laboratory/profile',        roles: ['LABORATORY'] },
   { icon: Calendar,        label: 'Events',                path: '/participant/events',        roles: ['PARTICIPANT'] },
   { icon: ListChecks,      label: 'My Registrations',      path: '/participant/registrations', roles: ['PARTICIPANT'] },
+  { icon: Award,           label: 'My Certificates',       path: '/participant/certificates',  roles: ['PARTICIPANT'] },
   { icon: User,            label: 'Profile',               path: '/participant/profile',       roles: ['PARTICIPANT'] },
   { icon: LayoutDashboard, label: 'Dashboard',             path: '/admin/dashboard',           roles: ['ADMIN'] },
   { icon: Calendar,        label: 'Events',                path: '/admin/events',              roles: ['ADMIN'] },
@@ -33,6 +35,9 @@ const navItems: NavItem[] = [
   { icon: AlertTriangle,   label: 'AI Conflicts',          path: '/admin/conflicts',           roles: ['ADMIN'], badgeKey: 'conflicts' },
   { icon: Users,           label: 'Users',                 path: '/admin/users',               roles: ['ADMIN'] },
   { icon: Brain,           label: 'AI Configuration',      path: '/admin/ai-config',           roles: ['ADMIN'] },
+  { icon: QrCode,          label: 'QR Check-In',           path: '/admin/check-in',            roles: ['ADMIN'] },
+  { icon: ClipboardList,   label: 'Official Attendees',    path: '/admin/official-attendees',  roles: ['ADMIN'] },
+  { icon: Award,           label: 'Certificates',          path: '/admin/certificates',        roles: ['ADMIN'] },
 ];
 
 const ROLE_CONFIG: Record<string, {

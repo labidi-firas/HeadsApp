@@ -417,12 +417,6 @@ export function TopBar({ title, subtitle, variant = 'default' }: TopBarProps) {
   const bellBadgeClass = isLaboratoryRole ? 'bg-red-500 text-white' : 'bg-violet-500 text-white';
 
   /* Role-specific CTA button */
-  const ctaConfig = (() => {
-    if (user?.role === 'LABORATORY') return { label: '+ Declare Participant', path: '/declare', color: '#0d9488' };
-    if (user?.role === 'ADMIN') return { label: '+ New Event', path: '/admin/events', color: '#4f46e5' };
-    return null;
-  })();
-
   return (
     <header
       className='h-16 px-6 flex items-center justify-between sticky top-0 z-20'
@@ -646,22 +640,6 @@ export function TopBar({ title, subtitle, variant = 'default' }: TopBarProps) {
           </PopoverContent>
         </Popover>
 
-        {/* CTA button */}
-        {ctaConfig && (
-          <button
-            onClick={() => navigate(ctaConfig.path)}
-            style={{
-              height: 38, padding: '0 18px', borderRadius: 10, border: 'none', cursor: 'pointer',
-              background: ctaConfig.color, color: 'white',
-              fontSize: 13, fontWeight: 700,
-              display: 'flex', alignItems: 'center', gap: 6,
-              boxShadow: `0 4px 14px ${ctaConfig.color}55`,
-              whiteSpace: 'nowrap', flexShrink: 0,
-            }}
-          >
-            {ctaConfig.label}
-          </button>
-        )}
       </div>
     </header>
   );

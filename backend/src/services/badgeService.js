@@ -27,16 +27,11 @@ async function generateBadge(opts) {
     eventLocation = '',
     laboratoryName = '',
     priseEnChargeId = '',
+    qrToken = '',
   } = opts;
 
-  // QR code encodes a JSON payload for scanner verification
-  const qrPayload = JSON.stringify({
-    id: priseEnChargeId,
-    name: `${prenom} ${nom}`,
-    email,
-    event: eventName,
-    validated: true,
-  });
+  // QR encodes the JWT check-in token so the scanner can verify it
+  const qrPayload = qrToken || JSON.stringify({ id: priseEnChargeId, name: `${prenom} ${nom}`, email, event: eventName });
 
   const qrDataUrl = await QRCode.toDataURL(qrPayload, {
     errorCorrectionLevel: 'H',
@@ -129,13 +124,15 @@ async function generateBadge(opts) {
 
     // Date and location
     if (eventDate) {
-      doc.fontSize(9).font('Helvetica').fillColor('#94a3b8')
-        .text('📅  ' + eventDate, leftPad, y);
-      y += 14;
+      doc.fontSize(9).font('Helvetica').fillColor('#64748b')
+        .text('Date: ', leftPad, y, { continued: true })
+        .fillColor('#94a3b8').text(eventDate);
+      y = doc.y + 4;
     }
     if (eventLocation) {
-      doc.fontSize(9).font('Helvetica').fillColor('#94a3b8')
-        .text('📍  ' + eventLocation, leftPad, y, { width: panelW - leftPad * 2 - 14 });
+      doc.fontSize(9).font('Helvetica').fillColor('#64748b')
+        .text('Location: ', leftPad, y, { continued: true })
+        .fillColor('#94a3b8').text(eventLocation, { width: panelW - leftPad * 2 - 14 });
       y = doc.y + 8;
     }
 
@@ -145,7 +142,7 @@ async function generateBadge(opts) {
     doc.fontSize(7.5).font('Helvetica').fillColor('#475569')
       .text('Sponsored by  ', leftPad, y + 8, { continued: true })
       .fillColor('#38bdf8').font('Helvetica-Bold')
-      .text(laboratoryName || 'HeadsApp Laboratory');
+      .text(laboratoryName || '—');
 
     // ── RIGHT PANEL ────────────────────────────────────────────────────────
     const rightX = panelW + 12;

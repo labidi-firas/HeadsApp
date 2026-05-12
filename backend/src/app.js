@@ -12,6 +12,10 @@ const sponsorshipRoutes = require('./routes/sponsorshipRoutes');
 const priseEnChargeRoutes = require('./routes/priseEnChargeRoutes');
 const laboratoryRoutes = require('./routes/laboratoryRoutes');
 const callRoutes = require('./routes/callRoutes');
+const badgeRoutes = require('./routes/badgeRoutes');
+const attendanceRoutes = require('./routes/attendanceRoutes');
+const officialAttendeeRoutes = require('./routes/officialAttendeeRoutes');
+const certificateRoutes = require('./routes/certificateRoutes');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 const { startReminderScheduler } = require('./schedulers/reminderScheduler');
 // Initialiser la connexion MongoDB via Prisma
@@ -79,6 +83,10 @@ app.use('/api/sponsorships', sponsorshipRoutes);
 app.use('/api/prises-en-charge', priseEnChargeRoutes);
 app.use('/api/laboratories', laboratoryRoutes);
 app.use('/api/calls', callRoutes);
+app.use('/api/badges', badgeRoutes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/official-attendees', officialAttendeeRoutes);
+app.use('/api/certificates', certificateRoutes);
 
 // Middleware de gestion des erreurs
 app.use(notFound);

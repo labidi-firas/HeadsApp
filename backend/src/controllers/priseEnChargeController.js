@@ -1,6 +1,8 @@
 const prisma = require('../config/database');
 const { generateBadge } = require('../services/badgeService');
 const { sendBadgeEmail } = require('../config/email');
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const {
   normalizeName,
   normalizeEmail,
@@ -1955,18 +1957,54 @@ exports.sendBadge = async (req, res) => {
 
     const eventName = pec.event?.nom || '';
     const eventDate = pec.event?.dateDebut
-      ? new Date(pec.event.dateDebut).toLocaleDateString('fr-FR', {
-          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+      ? new Date(pec.event.dateDebut).toLocaleDateString('en-US', {
+          year: 'numeric', month: 'long', day: 'numeric',
         })
       : '';
     const eventLocation = (() => {
       const loc = pec.event?.location;
       if (!loc) return '';
       if (typeof loc === 'string') return loc;
-      if (typeof loc === 'object') return loc.name || loc.city || loc.address || '';
+      if (typeof loc === 'object') return loc.address || loc.city || loc.name || '';
       return '';
     })();
-    const laboratoryName = pec.laboratoire?.nom || pec.laboratoire?.name || '';
+    const laboratoryName = pec.laboratoire?.nomLaboratoire || '';
+
+    // Ensure a Badge DB record exists so check-in works
+    let badge = await prisma.badge.findFirst({ where: { priseEnChargeId: id } });
+    if (!badge) {
+      const badgeId = 'HDR-' + crypto.randomBytes(4).toString('hex').toUpperCase();
+      const qrToken = jwt.sign(
+        { bid: badgeId, eid: pec.eventId, type: 'checkin' },
+        process.env.JWT_SECRET,
+        { expiresIn: '365d' },
+      );
+      badge = await prisma.badge.create({
+        data: {
+          badgeId,
+          qrToken,
+          participantName:  `${pec.prenom} ${pec.nom}`,
+          participantEmail: pec.email,
+          specialty:        pec.specialite || '',
+          laboratoryName,
+          eventId:          pec.eventId,
+          priseEnChargeId:  id,
+        },
+      });
+    } else {
+      // Refresh lab name in case it changed
+      let needsNewToken = false;
+      try { jwt.verify(badge.qrToken, process.env.JWT_SECRET); } catch { needsNewToken = true; }
+      const updateData = { laboratoryName };
+      if (needsNewToken) {
+        updateData.qrToken = jwt.sign(
+          { bid: badge.badgeId, eid: pec.eventId, type: 'checkin' },
+          process.env.JWT_SECRET,
+          { expiresIn: '365d' },
+        );
+      }
+      badge = await prisma.badge.update({ where: { id: badge.id }, data: updateData });
+    }
 
     const badgeBuffer = await generateBadge({
       prenom: pec.prenom,
@@ -1977,7 +2015,8 @@ exports.sendBadge = async (req, res) => {
       eventDate,
       eventLocation,
       laboratoryName,
-      priseEnChargeId: id,
+      priseEnChargeId: badge.id,
+      qrToken: badge.qrToken,
     });
 
     await sendBadgeEmail(
@@ -1988,6 +2027,7 @@ exports.sendBadge = async (req, res) => {
       laboratoryName,
       badgeBuffer,
     );
+    await prisma.badge.update({ where: { id: badge.id }, data: { emailedAt: new Date() } });
 
     console.log(`✅ [Badge] Sent to ${pec.email} for declaration ${id}`);
 

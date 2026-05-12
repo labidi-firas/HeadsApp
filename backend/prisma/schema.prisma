@@ -175,6 +175,9 @@ model Event {
   participantsOfficiels ParticipantOfficiel[]
   prisesEnCharge        PriseEnCharge[]
   registrations         EventRegistration[]
+  badges                Badge[]
+  officialAttendees     OfficialAttendee[]
+  certificates          Certificate[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -343,4 +346,119 @@ model CallLog {
   updatedAt      DateTime  @updatedAt
 
   @@map("call_logs")
+}
+
+// ─── Badge ────────────────────────────────────────────────────────────────────
+
+model Badge {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  badgeId       String   @unique
+  qrToken       String   @unique
+
+  participantName  String
+  participantEmail String
+  specialty        String?
+  laboratoryName   String?
+
+  eventId          String @db.ObjectId
+  event            Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  registrationId   String? @db.ObjectId
+  priseEnChargeId  String? @db.ObjectId
+
+  issuedAt   DateTime  @default(now())
+  emailedAt  DateTime?
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("badges")
+}
+
+// ─── Attendance Record ────────────────────────────────────────────────────────
+
+model AttendanceRecord {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+
+  badgeDbId   String   @db.ObjectId
+  badgeId     String
+
+  eventId     String   @db.ObjectId
+
+  participantName  String
+  participantEmail String
+  specialty        String?
+  laboratoryName   String?
+
+  checkedInAt  DateTime @default(now())
+  checkedInBy  String   @db.ObjectId
+
+  @@unique([badgeId, eventId])
+  @@map("attendance_records")
+}
+
+// ─── Official Attendee ────────────────────────────────────────────────────────
+
+model OfficialAttendee {
+  id       String @id @default(auto()) @map("_id") @db.ObjectId
+
+  eventId  String @db.ObjectId
+  event    Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  badgeId  String?
+
+  fullName       String
+  email          String
+  specialty      String?
+  laboratoryName String?
+
+  checkedInAt      DateTime?
+  attendanceStatus String    @default("PRESENT")
+
+  certificateGenerated Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, email])
+  @@map("official_attendees")
+}
+
+// ─── Certificate ─────────────────────────────────────────────────────────────
+
+model Certificate {
+  id                String @id @default(auto()) @map("_id") @db.ObjectId
+  certificateId     String @unique
+  verificationToken String @unique
+
+  officialAttendeeId String? @db.ObjectId
+  recipientName      String
+  recipientEmail     String
+  specialty          String?
+  laboratoryName     String?
+
+  eventId       String @db.ObjectId
+  event         Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventName     String
+  eventDate     String
+  eventLocation String?
+
+  templateId String @default("classic")
+  pdfHash    String?
+
+  blockchainStatus     String    @default("PENDING")
+  blockchainTxHash     String?
+  blockchainAnchoredAt DateTime?
+  blockchainNetwork    String    @default("polygon-simulated")
+  blockchainData       Json?
+
+  issuedAt  DateTime  @default(now())
+  issuedBy  String?   @db.ObjectId
+  emailedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([eventId])
+  @@index([recipientEmail])
+  @@map("certificates")
 }
