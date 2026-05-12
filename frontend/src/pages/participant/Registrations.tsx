@@ -1,10 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Calendar, MapPin, CheckCircle, Clock, XCircle, Loader2, BadgeDollarSign, Pencil, ChevronLeft, ChevronRight, Filter } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getMyRegistrations, updateRegistration, EventRegistration } from '@/lib/api/events';
@@ -537,80 +533,123 @@ export default function ParticipantRegistrations() {
 
       {/* ── EDIT DIALOG ── */}
       <Dialog open={!!editingRegistration} onOpenChange={(open) => { if (!open) setEditingRegistration(null); }}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto" style={{ background:'white',border:'1px solid rgba(124,58,237,0.2)',borderRadius:20,color:'#0f172a' }}>
-          <DialogHeader>
-            <DialogTitle style={{ color:'#0f172a',fontSize:18,fontWeight:800 }}>Edit Registration Details</DialogTitle>
-            <DialogDescription style={{ color:'#64748b' }}>
-              Update your information for <strong style={{ color:'#0f172a' }}>{editingRegistration?.event?.nom}</strong>
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-5 py-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-phone" className="text-sm font-semibold" style={{ color:'#475569' }}>Phone Number</Label>
-                <Input id="edit-phone" value={editForm.phone} onChange={e => setEditForm(p => ({ ...p, phone: e.target.value }))} placeholder="Your phone number" />
+        <DialogContent
+          className="sm:max-w-2xl"
+          style={{ background:'#ffffff', border:'none', borderRadius:24, color:'#0f172a', padding:0, overflow:'hidden', maxHeight:'90vh', display:'flex', flexDirection:'column' }}
+        >
+          {/* ── Gradient header ── */}
+          <div style={{ background:'linear-gradient(135deg,#1e0a4a 0%,#4c1d95 45%,#7c3aed 100%)', padding:'28px 28px 24px', position:'relative', overflow:'hidden', flexShrink:0 }}>
+            <div style={{ position:'absolute', top:'-40%', right:'-8%', width:220, height:220, borderRadius:'50%', background:'radial-gradient(circle,rgba(196,181,253,.2) 0%,transparent 70%)', pointerEvents:'none' }} />
+            <div style={{ position:'absolute', bottom:'-30%', left:'5%', width:160, height:160, borderRadius:'50%', background:'radial-gradient(circle,rgba(139,92,246,.15) 0%,transparent 70%)', pointerEvents:'none' }} />
+            <div style={{ position:'relative', zIndex:1 }}>
+              <div style={{ display:'inline-flex', alignItems:'center', gap:6, background:'rgba(196,181,253,0.18)', border:'1px solid rgba(196,181,253,0.3)', borderRadius:999, padding:'3px 11px', marginBottom:12 }}>
+                <Pencil style={{ width:10, height:10, color:'#c4b5fd' }} />
+                <span style={{ fontSize:10, fontWeight:700, color:'#c4b5fd', letterSpacing:'.1em', textTransform:'uppercase' }}>Edit Registration</span>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-specialty" className="text-sm font-semibold" style={{ color:'#475569' }}>Specialty</Label>
-                <Input id="edit-specialty" value={editForm.specialty} onChange={e => setEditForm(p => ({ ...p, specialty: e.target.value }))} placeholder="Your specialty" />
-              </div>
+              <DialogTitle style={{ color:'#ffffff', fontSize:20, fontWeight:800, margin:'0 0 4px', letterSpacing:'-0.3px' }}>
+                {editingRegistration?.event?.nom || 'Event'}
+              </DialogTitle>
+              <DialogDescription style={{ color:'rgba(196,181,253,0.85)', fontSize:13, margin:0 }}>
+                Update your personal details for this registration
+              </DialogDescription>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-fonction" className="text-sm font-semibold" style={{ color:'#475569' }}>Function / Position</Label>
-                <Input id="edit-fonction" value={editForm.fonction} onChange={e => setEditForm(p => ({ ...p, fonction: e.target.value }))} placeholder="Your function" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-institution" className="text-sm font-semibold" style={{ color:'#475569' }}>Institution</Label>
-                <Input id="edit-institution" value={editForm.institution} onChange={e => setEditForm(p => ({ ...p, institution: e.target.value }))} placeholder="Your institution" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-motivation" className="text-sm font-semibold" style={{ color:'#475569' }}>Motivation</Label>
-              <Textarea id="edit-motivation" value={editForm.motivation} onChange={e => setEditForm(p => ({ ...p, motivation: e.target.value }))} placeholder="Your motivation for attending" rows={4} />
-            </div>
-
-            {editingRegistration && parseProgrammeSessions(editingRegistration.event?.programme).length > 0 && (
-              <div className="space-y-3">
-                <Label className="text-sm font-semibold" style={{ color:'#475569' }}>Programme Selection</Label>
-                <div style={{ maxHeight:256,overflowY:'auto',display:'flex',flexDirection:'column',gap:8,borderRadius:10,border:'1px solid #e2e8f0',padding:14,background:'#fafafa' }}>
-                  {parseProgrammeSessions(editingRegistration.event?.programme).map(session => {
-                    const checked = editForm.selectedProgramme.includes(session.raw);
-                    return (
-                      <label
-                        key={session.raw}
-                        style={{ display:'flex',alignItems:'flex-start',gap:10,padding:'10px 12px',borderRadius:10,border:`2px solid ${checked ? '#7c3aed' : '#e2e8f0'}`,background:checked ? 'rgba(124,58,237,0.04)' : 'white',cursor:'pointer',transition:'all .15s' }}
-                      >
-                        <input type="checkbox" checked={checked} onChange={() => toggleSelectedProgramme(session.raw)} className="mt-1 w-4 h-4" />
-                        <div style={{ flex:1,minWidth:0 }}>
-                          <p style={{ fontSize:13,fontWeight:600,color:'#0f172a',margin:'0 0 5px' }}>{session.title}</p>
-                          <div style={{ display:'flex',flexWrap:'wrap',gap:5 }}>
-                            {session.day && <span style={{ fontSize:11,padding:'2px 6px',background:'#f1f5f9',color:'#64748b',borderRadius:5 }}>{session.day}</span>}
-                            {session.timeRange && <span style={{ fontSize:11,padding:'2px 6px',background:'#f1f5f9',color:'#64748b',borderRadius:5 }}>{session.timeRange}</span>}
-                            {session.speaker && <span style={{ fontSize:11,padding:'2px 6px',background:'rgba(124,58,237,0.08)',color:'#6d28d9',borderRadius:5 }}>👤 {session.speaker}</span>}
-                            {session.room && <span style={{ fontSize:11,padding:'2px 6px',background:'rgba(168,85,247,0.08)',color:'#7c3aed',borderRadius:5 }}>📍 {session.room}</span>}
-                          </div>
-                        </div>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </div>
 
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setEditingRegistration(null)} disabled={isSaving}>Cancel</Button>
-            <Button
+          {/* ── Form body ── */}
+          <div style={{ padding:'24px 28px', overflowY:'auto', flex:1 }}>
+            <style>{`
+              .edit-field { display:flex; flex-direction:column; gap:6px; }
+              .edit-label { font-size:11px; font-weight:700; color:#7c3aed; letter-spacing:.08em; text-transform:uppercase; }
+              .edit-input {
+                width:100%; padding:11px 14px; border-radius:11px;
+                border:1.5px solid #e8e3f8; background:#faf9ff;
+                color:#0f172a; font-size:14px; font-weight:500;
+                outline:none; transition:border-color .18s, box-shadow .18s;
+                font-family:inherit;
+              }
+              .edit-input:focus { border-color:#7c3aed; box-shadow:0 0 0 3px rgba(124,58,237,0.1); background:#fff; }
+              .edit-input::placeholder { color:#b4abe8; font-weight:400; }
+              .edit-textarea { resize:vertical; min-height:100px; }
+              .edit-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+              @media(max-width:560px){ .edit-grid-2 { grid-template-columns:1fr; } }
+            `}</style>
+
+            <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+
+              <div className="edit-grid-2">
+                <div className="edit-field">
+                  <label className="edit-label">Phone Number</label>
+                  <input className="edit-input" value={editForm.phone} onChange={e => setEditForm(p => ({ ...p, phone: e.target.value }))} placeholder="+216 XX XXX XXX" />
+                </div>
+                <div className="edit-field">
+                  <label className="edit-label">Specialty</label>
+                  <input className="edit-input" value={editForm.specialty} onChange={e => setEditForm(p => ({ ...p, specialty: e.target.value }))} placeholder="e.g. Cardiology" />
+                </div>
+              </div>
+
+              <div className="edit-grid-2">
+                <div className="edit-field">
+                  <label className="edit-label">Function / Position</label>
+                  <input className="edit-input" value={editForm.fonction} onChange={e => setEditForm(p => ({ ...p, fonction: e.target.value }))} placeholder="e.g. Doctor, Resident" />
+                </div>
+                <div className="edit-field">
+                  <label className="edit-label">Institution</label>
+                  <input className="edit-input" value={editForm.institution} onChange={e => setEditForm(p => ({ ...p, institution: e.target.value }))} placeholder="e.g. CHU Tunis" />
+                </div>
+              </div>
+
+              <div className="edit-field">
+                <label className="edit-label">Motivation</label>
+                <textarea className="edit-input edit-textarea" value={editForm.motivation} onChange={e => setEditForm(p => ({ ...p, motivation: e.target.value }))} placeholder="Why do you want to attend this event?" rows={4} />
+              </div>
+
+              {editingRegistration && parseProgrammeSessions(editingRegistration.event?.programme).length > 0 && (
+                <div className="edit-field">
+                  <label className="edit-label">Programme Selection</label>
+                  <div style={{ display:'flex', flexDirection:'column', gap:8, maxHeight:240, overflowY:'auto', borderRadius:12, border:'1.5px solid #e8e3f8', padding:12, background:'#faf9ff' }}>
+                    {parseProgrammeSessions(editingRegistration.event?.programme).map(session => {
+                      const checked = editForm.selectedProgramme.includes(session.raw);
+                      return (
+                        <label
+                          key={session.raw}
+                          style={{ display:'flex', alignItems:'flex-start', gap:11, padding:'11px 14px', borderRadius:11, border:`2px solid ${checked ? '#7c3aed' : '#e8e3f8'}`, background:checked ? 'rgba(124,58,237,0.05)' : '#ffffff', cursor:'pointer', transition:'all .15s' }}
+                        >
+                          <input type="checkbox" checked={checked} onChange={() => toggleSelectedProgramme(session.raw)} style={{ marginTop:2, width:15, height:15, accentColor:'#7c3aed', flexShrink:0 }} />
+                          <div style={{ flex:1, minWidth:0 }}>
+                            <p style={{ fontSize:13, fontWeight:600, color:'#0f172a', margin:'0 0 6px' }}>{session.title}</p>
+                            <div style={{ display:'flex', flexWrap:'wrap', gap:5 }}>
+                              {session.day && <span style={{ fontSize:11, padding:'2px 8px', background:'#f1f5f9', color:'#64748b', borderRadius:6, fontWeight:500 }}>{session.day}</span>}
+                              {session.timeRange && <span style={{ fontSize:11, padding:'2px 8px', background:'#f1f5f9', color:'#64748b', borderRadius:6, fontWeight:500 }}>{session.timeRange}</span>}
+                              {session.speaker && <span style={{ fontSize:11, padding:'2px 8px', background:'rgba(124,58,237,0.08)', color:'#6d28d9', borderRadius:6, fontWeight:600 }}>Speaker: {session.speaker}</span>}
+                              {session.room && <span style={{ fontSize:11, padding:'2px 8px', background:'rgba(168,85,247,0.08)', color:'#7c3aed', borderRadius:6, fontWeight:600 }}>{session.room}</span>}
+                            </div>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ── Footer ── */}
+          <div style={{ padding:'16px 28px 24px', borderTop:'1.5px solid #f1f0fb', display:'flex', alignItems:'center', justifyContent:'flex-end', gap:10, flexShrink:0, background:'#fdfcff' }}>
+            <button
+              onClick={() => setEditingRegistration(null)}
+              disabled={isSaving}
+              style={{ padding:'10px 20px', borderRadius:11, border:'1.5px solid #e2e8f0', background:'white', color:'#64748b', fontWeight:600, fontSize:13, cursor:'pointer', transition:'all .15s' }}
+            >
+              Cancel
+            </button>
+            <button
               onClick={handleSave}
               disabled={isSaving}
-              style={{ background:'linear-gradient(135deg,#7c3aed,#a855f7)',color:'white',border:'none' }}
+              style={{ display:'inline-flex', alignItems:'center', gap:8, padding:'10px 24px', borderRadius:11, border:'none', background:'linear-gradient(135deg,#6d28d9,#7c3aed,#a855f7)', color:'white', fontWeight:700, fontSize:13, cursor:isSaving?'not-allowed':'pointer', opacity:isSaving?0.75:1, boxShadow:'0 4px 14px rgba(124,58,237,0.35)', transition:'all .18s' }}
             >
-              {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {isSaving ? 'Saving…' : 'Save Changes'}
-            </Button>
-          </DialogFooter>
+              {isSaving ? <><Loader2 style={{ width:14, height:14, animation:'regSpin 1s linear infinite' }} /> Saving…</> : 'Save Changes'}
+            </button>
+          </div>
         </DialogContent>
       </Dialog>
     </AppLayout>

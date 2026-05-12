@@ -451,21 +451,69 @@ export default function Sponsorships() {
         </div>
 
         {/* ── Header card ── */}
-        <div className="fu fu1" style={{ background: T.white, borderRadius: 20, border: `1.5px solid ${T.border}`, boxShadow: '0 4px 24px rgba(8,145,178,0.07)', marginBottom: 18, overflow: 'hidden' }}>
-          <div style={{ height: 4, background: `linear-gradient(90deg,${T.tealDark},${T.teal} 45%,#818cf8)` }} />
-          <div style={{ padding: '22px 26px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
+        <div className="fu fu1" style={{
+          borderRadius: 20, overflow: 'hidden', marginBottom: 18, position: 'relative',
+          background: 'linear-gradient(135deg, #0f172a 0%, #134e4a 50%, #0c1445 100%)',
+          boxShadow: '0 8px 40px rgba(8,145,178,0.18), 0 2px 8px rgba(0,0,0,0.12)',
+        }}>
+          {/* dot grid overlay */}
+          <div style={{ position: 'absolute', inset: 0, opacity: 0.25, backgroundImage: 'radial-gradient(rgba(20,184,166,0.25) 1px, transparent 1px)', backgroundSize: '22px 22px', pointerEvents: 'none' }} />
+          {/* top teal accent line */}
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'linear-gradient(90deg,#0891b2,#14b8a6 50%,#818cf8)', opacity: 0.9 }} />
 
-            {/* Event info */}
-            <div style={{ flex: 1, minWidth: 260 }}>
-              <SectionHead title={event?.nom || 'Loading…'} subtitle={event ? [new Date(event.dateDebut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }), getLocLabel(event)].filter(Boolean).join(' · ') : undefined} icon={TrendingUp} />
+          <div style={{ position: 'relative', padding: '26px 30px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
+
+            {/* Left: event identity */}
+            <div style={{ flex: 1, minWidth: 240 }}>
+              {/* pill badge */}
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 12, background: 'rgba(20,184,166,0.15)', border: '1px solid rgba(20,184,166,0.3)', borderRadius: 999, padding: '4px 12px' }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#14b8a6', display: 'inline-block' }} />
+                <span style={{ fontSize: 10, fontWeight: 700, color: '#14b8a6', letterSpacing: '.12em', textTransform: 'uppercase' }}>Sponsorship Console</span>
+              </div>
+              {/* event name */}
+              <h2 style={{ fontSize: 24, fontWeight: 800, color: '#ffffff', margin: '0 0 6px', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                {event?.nom || 'Loading…'}
+              </h2>
+              {/* date · location */}
+              {event && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                  {event.dateDebut && (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, color: 'rgba(148,163,184,0.9)', fontWeight: 500 }}>
+                      <Calendar size={12} style={{ color: '#14b8a6' }} />
+                      {new Date(event.dateDebut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    </span>
+                  )}
+                  {getLocLabel(event) && (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, color: 'rgba(148,163,184,0.9)', fontWeight: 500 }}>
+                      <MapPin size={12} style={{ color: '#14b8a6' }} />
+                      {getLocLabel(event)}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
-            {/* KPI row */}
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <KpiCard icon={Users}       label="Total"    value={total}    color={T.teal}  bg={T.tealLight}   border={T.tealBorder} />
-              <KpiCard icon={CheckCircle} label="Approved" value={approved} color={T.green} bg={T.greenLight}  border={T.greenBorder} />
-              <KpiCard icon={Clock}       label="Pending"  value={pending}  color={T.amber} bg={T.amberLight}  border={T.amberBorder} />
-              <KpiCard icon={XCircle}     label="Refused"  value={rejected} color={T.red}   bg={T.redLight}    border={T.redBorder} />
+            {/* Right: KPI glass tiles */}
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              {[
+                { icon: Users,       label: 'Total',    value: total,    accent: '#22d3ee' },
+                { icon: CheckCircle, label: 'Approved', value: approved, accent: '#34d399' },
+                { icon: Clock,       label: 'Pending',  value: pending,  accent: '#fbbf24' },
+                { icon: XCircle,     label: 'Refused',  value: rejected, accent: '#f87171' },
+              ].map(({ icon: Icon, label, value, accent }) => (
+                <div key={label} style={{
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                  padding: '14px 20px', borderRadius: 14, minWidth: 90, textAlign: 'center',
+                  background: 'rgba(255,255,255,0.07)',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  backdropFilter: 'blur(8px)',
+                  boxShadow: `0 2px 12px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.08)`,
+                }}>
+                  <Icon size={15} style={{ color: accent, marginBottom: 6 }} />
+                  <div style={{ fontSize: 28, fontWeight: 900, color: '#fff', lineHeight: 1, marginBottom: 4, fontFamily: "'Syne',sans-serif" }}>{value}</div>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(148,163,184,0.8)', textTransform: 'uppercase', letterSpacing: '.08em' }}>{label}</div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
