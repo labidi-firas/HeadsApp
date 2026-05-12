@@ -1,4 +1,4 @@
-import { Bell, Search, HelpCircle, Check, X, Loader2, Calendar, User, Sparkles } from 'lucide-react';
+import { Bell, Search, Check, X, Loader2, Calendar, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -6,7 +6,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
-import { useTheme } from 'next-themes';
 import {
   getPendingSponsorships,
   approveSponorship,
@@ -26,8 +25,6 @@ export function TopBar({ title, subtitle, variant = 'default' }: TopBarProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { theme } = useTheme();
-  const isDark = theme !== 'light';
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchValue, setSearchValue] = useState(searchParams.get('q') ?? '');
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -417,85 +414,72 @@ export function TopBar({ title, subtitle, variant = 'default' }: TopBarProps) {
     : visibleRequests.length;
 
   const isLaboratoryRole = user?.role === 'LABORATORY';
-  const bellBadgeClass = isLaboratoryRole ? 'bg-destructive text-white' : 'bg-primary text-primary-foreground';
-  const isLabDashboard = variant === 'laboratory-dashboard' || variant === 'participant-dashboard';
+  const bellBadgeClass = isLaboratoryRole ? 'bg-red-500 text-white' : 'bg-violet-500 text-white';
 
-  /* ── Lab dashboard: vivid teal header ── */
-  const headerBackground = isLabDashboard
-    ? 'linear-gradient(135deg, #0891b2 0%, #0e7490 60%, #047857 100%)'
-    : 'rgba(255,255,255,0.97)';
-
-  const headerBorder = isLabDashboard
-    ? 'none'
-    : '1px solid rgba(14,165,233,0.12)';
-
-  const headerShadow = isLabDashboard
-    ? '0 4px 28px rgba(8,145,178,0.5)'
-    : '0 1px 20px rgba(14,165,233,0.07)';
-
-  const badgeTileStyle = isLabDashboard
-    ? { background: 'rgba(255,255,255,0.18)', color: 'white', border: '1px solid rgba(255,255,255,0.25)' }
-    : { background: 'linear-gradient(135deg, #e0f2fe, #dbeafe)', color: '#0ea5e9', border: '1px solid rgba(14,165,233,0.18)' };
-
-  const titleColor = isLabDashboard ? 'white' : '#0f172a';
-  const subtitleColor = isLabDashboard ? 'rgba(167,243,208,0.85)' : '#64748b';
-  const searchBackground = isLabDashboard ? 'rgba(255,255,255,0.15)' : 'rgba(241,245,249,0.8)';
-  const searchBorderColor = isLabDashboard ? 'rgba(255,255,255,0.25)' : 'rgba(14,165,233,0.2)';
-  const searchTextColor = isLabDashboard ? 'white' : '#0f172a';
-  const iconColor = isLabDashboard ? 'rgba(255,255,255,0.75)' : '#64748b';
-  const bellColor = isLabDashboard ? 'white' : '#475569';
-  const helpColor = isLabDashboard ? 'rgba(255,255,255,0.7)' : '#64748b';
+  /* Role-specific CTA button */
+  const ctaConfig = (() => {
+    if (user?.role === 'LABORATORY') return { label: '+ Declare Participant', path: '/declare', color: '#0d9488' };
+    if (user?.role === 'ADMIN') return { label: '+ New Event', path: '/admin/events', color: '#4f46e5' };
+    return null;
+  })();
 
   return (
     <header
       className='h-16 px-6 flex items-center justify-between sticky top-0 z-20'
       style={{
-        background: headerBackground,
-        backdropFilter: 'blur(20px)',
-        borderBottom: headerBorder,
-        boxShadow: headerShadow,
-        position: 'sticky',
+        background: 'white',
+        borderBottom: '1px solid #f1f5f9',
+        boxShadow: '0 1px 8px rgba(0,0,0,0.06)',
       }}
     >
-      {/* Bottom accent line for lab variant (white shimmer) */}
-      {isLabDashboard && (
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '2px', background: 'linear-gradient(90deg, rgba(255,255,255,0.15), rgba(167,243,208,0.5), rgba(255,255,255,0.15))', zIndex: 1 }} />
-      )}
-      <div className="flex items-center gap-3 min-w-0">
-        <div
-          className='h-9 w-9 shrink-0 rounded-xl flex items-center justify-center'
-          style={badgeTileStyle}
-        >
-          <Sparkles className="h-4 w-4" />
-        </div>
-        <div className="min-w-0">
-          <h1 className='text-lg font-semibold truncate' style={{ color: titleColor }}>{title}</h1>
-          {subtitle && <p className='text-xs truncate' style={{ color: subtitleColor }}>{subtitle}</p>}
-        </div>
+      {/* Left: title + subtitle */}
+      <div className="flex flex-col justify-center min-w-0">
+        <h1 className='text-[17px] font-bold truncate' style={{ color: '#0f172a', lineHeight: 1.2 }}>{title}</h1>
+        {subtitle && <p className='text-xs truncate' style={{ color: '#6b7280', marginTop: 1 }}>{subtitle}</p>}
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="relative w-64">
-          <Search className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4' style={{ color: iconColor }} />
+      <div className="flex items-center gap-3">
+        {/* Search */}
+        <div style={{ position: 'relative' }}>
+          <Search style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', width: 15, height: 15, color: '#9ca3af' }} />
           <Input
-            placeholder="Search events..."
-            className='pl-9 focus-visible:ring-white/40'
-            style={{ background: searchBackground, borderColor: searchBorderColor, color: searchTextColor, '--tw-placeholder-color': isLabDashboard ? 'rgba(255,255,255,0.55)' : undefined } as React.CSSProperties}
+            placeholder="Search..."
+            className='focus-visible:ring-1 focus-visible:ring-slate-300'
+            style={{
+              width: 220, height: 38, paddingLeft: 36, paddingRight: 60,
+              background: '#f9fafb', border: '1px solid #e5e7eb',
+              color: '#0f172a', fontSize: 13, borderRadius: 10,
+            }}
             value={searchValue}
             onChange={e => handleSearch(e.target.value)}
           />
+          <span style={{
+            position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+            fontSize: 10, fontWeight: 700, color: '#9ca3af',
+            background: '#f1f5f9', border: '1px solid #e5e7eb',
+            borderRadius: 5, padding: '2px 6px', letterSpacing: '0.03em',
+            pointerEvents: 'none',
+          }}>⌘K</span>
         </div>
 
+        {/* Bell */}
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className='relative' style={{ color: bellColor }}>
-              <Bell className="w-5 h-5" />
+            <button
+              style={{
+                position: 'relative', width: 38, height: 38, borderRadius: 10,
+                border: '1px solid #e5e7eb', background: '#f9fafb',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'pointer', color: '#374151',
+              }}
+            >
+              <Bell style={{ width: 17, height: 17 }} />
               {unreadCount > 0 && (
                 <span className={`absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold ${bellBadgeClass}`}>
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
-            </Button>
+            </button>
           </PopoverTrigger>
           <PopoverContent
             align="end"
@@ -662,9 +646,22 @@ export function TopBar({ title, subtitle, variant = 'default' }: TopBarProps) {
           </PopoverContent>
         </Popover>
 
-        <Button variant="ghost" size="icon" style={{ color: helpColor }}>
-          <HelpCircle className="w-5 h-5" />
-        </Button>
+        {/* CTA button */}
+        {ctaConfig && (
+          <button
+            onClick={() => navigate(ctaConfig.path)}
+            style={{
+              height: 38, padding: '0 18px', borderRadius: 10, border: 'none', cursor: 'pointer',
+              background: ctaConfig.color, color: 'white',
+              fontSize: 13, fontWeight: 700,
+              display: 'flex', alignItems: 'center', gap: 6,
+              boxShadow: `0 4px 14px ${ctaConfig.color}55`,
+              whiteSpace: 'nowrap', flexShrink: 0,
+            }}
+          >
+            {ctaConfig.label}
+          </button>
+        )}
       </div>
     </header>
   );

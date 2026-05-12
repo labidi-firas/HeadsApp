@@ -131,22 +131,22 @@ export default function Team() {
 
         {/* Header card */}
         <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(8,145,178,0.2)', boxShadow: '0 2px 16px rgba(8,145,178,0.06)' }}>
-          <div className="px-6 py-5 flex items-center justify-between" style={{ background: 'linear-gradient(135deg,#0f172a 0%,#0c1445 55%,#1e1b4b 100%)' }}>
+          <div className="px-6 py-5 flex items-center justify-between" style={{ background: 'linear-gradient(135deg,#0e7490 0%,#0891b2 55%,#0284c7 100%)' }}>
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: 'rgba(8,145,178,0.2)', border: '1px solid rgba(8,145,178,0.3)' }}>
-                <UsersRound className="w-6 h-6" style={{ color: '#38bdf8' }} />
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.3)' }}>
+                <UsersRound className="w-6 h-6" style={{ color: 'white' }} />
               </div>
               <div>
                 <p className="text-sm font-bold text-white">Team Management</p>
-                <p className="text-xs" style={{ color: '#94a3b8' }}>
+                <p className="text-xs" style={{ color: 'rgba(255,255,255,0.8)' }}>
                   {members.length} supervisor{members.length !== 1 ? 's' : ''}
-                  {domain && <> · Domain restricted to <span style={{ color: '#38bdf8' }}>{domain}</span></>}
+                  {domain && <> · Domain restricted to <span style={{ color: '#bae6fd' }}>{domain}</span></>}
                 </p>
               </div>
             </div>
             <Button
               onClick={() => setIsCreateOpen(true)}
-              style={{ background: 'linear-gradient(135deg,#0891b2,#0284c7)', color: '#fff', border: 'none' }}
+              style={{ background: 'white', color: '#0e7490', border: 'none', fontWeight: 700 }}
             >
               <Plus className="w-4 h-4 mr-2" />
               Add Supervisor

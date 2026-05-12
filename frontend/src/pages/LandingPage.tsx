@@ -324,7 +324,7 @@ function HeroSection({ searchQuery, onSearchChange }: { searchQuery: string; onS
     }}>
       <Particles />
 
-      <div style={{ position: 'relative', maxWidth: 1240, margin: '0 auto', padding: '100px 32px 80px', width: '100%' }}>
+      <div style={{ position: 'relative', maxWidth: 1240, margin: '0 auto', padding: '100px 48px 80px', width: '100%' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 48, flexWrap: 'wrap' }}>
 
           {/* ── Left: Text ── */}

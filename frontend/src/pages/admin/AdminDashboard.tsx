@@ -256,10 +256,8 @@ export default function AdminDashboard() {
       layoutVariant="laboratory-dashboard"
     >
       <style>{`
-        .admin-dashboard-pro { 
-          color: #1e293b; 
-          background: linear-gradient(140deg, #f8fafc 0%, #eff6ff 50%, #ecf1f8 100%);
-          min-height: 100vh;
+        .admin-dashboard-pro {
+          color: #1e293b;
         }
         .admin-dashboard-pro .admin-card {
           background: linear-gradient(180deg, rgba(255,255,255,0.97) 0%, rgba(248,250,252,0.95) 100%);

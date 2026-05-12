@@ -463,7 +463,7 @@ export default function AdminEvents() {
             {(searchQuery || statusFilter !== 'all') && <Button variant="ghost" size="sm" onClick={clearFilters}><X className="w-4 h-4 mr-1" />Clear</Button>}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="icon" className="border-slate-600/70 bg-slate-900/70 text-slate-100 hover:bg-slate-800" onClick={() => fetchEvents()}><RefreshCw className={`w-4 h-4 `} /></Button>
+            <Button variant="outline" size="icon" className="border-slate-300 bg-white text-slate-700 hover:bg-slate-50" onClick={() => fetchEvents()}><RefreshCw className={`w-4 h-4 `} /></Button>
             <Button onClick={() => { setFormData(initialFormData); setFormErrors({}); setIsCreateOpen(true); }}><Plus className="w-4 h-4 mr-2" />New Event</Button>
           </div>
         </div>

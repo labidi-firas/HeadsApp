@@ -397,7 +397,7 @@ export default function SponsorshipRequests() {
               }
             </CardDescription>
             <div className="relative mt-3 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <Input
                 value={tableSearch}
                 onChange={(e) => {
@@ -414,26 +414,38 @@ export default function SponsorshipRequests() {
                   });
                 }}
                 placeholder="Search"
-                className="pl-9"
+                className="h-11 pl-9 rounded-xl border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 shadow-sm focus-visible:border-cyan-500 focus-visible:ring-cyan-500/20"
               />
             </div>
           </CardHeader>
           <CardContent>
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
-              <TabsList className="grid w-full grid-cols-4 mb-4" style={{ background: 'rgba(8,145,178,0.08)', border: '1px solid rgba(8,145,178,0.18)', borderRadius: '12px', padding: '4px' }}>
-                <TabsTrigger value="all" className="flex items-center gap-2" style={{ borderRadius: '8px', fontWeight: 500, color: '#0e7490' }}>
+              <TabsList className="grid w-full grid-cols-4 mb-4 bg-cyan-50/80 border border-cyan-200 rounded-xl p-1.5 shadow-sm">
+                <TabsTrigger
+                  value="all"
+                  className="flex items-center gap-2 rounded-lg font-medium text-cyan-700 transition-colors data-[state=active]:bg-cyan-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+                >
                   <Filter className="w-4 h-4" />
                   All ({allRequests.length})
                 </TabsTrigger>
-                <TabsTrigger value="pending" className="flex items-center gap-2" style={{ borderRadius: '8px', fontWeight: 500, color: '#0e7490' }}>
+                <TabsTrigger
+                  value="pending"
+                  className="flex items-center gap-2 rounded-lg font-medium text-cyan-700 transition-colors data-[state=active]:bg-cyan-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+                >
                   <Clock className="w-4 h-4" />
                   Pending ({stats?.pending || 0})
                 </TabsTrigger>
-                <TabsTrigger value="approved" className="flex items-center gap-2" style={{ borderRadius: '8px', fontWeight: 500, color: '#0e7490' }}>
+                <TabsTrigger
+                  value="approved"
+                  className="flex items-center gap-2 rounded-lg font-medium text-cyan-700 transition-colors data-[state=active]:bg-cyan-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+                >
                   <ThumbsUp className="w-4 h-4" />
                   Approved ({stats?.approved || 0})
                 </TabsTrigger>
-                <TabsTrigger value="rejected" className="flex items-center gap-2" style={{ borderRadius: '8px', fontWeight: 500, color: '#0e7490' }}>
+                <TabsTrigger
+                  value="rejected"
+                  className="flex items-center gap-2 rounded-lg font-medium text-cyan-700 transition-colors data-[state=active]:bg-cyan-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+                >
                   <ThumbsDown className="w-4 h-4" />
                   Rejected ({stats?.rejected || 0})
                 </TabsTrigger>
@@ -446,31 +458,33 @@ export default function SponsorshipRequests() {
                     <p>No {activeTab !== 'all' ? activeTab : ''} requests</p>
                   </div>
                 ) : (
-                  <div className="rounded-lg overflow-hidden" style={{ border: '1px solid rgba(8,145,178,0.15)' }}>
-                    <Table>
-                      <TableHeader style={{ background: 'rgba(8,145,178,0.06)' }}>
-                        <TableRow style={{ borderBottom: '1px solid rgba(8,145,178,0.15)' }}>
-                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Participant</TableHead>
-                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Email</TableHead>
-                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Event</TableHead>
-                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Function</TableHead>
-                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Status</TableHead>
-                          <TableHead style={{ color: '#0e7490', fontWeight: 600 }}>Date</TableHead>
-                          <TableHead className="text-right" style={{ color: '#0e7490', fontWeight: 600 }}>Actions</TableHead>
+                  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/80 shadow-sm">
+                    <Table className="bg-transparent">
+                      <TableHeader className="bg-slate-100/90">
+                        <TableRow className="border-slate-200 hover:bg-transparent" style={{ borderBottom: '1px solid rgba(148,163,184,0.18)' }}>
+                          <TableHead className="font-semibold text-slate-700">Participant</TableHead>
+                          <TableHead className="font-semibold text-slate-700">Email</TableHead>
+                          <TableHead className="font-semibold text-slate-700">Event</TableHead>
+                          <TableHead className="font-semibold text-slate-700">Function</TableHead>
+                          <TableHead className="font-semibold text-slate-700">Status</TableHead>
+                          <TableHead className="font-semibold text-slate-700">Date</TableHead>
+                          <TableHead className="text-right font-semibold text-slate-700">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {paginatedRequests.map((request) => (
-                          <TableRow key={request.id} style={{ color: '#0f172a', borderBottom: '1px solid rgba(8,145,178,0.08)' }}>
-                            <TableCell className="font-medium" style={{ color: '#0f172a' }}>
+                          <TableRow key={request.id} className="bg-white/90 hover:bg-cyan-50/60" style={{ color: '#0f172a', borderBottom: '1px solid rgba(148,163,184,0.14)' }}>
+                            <TableCell className="font-medium text-slate-900">
                               {request.prenom} {request.nom}
                             </TableCell>
-                            <TableCell style={{ color: '#475569', fontSize: '13px' }}>{request.email}</TableCell>
-                            <TableCell style={{ color: '#475569', fontSize: '13px' }}>
+                            <TableCell className="text-slate-600 text-[13px]">{request.email}</TableCell>
+                            <TableCell className="text-slate-600 text-[13px]">
                               {request.event?.nom || 'N/A'}
                             </TableCell>
                             <TableCell>
-                              <Badge variant="outline">{request.fonction}</Badge>
+                              <Badge variant="outline" className="border-cyan-200 bg-cyan-50 text-cyan-900 shadow-sm">
+                                {request.fonction}
+                              </Badge>
                             </TableCell>
                             <TableCell>
                               {request.sponsorshipStatus === 'pending' && (
@@ -492,7 +506,7 @@ export default function SponsorshipRequests() {
                                 </Badge>
                               )}
                             </TableCell>
-                            <TableCell className="text-sm">
+                            <TableCell className="text-sm text-slate-700">
                               {format(new Date(request.createdAt), 'dd MMM yyyy', { locale: fr })}
                             </TableCell>
                             <TableCell className="text-right">
@@ -553,8 +567,8 @@ export default function SponsorshipRequests() {
                         ))}
                       </TableBody>
                     </Table>
-                    <div className="flex items-center justify-between px-4 py-3" style={{ borderTop: '1px solid rgba(8,145,178,0.1)' }}>
-                      <p className="text-sm" style={{ color: '#475569' }}>
+                    <div className="flex items-center justify-between px-4 py-3 bg-white/80" style={{ borderTop: '1px solid rgba(148,163,184,0.14)' }}>
+                      <p className="text-sm text-slate-600">
                         Showing {filteredRequests.length === 0 ? 0 : startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredRequests.length)} of {filteredRequests.length}
                       </p>
                       <div className="flex items-center gap-2">

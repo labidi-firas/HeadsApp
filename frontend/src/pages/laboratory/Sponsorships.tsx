@@ -903,7 +903,7 @@ export default function Sponsorships() {
       <div className="space-y-6 animate-fade-in-up">
         {/* Header with actions */}
         <div className="flex items-center justify-between">
-          <Button variant="ghost" onClick={() => navigate('/laboratory/events')}>
+          <Button variant="ghost" onClick={() => navigate('/laboratory/events')} className="border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Events
           </Button>
@@ -911,30 +911,30 @@ export default function Sponsorships() {
           <div className="flex gap-3">
             {user?.labRole !== 'SUPERVISEUR' && (
               <>
-                <Button variant="outline" onClick={handleExportExcel}>
+                <Button variant="outline" onClick={handleExportExcel} className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900">
                   <Download className="w-4 h-4 mr-2" />
                   Export Excel
                 </Button>
-                <Button variant="outline" onClick={handleExportPdf}>
+                <Button variant="outline" onClick={handleExportPdf} className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900">
                   <FileText className="w-4 h-4 mr-2" />
                   Export PDF
                 </Button>
               </>
             )}
-            <Button variant="outline" onClick={() => navigate(`/import?eventId=${eventId}`)}>
+            <Button variant="outline" onClick={() => navigate(`/import?eventId=${eventId}`)} className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900">
               <Upload className="w-4 h-4 mr-2" />
               Import
             </Button>
             {modelStatus && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-medium bg-muted/40">
-                <Brain className="w-3.5 h-3.5 text-primary" />
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-emerald-200 bg-emerald-50/80 text-xs font-medium text-emerald-800 shadow-sm">
+                <Brain className="w-3.5 h-3.5 text-emerald-600" />
                 {modelStatus.trained ? (
-                  <span className="text-green-700">
+                  <span className="text-emerald-800">
                     AI Learned · {modelStatus.samples} decisions
                     {modelStatus.accuracy != null ? ` · ${modelStatus.accuracy}% acc` : ''}
                   </span>
                 ) : (
-                  <span className="text-muted-foreground">
+                  <span className="text-emerald-700">
                     AI Learning · {modelStatus.samples}/{modelStatus.minSamples} decisions
                   </span>
                 )}
@@ -944,7 +944,7 @@ export default function Sponsorships() {
               variant="outline"
               onClick={handleBulkAI}
               disabled={isBulkRunningAI}
-              className="gap-2 border-primary/40 text-primary hover:bg-primary/5"
+              className="gap-2 border-teal-200 bg-white text-teal-700 hover:bg-teal-50 hover:text-teal-900"
             >
               {isBulkRunningAI ? (
                 <><Loader2 className="w-4 h-4 animate-spin" />Analyzing…</>
@@ -952,7 +952,7 @@ export default function Sponsorships() {
                 <><Brain className="w-4 h-4" />AI Analysis (all)</>
               )}
             </Button>
-            <Button onClick={() => navigate(`/declare?eventId=${eventId}`)}>
+            <Button onClick={() => navigate(`/declare?eventId=${eventId}`)} className="bg-teal-600 text-white hover:bg-teal-700">
               <Plus className="w-4 h-4 mr-2" />
               New Declaration
             </Button>
@@ -996,17 +996,17 @@ export default function Sponsorships() {
             {selectedSponsorship && (
               <div className="space-y-6">
                 {/* AI Matching button */}
-                <div className="flex items-center justify-between p-3 bg-muted/40 rounded-lg border">
+                <div className="flex items-center justify-between p-3 rounded-lg border border-emerald-200 bg-emerald-50/70 shadow-sm">
                   <div className="flex items-center gap-2">
-                    <Brain className="w-4 h-4 text-primary" />
+                    <Brain className="w-4 h-4 text-emerald-600" />
                     <span className="text-sm font-medium">AI Analysis</span>
                     {aiResult && (
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-xs text-emerald-700">
                         — {aiResult.totalCandidates} candidate(s) analyzed
                       </span>
                     )}
                     {selectedSponsorship.similarityScore >= 85 && selectedSponsorship.status === 'pending' && (
-                      <span className="text-xs bg-blue-100 text-blue-700 font-semibold px-2 py-0.5 rounded-full">
+                      <span className="text-xs bg-emerald-100 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">
                         AI: High match — your decision
                       </span>
                     )}
@@ -1015,7 +1015,7 @@ export default function Sponsorships() {
                     size="sm"
                     onClick={handleRunAI}
                     disabled={isRunningAI}
-                    className="gap-2"
+                    className="gap-2 border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900"
                   >
                     {isRunningAI ? (
                       <><Loader2 className="w-3.5 h-3.5 animate-spin" />Analyzing…</>
@@ -1059,15 +1059,15 @@ export default function Sponsorships() {
 
                     {/* Badge send card */}
                     <div className="rounded-xl overflow-hidden" style={{ border: '1.5px solid rgba(8,145,178,0.3)', boxShadow: '0 2px 12px rgba(8,145,178,0.08)' }}>
-                      <div className="px-5 py-4 flex items-center gap-4" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #0c1445 60%, #1e1b4b 100%)' }}>
-                        <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'rgba(8,145,178,0.2)', border: '1px solid rgba(8,145,178,0.3)' }}>
-                          <Badge className="w-6 h-6" style={{ color: '#38bdf8' }} />
+                      <div className="px-5 py-4 flex items-center gap-4" style={{ background: 'linear-gradient(135deg, #0e7490 0%, #0891b2 60%, #0284c7 100%)' }}>
+                        <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.3)' }}>
+                          <Badge className="w-6 h-6" style={{ color: 'white' }} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-bold" style={{ color: '#ffffff' }}>Send Access Badge</p>
-                          <p className="text-xs mt-0.5" style={{ color: '#94a3b8' }}>
+                          <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.8)' }}>
                             A PDF badge with QR code will be emailed to{' '}
-                            <span style={{ color: '#38bdf8' }}>{selectedSponsorship.participant.email || 'participant'}</span>
+                            <span style={{ color: '#bae6fd' }}>{selectedSponsorship.participant.email || 'participant'}</span>
                           </p>
                         </div>
                         <Button

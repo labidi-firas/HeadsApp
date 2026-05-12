@@ -12,7 +12,7 @@ import {
   User, Mail, Phone, MapPin, Building2, Save, Loader2, Camera, Sparkles,
   Upload, Trash2, CheckCircle, Heart, Star, Smile, Zap, Shield, Globe,
   Sun, Moon, Leaf, Music, Coffee, Book, Flame, Award, Activity,
-  Microscope, Stethoscope,
+  Microscope, Stethoscope, Pencil, X,
 } from 'lucide-react';
 import axiosInstance from '@/lib/axios';
 
@@ -28,17 +28,17 @@ interface AvatarConfig {
 }
 
 const DEFAULT_AVATAR: AvatarConfig = {
-  bgColor: '#7c3aed',
+  bgColor: '#0d9488',
   textColor: '#ffffff',
   type: 'initials',
   shape: 'circle',
 };
 
 const BG_COLORS = [
-  '#7c3aed', '#2563eb', '#0891b2', '#059669',
-  '#d97706', '#dc2626', '#db2777', '#6d28d9',
+  '#0d9488', '#0891b2', '#2563eb', '#7c3aed',
+  '#059669', '#d97706', '#dc2626', '#db2777',
   '#1d4ed8', '#0f766e', '#15803d', '#b45309',
-  '#9f1239', '#4f46e5', '#0e7490', '#334155',
+  '#9f1239', '#4f46e5', '#6d28d9', '#334155',
 ];
 
 const TEXT_COLORS = ['#ffffff', '#1e293b', '#fef9c3', '#fce7f3'];
@@ -179,9 +179,9 @@ function AvatarBuilderDialog({
 
   return (
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
-      <DialogContent className="max-w-md" style={{ background: 'white', border: '1px solid rgba(8,145,178,0.2)', borderRadius: '16px' }}>
+      <DialogContent className="max-w-md" style={{ background: 'white', border: '1px solid rgba(13,148,136,0.2)', borderRadius: '16px', color: '#0f172a' }}>
         <DialogHeader>
-          <DialogTitle>Customize Your Avatar</DialogTitle>
+          <DialogTitle style={{ color: '#0d9488' }}>Customize Your Avatar</DialogTitle>
         </DialogHeader>
 
         <div className="flex justify-center py-4">
@@ -293,14 +293,13 @@ function AvatarBuilderDialog({
 
 export default function LaboratoryProfile() {
   const { user, refreshUser } = useAuth();
-  const [isLoading, setIsLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [avatarBuilderOpen, setAvatarBuilderOpen] = useState(false);
   const [avatarConfig, setAvatarConfig] = useState<AvatarConfig>(DEFAULT_AVATAR);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
 
-  // User account data
   const [formData, setFormData] = useState({
     nom: '',
     prenom: '',
@@ -310,7 +309,6 @@ export default function LaboratoryProfile() {
     address: '',
   });
 
-  // Laboratory data
   const [labData, setLabData] = useState({
     nomLaboratoire: '',
     contactEmail: '',
@@ -374,12 +372,10 @@ export default function LaboratoryProfile() {
       });
       const json = await res.json();
       if (!res.ok || !json.secure_url) {
-        const errMsg = json.error?.message || `Cloudinary error ${res.status}`;
-        throw new Error(errMsg);
+        throw new Error(json.error?.message || `Cloudinary error ${res.status}`);
       }
 
       const url: string = json.secure_url;
-
       await axiosInstance.put('/auth/profile', { image: url });
       await refreshUser();
       setPhotoUrl(url);
@@ -413,13 +409,35 @@ export default function LaboratoryProfile() {
       }
 
       await refreshUser();
+      setIsEditing(false);
       toast.success('Profile updated successfully');
     } catch (error: any) {
-      console.error('Error updating profile:', error);
       toast.error(error.response?.data?.message || 'Failed to update profile');
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleCancel = () => {
+    if (user) {
+      setFormData({
+        nom: user.nom || '',
+        prenom: user.prenom || '',
+        email: user.email || '',
+        phone: user.phone || '',
+        country: user.country || '',
+        address: user.address || '',
+      });
+      if (user.laboratoire) {
+        setLabData({
+          nomLaboratoire: user.laboratoire.nomLaboratoire || '',
+          contactEmail: user.laboratoire.contactEmail || '',
+          telephone: user.laboratoire.telephone || '',
+          adresse: user.laboratoire.adresse || '',
+        });
+      }
+    }
+    setIsEditing(false);
   };
 
   if (!user) {
@@ -433,131 +451,204 @@ export default function LaboratoryProfile() {
   }
 
   return (
-    <AppLayout title="Profile" subtitle="Manage your laboratory account and information" layoutVariant="laboratory-dashboard">
-      <div className="max-w-4xl mx-auto space-y-6 animate-fade-in-up">
-        {/* Avatar Section */}
-        <Card style={{ background: 'white', border: '1px solid rgba(8,145,178,0.15)', borderRadius: '16px', boxShadow: '0 2px 16px rgba(8,145,178,0.08)' }}>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2" style={{ color: '#0e7490' }}>
-              <Camera className="w-5 h-5" style={{ color: '#0891b2' }} />
-              Profile Picture
-            </CardTitle>
-            <CardDescription>
-              Customize your avatar or upload a photo
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col sm:flex-row items-center gap-6">
-              <AvatarDisplay
-                config={avatarConfig}
-                initials={initials}
-                size={120}
-                photoUrl={photoUrl}
-                className="shadow-lg"
-              />
+    <AppLayout title="My Profile" subtitle="View and edit your laboratory account information" layoutVariant="laboratory-dashboard">
+      <style>{`
+        .lab-profile-pro .profile-card {
+          background: white;
+          border: 1px solid rgba(13,148,136,0.15);
+          border-radius: 16px;
+          box-shadow: 0 2px 12px rgba(13,148,136,0.08);
+        }
+        .lab-profile-pro input,
+        .lab-profile-pro textarea {
+          background: white !important;
+          border-color: rgba(13,148,136,0.3) !important;
+          color: #0f172a !important;
+        }
+        .lab-profile-pro input::placeholder,
+        .lab-profile-pro textarea::placeholder {
+          color: #94a3b8 !important;
+        }
+        .lab-profile-pro input:disabled,
+        .lab-profile-pro textarea:disabled {
+          background: rgba(13,148,136,0.04) !important;
+          color: #64748b !important;
+        }
+        .lab-profile-pro label {
+          color: #0e7490;
+        }
+      `}</style>
 
-              <div className="flex-1 space-y-3">
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setAvatarBuilderOpen(true)}
-                    className="gap-2"
+      <div className="lab-profile-pro max-w-3xl mx-auto space-y-6 animate-fade-in">
+
+        {/* Hidden file input for photo upload */}
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
+          id="lab-avatar-file-input"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handlePhotoUpload(file);
+            e.target.value = '';
+          }}
+        />
+
+        {/* Profile Header Card */}
+        <Card className="profile-card">
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-6">
+              {/* Avatar with hover overlay */}
+              <div className="relative group shrink-0">
+                {isUploading ? (
+                  <div
+                    className="flex items-center justify-center bg-gray-100"
+                    style={{ width: 80, height: 80, borderRadius: avatarConfig.shape === 'square' ? '18%' : '50%' }}
                   >
-                    <Sparkles className="w-4 h-4" />
-                    Customize Avatar
-                  </Button>
-
-                  <label>
-                    <Button variant="outline" size="sm" className="gap-2 cursor-pointer" asChild>
-                      <span>
-                        <Upload className="w-4 h-4" />
-                        {isUploading ? 'Uploading...' : 'Upload Photo'}
-                      </span>
-                    </Button>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handlePhotoUpload(file);
-                      }}
-                      disabled={isUploading}
-                    />
+                    <Loader2 className="w-7 h-7 animate-spin text-primary" />
+                  </div>
+                ) : (
+                  <AvatarDisplay config={avatarConfig} initials={initials} size={80} photoUrl={photoUrl} />
+                )}
+                {!isUploading && (
+                  <label
+                    htmlFor="lab-avatar-file-input"
+                    className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    style={{ borderRadius: avatarConfig.shape === 'square' ? '18%' : '50%' }}
+                    title="Upload photo"
+                  >
+                    <Camera className="w-5 h-5 text-white" />
                   </label>
+                )}
+              </div>
 
+              <div className="flex-1 min-w-0">
+                <h2 className="text-2xl font-semibold" style={{ color: '#0f172a' }}>
+                  {formData.prenom} {formData.nom}
+                </h2>
+                <p className="text-sm truncate" style={{ color: '#475569' }}>{formData.email}</p>
+                <p className="text-xs mt-0.5" style={{ color: '#64748b' }}>Laboratory</p>
+                {/* Action links */}
+                <div className="flex flex-wrap items-center gap-3 mt-2">
+                  <label
+                    htmlFor="lab-avatar-file-input"
+                    className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    {isUploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                    {isUploading ? 'Uploading...' : 'Upload photo'}
+                  </label>
+                  <span style={{ color: '#94a3b8' }}>|</span>
+                  <button
+                    type="button"
+                    onClick={() => setAvatarBuilderOpen(true)}
+                    className="text-xs hover:underline flex items-center gap-1"
+                    style={{ color: '#64748b' }}
+                  >
+                    <Camera className="w-3 h-3" />
+                    Customize avatar
+                  </button>
                   {photoUrl && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleDeletePhoto}
-                      className="gap-2 text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Remove Photo
-                    </Button>
+                    <>
+                      <span style={{ color: '#94a3b8' }}>|</span>
+                      <button
+                        type="button"
+                        onClick={handleDeletePhoto}
+                        className="text-xs text-destructive hover:underline flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Remove photo
+                      </button>
+                    </>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Max size: 5 MB. Recommended: Square image, at least 400x400px
-                </p>
               </div>
+
+              <Button
+                variant={isEditing ? 'outline' : 'default'}
+                onClick={() => isEditing ? handleSave() : setIsEditing(true)}
+                disabled={isSaving}
+                className="gap-2 shrink-0"
+              >
+                {isEditing ? (
+                  <>
+                    <Save className="w-4 h-4" />
+                    Save
+                  </>
+                ) : (
+                  <>
+                    <Pencil className="w-4 h-4" />
+                    Edit
+                  </>
+                )}
+              </Button>
             </div>
           </CardContent>
         </Card>
 
-        {/* Account Information */}
-        <Card style={{ background: 'white', border: '1px solid rgba(8,145,178,0.15)', borderRadius: '16px', boxShadow: '0 2px 16px rgba(8,145,178,0.08)' }}>
+        {/* Avatar Builder Dialog */}
+        <AvatarBuilderDialog
+          open={avatarBuilderOpen}
+          onClose={() => setAvatarBuilderOpen(false)}
+          initials={initials}
+          initial={avatarConfig}
+          onSave={handleAvatarSave}
+        />
+
+        {/* Personal Information */}
+        <Card className="profile-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2" style={{ color: '#0e7490' }}>
+            <CardTitle className="text-lg flex items-center gap-2" style={{ color: '#0e7490' }}>
               <User className="w-5 h-5" style={{ color: '#0891b2' }} />
-              Account Information
+              Personal Information
             </CardTitle>
-            <CardDescription>
-              Your personal account details
-            </CardDescription>
+            <CardDescription style={{ color: '#64748b' }}>Your identity and contact details</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="prenom">First Name</Label>
+                <Label htmlFor="prenom" className="flex items-center gap-2">
+                  <User className="w-3.5 h-3.5 text-muted-foreground" />
+                  First Name
+                </Label>
                 <Input
                   id="prenom"
                   value={formData.prenom}
                   onChange={(e) => setFormData({ ...formData, prenom: e.target.value })}
+                  disabled={!isEditing}
                   placeholder="John"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="nom">Last Name</Label>
+                <Label htmlFor="nom" className="flex items-center gap-2">
+                  <User className="w-3.5 h-3.5 text-muted-foreground" />
+                  Last Name
+                </Label>
                 <Input
                   id="nom"
                   value={formData.nom}
                   onChange={(e) => setFormData({ ...formData, nom: e.target.value })}
+                  disabled={!isEditing}
                   placeholder="Doe"
                 />
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email" className="flex items-center gap-2">
-                <Mail className="w-4 h-4" />
-                Email
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="john.doe@example.com"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="email" className="flex items-center gap-2">
+                  <Mail className="w-3.5 h-3.5 text-muted-foreground" />
+                  Email Address
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  disabled={true}
+                  placeholder="john.doe@example.com"
+                />
+                <p className="text-xs" style={{ color: '#94a3b8' }}>Email cannot be changed</p>
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="phone" className="flex items-center gap-2">
-                  <Phone className="w-4 h-4" />
+                  <Phone className="w-3.5 h-3.5 text-muted-foreground" />
                   Phone
                 </Label>
                 <Input
@@ -565,54 +656,60 @@ export default function LaboratoryProfile() {
                   type="tel"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  disabled={!isEditing}
                   placeholder="+33 1 23 45 67 89"
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="country" className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4" />
+                  <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
                   Country
                 </Label>
                 <Input
                   id="country"
                   value={formData.country}
                   onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                  disabled={!isEditing}
                   placeholder="France"
                 />
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="address">Address</Label>
-              <Textarea
-                id="address"
-                value={formData.address}
-                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                placeholder="123 Main St, City, Country"
-                rows={2}
-              />
+              <div className="space-y-2">
+                <Label htmlFor="address" className="flex items-center gap-2">
+                  <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+                  Address
+                </Label>
+                <Input
+                  id="address"
+                  value={formData.address}
+                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                  disabled={!isEditing}
+                  placeholder="123 Main St, City, Country"
+                />
+              </div>
             </div>
           </CardContent>
         </Card>
 
         {/* Laboratory Information */}
-        <Card style={{ background: 'white', border: '1px solid rgba(8,145,178,0.15)', borderRadius: '16px', boxShadow: '0 2px 16px rgba(8,145,178,0.08)' }}>
+        <Card className="profile-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2" style={{ color: '#0e7490' }}>
+            <CardTitle className="text-lg flex items-center gap-2" style={{ color: '#0e7490' }}>
               <Building2 className="w-5 h-5" style={{ color: '#0891b2' }} />
               Laboratory Information
             </CardTitle>
-            <CardDescription>
-              Your laboratory details and contact information
-            </CardDescription>
+            <CardDescription style={{ color: '#64748b' }}>Your laboratory details and contact information</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="nomLaboratoire">Laboratory Name</Label>
+              <Label htmlFor="nomLaboratoire" className="flex items-center gap-2">
+                <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
+                Laboratory Name
+              </Label>
               <Input
                 id="nomLaboratoire"
                 value={labData.nomLaboratoire}
                 onChange={(e) => setLabData({ ...labData, nomLaboratoire: e.target.value })}
+                disabled={!isEditing}
                 placeholder="Pharmaceutical Company XYZ"
               />
             </div>
@@ -620,7 +717,7 @@ export default function LaboratoryProfile() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="contactEmail" className="flex items-center gap-2">
-                  <Mail className="w-4 h-4" />
+                  <Mail className="w-3.5 h-3.5 text-muted-foreground" />
                   Contact Email
                 </Label>
                 <Input
@@ -628,12 +725,13 @@ export default function LaboratoryProfile() {
                   type="email"
                   value={labData.contactEmail}
                   onChange={(e) => setLabData({ ...labData, contactEmail: e.target.value })}
+                  disabled={!isEditing}
                   placeholder="contact@laboratory.com"
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="telephone" className="flex items-center gap-2">
-                  <Phone className="w-4 h-4" />
+                  <Phone className="w-3.5 h-3.5 text-muted-foreground" />
                   Laboratory Phone
                 </Label>
                 <Input
@@ -641,55 +739,43 @@ export default function LaboratoryProfile() {
                   type="tel"
                   value={labData.telephone}
                   onChange={(e) => setLabData({ ...labData, telephone: e.target.value })}
+                  disabled={!isEditing}
                   placeholder="+33 1 23 45 67 89"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="adresse">Laboratory Address</Label>
+              <Label htmlFor="adresse" className="flex items-center gap-2">
+                <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+                Laboratory Address
+              </Label>
               <Textarea
                 id="adresse"
                 value={labData.adresse}
                 onChange={(e) => setLabData({ ...labData, adresse: e.target.value })}
+                disabled={!isEditing}
                 placeholder="456 Business Park, City, Country"
                 rows={3}
+                className="resize-none"
               />
             </div>
           </CardContent>
         </Card>
 
-        {/* Save Button */}
-        <div className="flex justify-end">
-          <Button 
-            onClick={handleSave} 
-            disabled={isSaving}
-            size="lg"
-            className="gap-2"
-          >
-            {isSaving ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4" />
-                Save Changes
-              </>
-            )}
-          </Button>
-        </div>
+        {isEditing && (
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" onClick={handleCancel} disabled={isSaving}>
+              <X className="w-4 h-4 mr-1" />
+              Cancel
+            </Button>
+            <Button onClick={handleSave} className="gap-2" disabled={isSaving}>
+              <Save className="w-4 h-4" />
+              {isSaving ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </div>
+        )}
       </div>
-
-      {/* Avatar Builder Dialog */}
-      <AvatarBuilderDialog
-        open={avatarBuilderOpen}
-        onClose={() => setAvatarBuilderOpen(false)}
-        initials={initials}
-        initial={avatarConfig}
-        onSave={handleAvatarSave}
-      />
     </AppLayout>
   );
 }
