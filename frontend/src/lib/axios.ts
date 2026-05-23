@@ -1,8 +1,10 @@
 import axios from 'axios';
 
 // Create axios instance with default configuration
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+
 const axiosInstance = axios.create({
-  baseURL: 'http://localhost:5001/api',
+  baseURL: API_BASE,
   withCredentials: true, // Always include credentials (cookies) in requests
   headers: {
     'Content-Type': 'application/json',
@@ -99,7 +101,7 @@ axiosInstance.interceptors.response.use(
         try {
           console.log('🔄 Attempting to refresh token...');
           const refreshResponse = await axios.post(
-            'http://localhost:5001/api/auth/refresh',
+            `${API_BASE}/auth/refresh`,
             {},
             { withCredentials: true }
           );
