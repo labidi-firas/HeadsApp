@@ -1,6 +1,7 @@
 const prisma = require('../config/database');
 const { generateBadge } = require('../services/badgeService');
 const { sendBadgeEmail } = require('../config/email');
+const { runMatching } = require('../utils/matching');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const {
@@ -1744,6 +1745,7 @@ exports.runAIMatching = async (req, res) => {
 
     // ── Call Python AI microservice ───────────────────────────────────────────
     const PYTHON_URL = process.env.PYTHON_AI_URL || 'http://localhost:5002';
+    console.log(`[runAIMatching] Using Python URL: ${PYTHON_URL}`);
 
     const payload = {
       declaration: {
@@ -1771,6 +1773,7 @@ exports.runAIMatching = async (req, res) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      timeout: 60000,
     });
 
     if (!pyRes.ok) {
@@ -1847,8 +1850,8 @@ exports.runAIMatching = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('❌ [runAIMatching] Error:', error.message);
-    res.status(500).json({ success: false, message: 'AI matching failed', error: error.message });
+    console.error('❌ [runAIMatching] Error:', error.message, error.code || '');
+    res.status(500).json({ success: false, message: 'AI matching failed', error: error.message, code: error.code || null });
   }
 };
 
