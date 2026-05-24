@@ -52,8 +52,13 @@ def load_classifier():
     global CLASSIFIER
     if MODEL_FILE.exists():
         import joblib
-        CLASSIFIER = joblib.load(MODEL_FILE)
-        print(f"[AI] Classifier loaded from {MODEL_FILE}")
+        try:
+            CLASSIFIER = joblib.load(MODEL_FILE)
+            print(f"[AI] Classifier loaded from {MODEL_FILE}")
+        except Exception as e:
+            print(f"[AI] Could not load classifier ({e}), will retrain from training data")
+            MODEL_FILE.unlink(missing_ok=True)
+            retrain_classifier()
 
 load_classifier()
 
