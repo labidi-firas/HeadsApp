@@ -13,9 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+import axiosInstance from '@/lib/axios';
 
 interface ParsedRow {
   nom: string;
@@ -285,10 +283,9 @@ export default function Import() {
     setEditedFixes({});
     try {
       const participants = buildParticipantsForAnalysis();
-      const res = await axios.post(
-        `${API_URL}/prises-en-charge/analyze-preview`,
-        { participants, eventId, laboratoireId: labId },
-        { withCredentials: true }
+      const res = await axiosInstance.post(
+        '/prises-en-charge/analyze-preview',
+        { participants, eventId, laboratoireId: labId }
       );
       const result: AnalysisResult = res.data.data;
       setAnalysisResult(result);
@@ -606,10 +603,9 @@ export default function Import() {
         return { ...participant, laboratoireId: labId, eventId };
       });
 
-      const response = await axios.post(
-        `${API_URL}/prises-en-charge/import`,
-        { participants: transformedData },
-        { withCredentials: true }
+      const response = await axiosInstance.post(
+        '/prises-en-charge/import',
+        { participants: transformedData }
       );
 
       if (response.data.success) {
