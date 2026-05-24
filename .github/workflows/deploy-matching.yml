@@ -1,0 +1,29 @@
+name: Deploy Python Matching Service to Azure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/python_matching/**'
+      - '.github/workflows/deploy-matching.yml'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: headsapp-matching
+          publish-profile: ${{ secrets.AZURE_MATCHING_PUBLISH_PROFILE }}
+          package: ./backend/python_matching
+          startup-command: 'pip install -r requirements.txt && uvicorn app:app --host 0.0.0.0 --port 8000'
