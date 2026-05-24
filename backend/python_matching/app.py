@@ -841,55 +841,63 @@ def retrain():
     ok = retrain_classifier()
     return {"success": ok, "samples": len(data), "classifierReady": CLASSIFIER is not None}
 
-@app.post("/match", response_model=MatchResponse)
+@app.post("/match")
 def match(req: MatchRequest):
-    decl = req.declaration
-    decl_full_name = f"{decl.prenom or ''} {decl.nom or ''}".strip()
-    model_used = "learned" if CLASSIFIER else "weighted"
+    import traceback
+    from fastapi import HTTPException
+    try:
+        decl = req.declaration
+        decl_full_name = f"{decl.prenom or ''} {decl.nom or ''}".strip()
+        model_used = "learned" if CLASSIFIER else "weighted"
+        print(f"[AI] /match called — model_used={model_used}, candidates={len(req.candidates)}, decl={decl_full_name}")
 
-    results: list[MatchScore] = []
+        results: list[MatchScore] = []
 
-    for cand in req.candidates:
-        cand_full_name = f"{cand.prenom or ''} {cand.nom or ''}".strip()
+        for cand in req.candidates:
+            cand_full_name = f"{cand.prenom or ''} {cand.nom or ''}".strip()
 
-        s_nom   = name_score_ai(decl_full_name, cand_full_name)
-        s_dob   = date_score(decl.dateNaissance, cand.dateNaissance)
-        s_cin   = cin_score(decl.carteIdentite, cand.carteIdentite)
-        s_email = email_score(decl.email, cand.email)
+            s_nom   = name_score_ai(decl_full_name, cand_full_name)
+            s_dob   = date_score(decl.dateNaissance, cand.dateNaissance)
+            s_cin   = cin_score(decl.carteIdentite, cand.carteIdentite)
+            s_email = email_score(decl.email, cand.email)
 
-        has_dob = bool(cand.dateNaissance)
-        has_cin = bool(cand.carteIdentite)
+            has_dob = bool(cand.dateNaissance)
+            has_cin = bool(cand.carteIdentite)
 
-        if CLASSIFIER:
-            overall = compute_overall_learned(s_nom, s_dob, s_cin, s_email, has_dob, has_cin)
-        else:
-            overall = compute_overall_weighted(s_nom, s_dob, s_cin, s_email, has_dob=has_dob, has_cin=has_cin)
+            if CLASSIFIER:
+                overall = compute_overall_learned(s_nom, s_dob, s_cin, s_email, has_dob, has_cin)
+            else:
+                overall = compute_overall_weighted(s_nom, s_dob, s_cin, s_email, has_dob=has_dob, has_cin=has_cin)
 
-        results.append(MatchScore(
-            candidate=cand,
-            scoreNom=s_nom,
-            scoreDateNaissance=s_dob,
-            scoreCIN=s_cin,
-            scoreEmail=s_email,
-            overall=overall,
-            confidence=confidence_label(overall),
-        ))
+            results.append(MatchScore(
+                candidate=cand,
+                scoreNom=s_nom,
+                scoreDateNaissance=s_dob,
+                scoreCIN=s_cin,
+                scoreEmail=s_email,
+                overall=overall,
+                confidence=confidence_label(overall),
+            ))
 
-    results.sort(key=lambda x: x.overall, reverse=True)
-    best = results[0] if results else None
-    best_score = best.overall if best else 0.0
+        results.sort(key=lambda x: x.overall, reverse=True)
+        best = results[0] if results else None
+        best_score = best.overall if best else 0.0
 
-    top = [r for r in results if r.overall >= 20][:10]
-    if len(top) < min(3, len(results)):
-        top = results[:3]
+        top = [r for r in results if r.overall >= 20][:10]
+        if len(top) < min(3, len(results)):
+            top = results[:3]
 
-    return MatchResponse(
-        bestScore=best_score,
-        totalCandidates=len(req.candidates),
-        bestMatch=best,
-        matches=top,
-        modelUsed=model_used,
-    )
+        return MatchResponse(
+            bestScore=best_score,
+            totalCandidates=len(req.candidates),
+            bestMatch=best,
+            matches=top,
+            modelUsed=model_used,
+        )
+    except Exception as e:
+        tb = traceback.format_exc()
+        print(f"[AI] /match ERROR: {e}\n{tb}")
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
 
 
 @app.post("/analyze-dataset")
