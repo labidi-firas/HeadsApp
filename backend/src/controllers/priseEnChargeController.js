@@ -1,7 +1,6 @@
 const prisma = require('../config/database');
 const { generateBadge } = require('../services/badgeService');
 const { sendBadgeEmail } = require('../config/email');
-const { runMatching } = require('../utils/matching');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const {
