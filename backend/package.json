@@ -54,11 +54,11 @@
     "pdfkit": "^0.18.0",
     "qrcode": "^1.5.4",
     "twilio": "^5.13.1",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "mongodb": "^7.1.0"
   },
   "devDependencies": {
     "@types/papaparse": "^5.5.2",
-    "mongodb": "^7.1.0",
     "nodemon": "^3.0.3",
     "prisma": "^5.9.0"
   }
