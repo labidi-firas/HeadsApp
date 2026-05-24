@@ -26,6 +26,15 @@ function onRefreshed(token: string) {
   refreshSubscribers = [];
 }
 
+// Send stored token as Bearer header for cross-domain OAuth
+axiosInstance.interceptors.request.use((config) => {
+  const token = localStorage.getItem('auth_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 // Add response interceptor for error handling
 axiosInstance.interceptors.response.use(
   (response) => {
@@ -73,12 +82,13 @@ axiosInstance.interceptors.response.use(
       // Public pages that should NOT trigger refresh
       const publicPages = [
         '/login',
-        '/register', 
+        '/register',
         '/forgot-password',
         '/reset-password',
         '/verify-email',
         '/',
-        '/events'
+        '/events',
+        '/oauth/success',
       ];
       
       const isPublicPage = publicPages.some(page => 
@@ -115,13 +125,22 @@ axiosInstance.interceptors.response.use(
             return axiosInstance(originalRequest);
           }
         } catch (refreshError) {
-          console.log('❌ Token refresh failed - Redirecting to login');
           isRefreshing = false;
           refreshSubscribers = [];
-          
+
+          // If a Bearer token appeared in localStorage (e.g. OAuth race condition),
+          // retry the original request with it instead of redirecting.
+          const storedToken = localStorage.getItem('auth_token');
+          if (storedToken) {
+            console.log('🔄 Token found in localStorage after refresh failure - retrying request');
+            originalRequest.headers.Authorization = `Bearer ${storedToken}`;
+            return axiosInstance(originalRequest);
+          }
+
+          console.log('❌ Token refresh failed - Redirecting to login');
           localStorage.removeItem('hasSession');
           localStorage.removeItem('user');
-          
+
           window.location.href = `/login?returnUrl=${encodeURIComponent(currentPath)}`;
           return Promise.reject(refreshError);
         }

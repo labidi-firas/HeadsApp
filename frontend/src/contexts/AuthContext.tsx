@@ -1,12 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import axiosInstance from '@/lib/axios';
 import type { User, UserRole, RegisterData, LoginData } from '@/types';
-
-// ─── API base URL ─────────────────────────────────────────────────────────────
-
-const API_URL = import.meta.env.VITE_API_URL
-  ? `${import.meta.env.VITE_API_URL}/auth`
-  : 'http://localhost:5001/api/auth';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -83,8 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         console.log('🔄 [AuthContext] Attempting to restore session...');
         // Add a custom config to prevent axios interceptor from redirecting on 401
-        const response = await axios.get(`${API_URL}/me`, { 
-          withCredentials: true,
+        const response = await axiosInstance.get('/auth/me', {
           headers: { 'X-Skip-Interceptor': 'true' }
         });
         if (response.data.success && response.data.data?.user) {
@@ -116,21 +109,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(null);
     localStorage.removeItem('hasSession');
     localStorage.removeItem('user');
+    localStorage.removeItem('auth_token');
   };
 
   // ── login ─────────────────────────────────────────────────────────────────
 
   const login = async (email: string, password: string): Promise<void> => {
-    const response = await axios.post(
-      `${API_URL}/login`,
-      { email, password },
-      { withCredentials: true }
-    );
+    const response = await axiosInstance.post('/auth/login', { email, password });
 
     if (response.data.success && response.data.data?.user) {
       const mappedUser = mapBackendUser(response.data.data.user);
+      const authToken = response.data.data.token;
       setUser(mappedUser);
-      setToken(response.data.data.token || 'authenticated');
+      setToken(authToken || 'authenticated');
+      if (authToken) localStorage.setItem('auth_token', authToken);
       localStorage.setItem('hasSession', 'true');
       localStorage.setItem('user', JSON.stringify(mappedUser));
     } else {
@@ -142,7 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Returns true on success — does NOT set user state (email verification required)
 
   const register = async (data: RegisterData): Promise<boolean> => {
-    const response = await axios.post(`${API_URL}/register`, data, { withCredentials: true });
+    const response = await axiosInstance.post('/auth/register', data);
 
     if (response.data.success) {
       return true;
@@ -155,7 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async (): Promise<void> => {
     try {
-      await axios.post(`${API_URL}/logout`, {}, { withCredentials: true });
+      await axiosInstance.post('/auth/logout', {});
     } catch {
       // Ignore errors — clear session regardless
     } finally {
@@ -167,7 +159,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async (): Promise<void> => {
     try {
-      const response = await axios.get(`${API_URL}/me`, { withCredentials: true });
+      const response = await axiosInstance.get('/auth/me');
       if (response.data.success && response.data.data?.user) {
         const mappedUser = mapBackendUser(response.data.data.user);
         setUser(mappedUser);

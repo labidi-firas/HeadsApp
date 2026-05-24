@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { getEventById, type Event } from '@/lib/api/events';
 import { getPublicLaboratories } from '@/lib/api/users';
+import axiosInstance from '@/lib/axios';
 
 interface FieldErrors {
   prenom?: string;
@@ -374,11 +375,7 @@ export default function EventRegister() {
     setIsSubmitting(true);
     const finalAccountOption = isAuthenticated && !accountOption ? 'skip' : accountOption;
     try {
-      const response = await fetch(`http://localhost:5001/api/events/${eventId}/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
+      const response = await axiosInstance.post(`/events/${eventId}/register`, {
           prenom: formData.prenom,
           nom: formData.nom,
           email: formData.email,
@@ -395,10 +392,9 @@ export default function EventRegister() {
           selectedProgramme,
           customLaboratoryName: formData.requestedLaboratoryId === 'other_laboratory' ? formData.customLaboratoryName : undefined,
           customLaboratoryPhone: formData.requestedLaboratoryId === 'other_laboratory' ? formData.customLaboratoryPhone : undefined,
-        }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Registration failed');
+      const data = response.data;
+      if (!data.success) throw new Error(data.message || 'Registration failed');
       setIsSubmitting(false);
       setIsSubmitted(true);
       toast({

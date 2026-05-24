@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Shield, Loader2, AlertCircle, CheckCircle2, Eye, EyeOff, Lock } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
-const API_URL = 'http://localhost:5001/api/auth';
+const API_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/auth`;
 
 export default function ResetPassword() {
   const { token } = useParams<{ token: string }>();

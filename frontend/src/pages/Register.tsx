@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Shield, Loader2, Eye, EyeOff, Check, AlertCircle, XCircle, Users, FlaskConical, Activity } from 'lucide-react';
-import axios from 'axios';
+import axiosInstance from '@/lib/axios';
 
 interface FieldErrors {
   nom?: string;
@@ -180,7 +180,7 @@ export default function Register() {
 
     try {
       const { confirmPassword, ...dataToSend } = formData;
-      const response = await axios.post('http://localhost:5001/api/auth/register', dataToSend);;
+      const response = await axiosInstance.post('/auth/register', dataToSend);
 
       if (response.data.success) {
         // Redirect immediately to email verification page with email as state
