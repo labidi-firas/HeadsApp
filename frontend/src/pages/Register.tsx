@@ -420,7 +420,7 @@ export default function Register() {
                   if (returnUrl) {
                     sessionStorage.setItem('returnUrl', returnUrl);
                   }
-                  window.location.href = 'http://localhost:5001/api/oauth/google';
+                  window.location.href = `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/oauth/google`;
                 }}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24">
