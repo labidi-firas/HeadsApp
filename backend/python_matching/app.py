@@ -53,11 +53,14 @@ def load_classifier():
     if MODEL_FILE.exists():
         import joblib
         try:
-            CLASSIFIER = joblib.load(MODEL_FILE)
+            clf = joblib.load(MODEL_FILE)
+            clf.predict_proba([[0.0, 0.0, 0.0, 0.0, 0, 0]])  # validate compatibility
+            CLASSIFIER = clf
             print(f"[AI] Classifier loaded from {MODEL_FILE}")
         except Exception as e:
-            print(f"[AI] Could not load classifier ({e}), will retrain from training data")
+            print(f"[AI] Could not load/validate classifier ({e}), deleting and retraining")
             MODEL_FILE.unlink(missing_ok=True)
+            CLASSIFIER = None
             retrain_classifier()
 
 load_classifier()
@@ -788,14 +791,16 @@ def model_status():
     accuracy = None
 
     if CLASSIFIER and n >= 20:
-        import joblib
         from sklearn.model_selection import cross_val_score
         X = [[d["scoreNom"], d["scoreDateNaissance"], d["scoreCIN"], d["scoreEmail"],
               int(d["has_dob"]), int(d["has_cin"])] for d in data]
         y = [d["label"] for d in data]
         if len(set(y)) >= 2:
-            scores = cross_val_score(CLASSIFIER, X, y, cv=min(5, n // 4))
-            accuracy = round(float(scores.mean()) * 100, 1)
+            try:
+                scores = cross_val_score(CLASSIFIER, X, y, cv=min(5, n // 4))
+                accuracy = round(float(scores.mean()) * 100, 1)
+            except Exception as e:
+                print(f"[AI] cross_val_score failed ({e}), accuracy unavailable")
 
     return ModelStatus(
         trained=CLASSIFIER is not None,
