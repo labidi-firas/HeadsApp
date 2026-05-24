@@ -16,10 +16,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
+import numpy as np
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from rapidfuzz import fuzz
+from sentence_transformers import SentenceTransformer
 from unidecode import unidecode
 
 # ── App ────────────────────────────────────────────────────────────────────────
@@ -38,7 +40,10 @@ TRAINING_FILE = BASE_DIR / "training_data.json"
 MODEL_FILE = BASE_DIR / "classifier.pkl"
 MIN_SAMPLES_TO_TRAIN = 10   # minimum decisions before we train
 
-print("[AI] Matching service ready (rapidfuzz mode).")
+# ── Load sentence-transformer model ───────────────────────────────────────────
+print("[AI] Loading sentence-transformer model...")
+MODEL = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
+print("[AI] Model loaded.")
 
 # ── Load or init classifier ───────────────────────────────────────────────────
 CLASSIFIER = None
@@ -644,7 +649,11 @@ def name_score_ai(full_name_a: str, full_name_b: str) -> float:
     nb = normalize_text(full_name_b)
     if not na or not nb:
         return 0.0
-    return round(max(fuzz.token_sort_ratio(na, nb), fuzz.partial_ratio(na, nb), fuzz.WRatio(na, nb)), 1)
+    rf_score = max(fuzz.token_sort_ratio(na, nb), fuzz.partial_ratio(na, nb), fuzz.WRatio(na, nb))
+    emb_a, emb_b = MODEL.encode([na, nb])
+    cos_sim = float(np.dot(emb_a, emb_b) / (np.linalg.norm(emb_a) * np.linalg.norm(emb_b) + 1e-9))
+    st_score = max(0.0, cos_sim) * 100
+    return round(0.60 * rf_score + 0.40 * st_score, 1)
 
 def date_score(a: Optional[str], b: Optional[str]) -> float:
     da, db = normalize_date(a), normalize_date(b)
