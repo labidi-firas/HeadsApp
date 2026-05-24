@@ -68,15 +68,8 @@ router.get('/google/callback', (req, res, next) => {
 
       // CAS 1: Profil complet
       if (!result.requiresProfileCompletion && result.token) {
-        res.cookie('token', result.token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
-          maxAge: 7 * 24 * 60 * 60 * 1000
-        });
-
         console.log('✅ [OAuth] Profil complet, redirection vers oauth/success');
-        return res.redirect(`${process.env.FRONTEND_URL}/oauth/success?role=${result.user.role}`);
+        return res.redirect(`${process.env.FRONTEND_URL}/oauth/success?role=${result.user.role}&token=${result.token}`);
       }
 
       // CAS 2: Profil incomplet
