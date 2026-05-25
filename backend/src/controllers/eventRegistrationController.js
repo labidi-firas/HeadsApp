@@ -85,9 +85,7 @@ function validateRegistrationData(data) {
     if (!customLaboratoryName || !customLaboratoryName.trim()) {
       errors.push('Custom laboratory name is required');
     }
-    if (!customLaboratoryEmail || !customLaboratoryEmail.trim()) {
-      errors.push('Custom laboratory email is required');
-    } else {
+    if (customLaboratoryEmail && customLaboratoryEmail.trim()) {
       const customLabEmailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
       if (!customLabEmailRegex.test(customLaboratoryEmail)) {
         errors.push('Invalid custom laboratory email format');
