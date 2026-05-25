@@ -372,8 +372,13 @@ export default function EventRegister() {
       toast({ title: 'Required fields', description: 'Please fill in all required fields correctly.', variant: 'destructive' });
       return;
     }
+    if (!isAuthenticated && !fromRegistration && !accountOption) {
+      toast({ title: 'Account option required', description: 'Please choose how you want to continue (auto account, create your own, or existing).', variant: 'destructive' });
+      return;
+    }
     setIsSubmitting(true);
-    const finalAccountOption = isAuthenticated && !accountOption ? 'skip' : accountOption;
+    // authenticated users skip account creation; fromRegistration flow defaults to 'skip'; otherwise use chosen option
+    const finalAccountOption = isAuthenticated ? 'skip' : (accountOption ?? (fromRegistration ? 'skip' : 'manual'));
     try {
       const response = await axiosInstance.post(`/events/${eventId}/register`, {
           prenom: formData.prenom,

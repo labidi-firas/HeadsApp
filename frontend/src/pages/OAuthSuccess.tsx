@@ -19,8 +19,12 @@ export default function OAuthSuccess() {
     const nom = searchParams.get('nom');
     const provider = searchParams.get('provider');
 
-    // 1. Initialiser le flag de session
-    localStorage.setItem('hasSession', 'true');
+    // 1. Stocker le token depuis l'URL (OAuth cross-domain)
+    const urlToken = searchParams.get('token');
+    if (urlToken) {
+      localStorage.setItem('auth_token', urlToken);
+      localStorage.setItem('hasSession', 'true');
+    }
 
     // 2. Récupérer les données utilisateur
     const fetchUser = async () => {

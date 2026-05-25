@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Shield, Loader2, CheckCircle2, Mail, AlertCircle, XCircle } from 'lucide-react';
 
-const API_URL = 'http://localhost:5001/api/auth';
+const API_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/auth`;
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');

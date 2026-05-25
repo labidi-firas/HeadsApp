@@ -102,6 +102,11 @@ function validateRegistrationData(data) {
     if (motivation.trim().length > 500) errors.push('Motivation cannot exceed 500 characters');
   }
 
+  const validAccountOptions = ['auto', 'manual', 'skip', 'existing'];
+  if (!data.accountOption || !validAccountOptions.includes(data.accountOption)) {
+    errors.push('Please choose how you want to continue (auto, manual, or existing account)');
+  }
+
   return { isValid: errors.length === 0, errors };
 }
 

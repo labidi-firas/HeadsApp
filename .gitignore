@@ -65,3 +65,4 @@ frontend/.vite/
 # Test files (keep PowerShell scripts but ignore test outputs)
 *.test.log
 test-results/
+.vercel
