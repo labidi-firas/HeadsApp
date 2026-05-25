@@ -15,7 +15,7 @@ Complete reference for how the three services are deployed, configured, and how 
 ┌─────────────────────────────────────────────────────────────┐
 │  FRONTEND — Vercel                                          │
 │  React + TypeScript + Vite                                  │
-│  https://headsapp-dist.vercel.app                           │
+│  https://heads-app.vercel.app                               │
 └───────────────────────────┬─────────────────────────────────┘
                             │ REST API calls (HTTPS)
                             ▼
@@ -61,7 +61,19 @@ and serves the resulting static files globally via its CDN.
 | `VITE_API_URL` | URL of the backend API (e.g. `https://headsapp-backend-....azurewebsites.net`) |
 
 ### How to redeploy
-Just push any change to `frontend/` on the `main` branch. Vercel picks it up automatically.
+Push any change to `frontend/` on the `main` branch. Vercel picks it up automatically.
+
+**Important:** Vercel checks the git commit author's email against GitHub accounts. If the commit email is wrong (e.g. `your-email@example.com` placeholder), Vercel cannot identify the author and blocks the deployment. Always ensure git is configured with your real GitHub email:
+```bash
+git config user.email "firaslabidi17@gmail.com"
+git config user.name "labidi-firas"
+```
+
+**If Vercel blocks the deploy anyway** (Hobby plan limitation with collaborators), deploy manually via CLI:
+```bash
+cd frontend
+npx vercel --prod
+```
 
 ---
 
@@ -366,6 +378,55 @@ def load_classifier():
 
 ---
 
+### Issue 4 — 400 Bad Request on event registration (`accountOption` null)
+
+**Symptom:**  
+Submitting the event registration form returned:
+```
+❌ API Error: 400 Bad Request
+```
+
+**Cause:**  
+`accountOption` is a required `String` in the Prisma schema (not nullable). The frontend sent `accountOption: null` when an unauthenticated user submitted the form without clicking one of the three account option buttons ("Auto account", "Create my own", "I already have an account"). The `validateForm()` function never checked for it, and the `finalAccountOption` computation silently passed `null` to the API.
+
+A secondary case: when `fromRegistration=true` the account option section is hidden entirely, so the user never sees the buttons — yet `accountOption` remained `null`.
+
+**Fix:**  
+- Frontend ([EventRegister.tsx](frontend/src/pages/EventRegister.tsx)): added a guard in `handleSubmit` that blocks submission with a toast if the user is unauthenticated and hasn't chosen an option. Fixed `finalAccountOption` to resolve deterministically for all cases (authenticated → `'skip'`, `fromRegistration` → `'skip'`, otherwise use chosen value).
+- Backend ([eventRegistrationController.js](backend/src/controllers/eventRegistrationController.js)): added `accountOption` validation in `validateRegistrationData()` as a safety net so null/invalid values return a clear 400 message instead of a cryptic Prisma error.
+
+**Commit:** `1c9307a`
+
+---
+
+### Issue 5 — Vercel deployment blocked: commit author not recognized
+
+**Symptom:**  
+Every push to `main` produced a **Blocked** deployment in Vercel:
+```
+The deployment was blocked because the commit author did not have contributing access to the project on Vercel.
+The Hobby Plan does not support collaboration for private repositories.
+```
+
+**Cause:**  
+The local git config had `user.email = your-email@example.com` (a placeholder never replaced). Vercel maps commit authors to GitHub accounts via their email. With a fake email, Vercel could not identify the author as the project owner and blocked the deployment.
+
+**Fix:**  
+1. Set the correct git identity:
+```bash
+git config user.email "firaslabidi17@gmail.com"
+git config user.name "labidi-firas"
+```
+2. Created an empty commit to trigger a new deployment with the correct author:
+```bash
+git commit --allow-empty -m "chore: trigger Vercel deployment with correct author identity"
+git push origin main
+```
+
+**Commit:** `3687052`
+
+---
+
 ## 8. Deployment Checklist (from scratch)
 
 If you need to set everything up on a new machine or account:
@@ -390,7 +451,7 @@ JWT_SECRET=...
 SESSION_SECRET=...
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
-FRONTEND_URL=https://headsapp-dist.vercel.app
+FRONTEND_URL=https://heads-app.vercel.app
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=...
