@@ -27,11 +27,12 @@ from unidecode import unidecode
 # ── App ────────────────────────────────────────────────────────────────────────
 app = FastAPI(title="HeadsApp AI Matching", version="2.0.0")
 
+_allowed_origins = os.environ.get("ALLOWED_ORIGINS", "http://localhost:8080").split(",")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins,
+    allow_methods=["POST", "GET"],
+    allow_headers=["Content-Type"],
 )
 
 # ── Paths ──────────────────────────────────────────────────────────────────────

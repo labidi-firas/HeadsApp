@@ -3,6 +3,7 @@ const { generateBadge } = require('../services/badgeService');
 const { sendBadgeEmail } = require('../config/email');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const fetch = require('node-fetch');
 const {
   normalizeName,
   normalizeEmail,
@@ -866,7 +867,6 @@ exports.importParticipants = async (req, res) => {
     let aiProcessed = 0;
     try {
       const PYTHON_URL = process.env.PYTHON_AI_URL || 'http://localhost:5002';
-      const fetch = require('node-fetch');
 
       // Group created records by event+lab to reuse registration lists
       const regsByEventLab = {};
@@ -1603,7 +1603,7 @@ exports.bulkRunAIMatching = async (req, res) => {
     }
 
     const PYTHON_URL = process.env.PYTHON_AI_URL || 'http://localhost:5002';
-    const fetch = require('node-fetch');
+
 
     let processed = 0, failed = 0;
 
@@ -1767,7 +1767,7 @@ exports.runAIMatching = async (req, res) => {
       })),
     };
 
-    const fetch = require('node-fetch');
+
     const pyRes = await fetch(`${PYTHON_URL}/match`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1880,7 +1880,7 @@ exports.sendFeedback = async (req, res) => {
     }
 
     const PYTHON_URL = process.env.PYTHON_AI_URL || 'http://localhost:5002';
-    const fetch = require('node-fetch');
+
 
     const payload = {
       scoreNom: Math.round((corr.scoreNom || 0) * 100),
@@ -1916,7 +1916,7 @@ exports.sendFeedback = async (req, res) => {
 exports.getModelStatus = async (req, res) => {
   try {
     const PYTHON_URL = process.env.PYTHON_AI_URL || 'http://localhost:5002';
-    const fetch = require('node-fetch');
+
     const pyRes = await fetch(`${PYTHON_URL}/model-status`);
     const status = await pyRes.json();
     res.status(200).json({ success: true, data: status });

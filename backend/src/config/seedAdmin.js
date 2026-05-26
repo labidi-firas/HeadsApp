@@ -50,14 +50,7 @@ async function seedAdmin() {
     });
 
     console.log('✅ Admin account created successfully!');
-    console.log('╔══════════════════════════════════════════════════╗');
-    console.log('║           ADMIN ACCOUNT CREDENTIALS              ║');
-    console.log('╠══════════════════════════════════════════════════╣');
-    console.log(`║  📧 Email:    ${ADMIN_CREDENTIALS.email.padEnd(32)}║`);
-    console.log(`║  🔑 Password: ${ADMIN_CREDENTIALS.password.padEnd(32)}║`);
-    console.log('╠══════════════════════════════════════════════════╣');
-    console.log('║  ⚠️  Change the password after first login!      ║');
-    console.log('╚══════════════════════════════════════════════════╝');
+    console.log(`ℹ️  Admin email: ${ADMIN_CREDENTIALS.email} — change the password after first login.`);
 
     return admin;
   } catch (error) {
