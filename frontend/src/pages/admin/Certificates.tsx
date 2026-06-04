@@ -6,7 +6,7 @@ import { Award, Loader2, Download, Mail, Link2, CheckCircle, Clock, AlertCircle,
 import {
   getCertificatesByEvent, getCertificateTemplates, generateCertificates,
   sendAllCertificateEmails, anchorToBlockchain, sendSingleCertificateEmail,
-  getCertificateDownloadUrl, Certificate, CertificateTemplate,
+  downloadCertificate, Certificate, CertificateTemplate,
 } from '@/lib/api/certificates';
 import { toast } from 'sonner';
 import axiosInstance from '@/lib/axios';
@@ -34,6 +34,7 @@ export default function AdminCertificates() {
   const [sendingAll, setSendingAll] = useState(false);
   const [anchoring, setAnchoring] = useState(false);
   const [generationResult, setGenerationResult] = useState<{ created: number } | null>(null);
+  const [downloading, setDownloading] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -97,6 +98,17 @@ export default function AdminCertificates() {
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Blockchain anchoring failed');
     } finally { setAnchoring(false); }
+  };
+
+  const handleDownload = async (certId: string, certificateId: string) => {
+    setDownloading(certId);
+    try {
+      await downloadCertificate(certId, `${certificateId}.pdf`);
+    } catch {
+      toast.error('Failed to download certificate');
+    } finally {
+      setDownloading(null);
+    }
   };
 
   const handleSendSingle = async (certId: string) => {
@@ -281,10 +293,14 @@ export default function AdminCertificates() {
                         </td>
                         <td style={{ padding: '13px 16px' }}>
                           <div style={{ display: 'flex', gap: 6 }}>
-                            <a href={getCertificateDownloadUrl(cert.id)} target="_blank" rel="noreferrer"
-                              style={{ padding: 6, borderRadius: 8, border: '1px solid #e2e8f0', background: 'white', cursor: 'pointer', color: '#6366f1', display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
-                              <Download style={{ width: 13, height: 13 }} />
-                            </a>
+                            <button
+                              onClick={() => handleDownload(cert.id, cert.certificateId)}
+                              disabled={downloading === cert.id}
+                              style={{ padding: 6, borderRadius: 8, border: '1px solid #e2e8f0', background: 'white', cursor: downloading === cert.id ? 'not-allowed' : 'pointer', color: '#6366f1', display: 'flex', alignItems: 'center', opacity: downloading === cert.id ? 0.6 : 1 }}>
+                              {downloading === cert.id
+                                ? <Loader2 style={{ width: 13, height: 13, animation: 'spin 1s linear infinite' }} />
+                                : <Download style={{ width: 13, height: 13 }} />}
+                            </button>
                             <button onClick={() => handleSendSingle(cert.id)} style={{ padding: 6, borderRadius: 8, border: '1px solid #e2e8f0', background: 'white', cursor: 'pointer', color: '#0891b2', display: 'flex', alignItems: 'center' }}>
                               <Mail style={{ width: 13, height: 13 }} />
                             </button>
