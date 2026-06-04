@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import axiosInstance from '@/lib/axios';
-import type { User, UserRole, RegisterData, LoginData } from '@/types';
+import type { User, UserRole, RegisterData } from '@/types';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -109,7 +109,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(null);
     localStorage.removeItem('hasSession');
     localStorage.removeItem('user');
-    localStorage.removeItem('auth_token');
   };
 
   // ── login ─────────────────────────────────────────────────────────────────
@@ -119,10 +118,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (response.data.success && response.data.data?.user) {
       const mappedUser = mapBackendUser(response.data.data.user);
-      const authToken = response.data.data.token;
       setUser(mappedUser);
-      setToken(authToken || 'authenticated');
-      if (authToken) localStorage.setItem('auth_token', authToken);
+      setToken('authenticated');
       localStorage.setItem('hasSession', 'true');
       localStorage.setItem('user', JSON.stringify(mappedUser));
     } else {

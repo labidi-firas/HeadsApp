@@ -102,8 +102,19 @@ export async function getMyCertificates(): Promise<Certificate[]> {
   return data.certificates;
 }
 
-export function getCertificateDownloadUrl(certId: string): string {
-  return `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/certificates/${certId}/download`;
+export async function downloadCertificate(certId: string, filename?: string): Promise<void> {
+  const response = await api.get(`/certificates/${certId}/download`, {
+    responseType: 'blob',
+  });
+  const blob = new Blob([response.data], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename ?? `certificate-${certId}.pdf`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export async function getOfficialAttendeesByEvent(eventId: string): Promise<OfficialAttendee[]> {

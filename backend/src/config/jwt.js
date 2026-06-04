@@ -34,19 +34,22 @@ const generateTokensAndSetCookies = (res, user) => {
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken();
 
+  const isProduction = process.env.NODE_ENV === 'production';
+
   // Set access token cookie (short-lived)
+  // SameSite=None in production for cross-domain support (Vercel → Azure)
   res.cookie('token', accessToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     maxAge: 24 * 60 * 60 * 1000, // 1 day
   });
 
   // Set refresh token cookie (long-lived)
   res.cookie('refreshToken', refreshToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { getMyCertificates, getCertificateDownloadUrl, Certificate } from '@/lib/api/certificates';
+import { getMyCertificates, downloadCertificate, Certificate } from '@/lib/api/certificates';
 import { Award, Download, ExternalLink, Clock, AlertCircle, Shield, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -13,6 +13,18 @@ const BLOCKCHAIN_CONFIG = {
 export default function ParticipantCertificates() {
   const [certs, setCerts] = useState<Certificate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState<string | null>(null);
+
+  const handleDownload = async (certId: string, certificateId: string) => {
+    setDownloading(certId);
+    try {
+      await downloadCertificate(certId, `${certificateId}.pdf`);
+    } catch {
+      toast.error('Failed to download certificate');
+    } finally {
+      setDownloading(null);
+    }
+  };
 
   useEffect(() => {
     getMyCertificates()
@@ -148,14 +160,15 @@ export default function ParticipantCertificates() {
                         >
                           <ExternalLink style={{ width: 12, height: 12 }} /> Verify
                         </a>
-                        <a
-                          href={getCertificateDownloadUrl(cert.id)}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'linear-gradient(135deg,#7c3aed,#a855f7)', border: 'none', borderRadius: 10, padding: '7px 16px', color: 'white', fontWeight: 700, fontSize: 12, textDecoration: 'none', boxShadow: '0 4px 12px rgba(124,58,237,.3)' }}
+                        <button
+                          onClick={() => handleDownload(cert.id, cert.certificateId)}
+                          disabled={downloading === cert.id}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'linear-gradient(135deg,#7c3aed,#a855f7)', border: 'none', borderRadius: 10, padding: '7px 16px', color: 'white', fontWeight: 700, fontSize: 12, cursor: downloading === cert.id ? 'not-allowed' : 'pointer', opacity: downloading === cert.id ? 0.7 : 1, boxShadow: '0 4px 12px rgba(124,58,237,.3)' }}
                         >
-                          <Download style={{ width: 12, height: 12 }} /> Download PDF
-                        </a>
+                          {downloading === cert.id
+                            ? <><Loader2 style={{ width: 12, height: 12, animation: 'spin 1s linear infinite' }} /> Downloading…</>
+                            : <><Download style={{ width: 12, height: 12 }} /> Download PDF</>}
+                        </button>
                       </div>
                     </div>
                   </div>

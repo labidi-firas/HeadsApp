@@ -26,15 +26,6 @@ function onRefreshed(token: string) {
   refreshSubscribers = [];
 }
 
-// Send stored token as Bearer header for cross-domain OAuth
-axiosInstance.interceptors.request.use((config) => {
-  const token = localStorage.getItem('auth_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
 // Add response interceptor for error handling
 axiosInstance.interceptors.response.use(
   (response) => {
@@ -127,15 +118,6 @@ axiosInstance.interceptors.response.use(
         } catch (refreshError) {
           isRefreshing = false;
           refreshSubscribers = [];
-
-          // If a Bearer token appeared in localStorage (e.g. OAuth race condition),
-          // retry the original request with it instead of redirecting.
-          const storedToken = localStorage.getItem('auth_token');
-          if (storedToken) {
-            console.log('🔄 Token found in localStorage after refresh failure - retrying request');
-            originalRequest.headers.Authorization = `Bearer ${storedToken}`;
-            return axiosInstance(originalRequest);
-          }
 
           console.log('❌ Token refresh failed - Redirecting to login');
           localStorage.removeItem('hasSession');
