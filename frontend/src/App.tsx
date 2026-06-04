@@ -80,11 +80,15 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
 }
 
 function AppRoutes() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   const homePath = user?.role === 'PARTICIPANT' ? '/participant/events'
     : user?.role === 'ADMIN' ? '/admin/dashboard'
     : '/dashboard';
+
+  // While restoring session, don't redirect — wait for the result
+  const authRedirect = (page: React.ReactNode) =>
+    isLoading ? null : (isAuthenticated ? <Navigate to={homePath} replace /> : page);
 
   return (
     <Routes>
@@ -92,25 +96,13 @@ function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/events" element={<LandingPage />} />
       <Route path="/event/register/:eventId" element={<EventRegister />} />
-      <Route 
-        path="/login" 
-        element={isAuthenticated ? <Navigate to={homePath} replace /> : <Login />} 
-      />
-      <Route 
-        path="/register" 
-        element={<Register />}
-      />
-      <Route 
-        path="/verify-email" 
-        element={<VerifyEmail />}
-      />
-      <Route 
-        path="/forgot-password" 
-        element={isAuthenticated ? <Navigate to={homePath} replace /> : <ForgotPassword />} 
-      />
-      <Route 
-        path="/reset-password/:token" 
-        element={isAuthenticated ? <Navigate to={homePath} replace /> : <ResetPassword />} 
+      <Route path="/login" element={authRedirect(<Login />)} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/forgot-password" element={authRedirect(<ForgotPassword />)} />
+      <Route
+        path="/reset-password/:token"
+        element={authRedirect(<ResetPassword />)}
       />
       <Route path="/oauth/success" element={<OAuthSuccess />} />
       <Route path="/auth/callback" element={<AuthCallback />} />

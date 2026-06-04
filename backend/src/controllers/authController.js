@@ -366,8 +366,14 @@ exports.completeProfile = async (req, res) => {
  */
 exports.logout = async (req, res) => {
   try {
-    res.clearCookie('token');
-    res.clearCookie('refreshToken');
+    const isProduction = process.env.NODE_ENV === 'production';
+    const cookieOptions = {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+    };
+    res.clearCookie('token', cookieOptions);
+    res.clearCookie('refreshToken', cookieOptions);
     res.status(200).json({ success: true, message: 'Logged out successfully' });
   } catch (error) {
     console.error('❌ [AuthController] Logout error:', error.message);
