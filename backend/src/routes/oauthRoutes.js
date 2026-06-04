@@ -1,23 +1,23 @@
 const express = require('express');
 const passport = require('passport');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const authController = require('../controllers/authController');
+const { generateTokensAndSetCookies } = require('../config/jwt');
+const prisma = require('../config/database');
 
 const router = express.Router();
 
-/**
- * Routes OAuth (Google uniquement)
- * 
- * FLOW C — OAuth Google
- * Même bouton = signup + login automatique
- */
+const isProduction = process.env.NODE_ENV === 'production';
+
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? 'none' : 'lax',
+};
 
 // ========== GOOGLE OAUTH ==========
 
-/**
- * @route   GET /api/oauth/google
- * @desc    Initier le flow OAuth Google (signup + login)
- * @access  Public
- */
 router.get('/google',
   passport.authenticate('google', {
     scope: ['profile', 'email'],
@@ -25,20 +25,13 @@ router.get('/google',
   })
 );
 
-/**
- * @route   GET /api/oauth/google/callback
- * @desc    Callback OAuth Google
- * @access  Public
- */
 router.get('/google/callback', (req, res, next) => {
   passport.authenticate('google', { session: false }, async (err, user, info) => {
-    // Gérer l'erreur Passport (ex: échec réseau, credentials invalides)
     if (err) {
       console.error('❌ [OAuth] Erreur Passport:', err.message || err);
       return res.redirect(`${process.env.FRONTEND_URL}/login?error=oauth_failed&message=${encodeURIComponent(err.message || 'Authentication failed')}`);
     }
 
-    // Pas d'utilisateur retourné
     if (!user) {
       console.error('❌ [OAuth] Authentification échouée - pas d\'utilisateur');
       return res.redirect(`${process.env.FRONTEND_URL}/login?error=no_user`);
@@ -58,7 +51,6 @@ router.get('/google/callback', (req, res, next) => {
 
       console.log('✅ [OAuth Google] Authentification pour:', email);
 
-      // Authenticate via authController
       const result = await authController.oauthAuthentication({
         provider: 'google',
         providerId,
@@ -66,14 +58,25 @@ router.get('/google/callback', (req, res, next) => {
         fullName
       });
 
-      // CAS 1: Profil complet
-      if (!result.requiresProfileCompletion && result.token) {
-        console.log('✅ [OAuth] Profil complet, redirection vers oauth/success');
-        return res.redirect(`${process.env.FRONTEND_URL}/oauth/success?role=${result.user.role}&token=${result.token}`);
+      // CAS 1: Profil complet — set real httpOnly cookies before redirect
+      if (!result.requiresProfileCompletion) {
+        console.log('✅ [OAuth] Profil complet, setting cookies and redirecting');
+        const { refreshToken } = generateTokensAndSetCookies(res, result.user);
+
+        // Store hashed refresh token in DB (same as email/password login)
+        const hashedRefreshToken = await bcrypt.hash(refreshToken, 10);
+        await prisma.user.update({
+          where: { id: result.user.id },
+          data: {
+            refreshToken: hashedRefreshToken,
+            refreshTokenExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          },
+        });
+
+        return res.redirect(`${process.env.FRONTEND_URL}/oauth/success?role=${result.user.role}`);
       }
 
-      // CAS 2: Profil incomplet
-      const jwt = require('jsonwebtoken');
+      // CAS 2: Profil incomplet — set a short-lived temp token cookie
       const tempToken = jwt.sign(
         { id: result.user.id, email: result.user.email },
         process.env.JWT_SECRET,
@@ -81,10 +84,8 @@ router.get('/google/callback', (req, res, next) => {
       );
 
       res.cookie('token', tempToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 1000
+        ...COOKIE_OPTIONS,
+        maxAge: 60 * 60 * 1000,
       });
 
       console.log('⚠️ [OAuth] Profil incomplet, redirection vers oauth/success?complete=false');
@@ -95,7 +96,7 @@ router.get('/google/callback', (req, res, next) => {
       console.error('❌ [OAuth] Callback error:', error);
       return res.redirect(`${process.env.FRONTEND_URL}/login?error=callback_failed&message=${encodeURIComponent(error.message)}`);
     }
-  })(req, res, next); // Appel du custom callback
+  })(req, res, next);
 });
 
 module.exports = router;
