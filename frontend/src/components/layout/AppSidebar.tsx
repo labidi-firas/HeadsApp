@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Calendar, FileText, Users, Shield, Brain,
   AlertTriangle, LogOut, ListChecks, UserCheck, User,
-  UserPlus, FlaskConical, UsersRound, Sparkles, Upload,
+  UserPlus, FlaskConical, UsersRound, Upload,
   QrCode, Award, ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -275,28 +275,6 @@ export function AppSidebar({ variant: _variant }: AppSidebarProps) {
           })}
         </ul>
       </nav>
-
-      {/* Separator */}
-      <div style={{ height: 1, margin: '10px 16px', background: 'rgba(255,255,255,0.06)' }} />
-
-      {/* ── AI Insights card ── */}
-      <div style={{ padding: '0 12px 12px', position: 'relative', zIndex: 1 }}>
-        <div style={{
-          borderRadius: 14, padding: '14px 16px',
-          background: aiGrad,
-          position: 'relative', overflow: 'hidden',
-          boxShadow: `0 4px 20px ${accent}33`,
-        }}>
-          <div style={{ position: 'absolute', top: -20, right: -20, width: 80, height: 80, background: 'rgba(255,255,255,0.1)', borderRadius: '50%' }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-            <Sparkles style={{ width: 15, height: 15, color: 'rgba(255,255,255,0.9)' }} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'white' }}>AI Insights</span>
-          </div>
-          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.75)', lineHeight: 1.5, margin: 0 }}>
-            97% match accuracy this month
-          </p>
-        </div>
-      </div>
 
       {/* ── Logout ── */}
       <div style={{ padding: '0 10px 16px', position: 'relative', zIndex: 1 }}>
