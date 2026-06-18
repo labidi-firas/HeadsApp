@@ -20,6 +20,8 @@ import numpy as np
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from prometheus_fastapi_instrumentator import Instrumentator
+from prometheus_client import Counter, Histogram, Gauge
 from rapidfuzz import fuzz
 from sentence_transformers import SentenceTransformer
 from unidecode import unidecode
@@ -33,6 +35,32 @@ app.add_middleware(
     allow_origins=_allowed_origins,
     allow_methods=["POST", "GET"],
     allow_headers=["Content-Type"],
+)
+
+# ── Prometheus metrics ─────────────────────────────────────────────────────────
+Instrumentator().instrument(app).expose(app)
+
+matching_requests = Counter(
+    "headsapp_matching_requests_total",
+    "Total matching requests processed",
+    ["confidence_level"],  # high | medium | low | none
+)
+
+matching_duration = Histogram(
+    "headsapp_matching_duration_seconds",
+    "Time spent computing a match",
+    buckets=[0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0],
+)
+
+model_accuracy_gauge = Gauge(
+    "headsapp_model_accuracy",
+    "Current LogisticRegression classifier accuracy (0-1)",
+)
+
+feedback_total = Counter(
+    "headsapp_feedback_total",
+    "Total feedback entries received",
+    ["label"],  # correct | incorrect
 )
 
 # ── Paths ──────────────────────────────────────────────────────────────────────
@@ -769,7 +797,9 @@ def retrain_classifier():
     # Cross-val accuracy (only if enough samples)
     if len(data) >= 20:
         scores = cross_val_score(clf, X, y, cv=min(5, len(data) // 4))
-        print(f"[AI] Retrained — {len(data)} samples, CV accuracy: {scores.mean():.2%}")
+        acc = scores.mean()
+        model_accuracy_gauge.set(acc)
+        print(f"[AI] Retrained — {len(data)} samples, CV accuracy: {acc:.2%}")
     else:
         print(f"[AI] Retrained — {len(data)} samples (need 20 for CV accuracy)")
     return True
@@ -814,6 +844,7 @@ def model_status():
 @app.post("/feedback")
 def feedback(req: FeedbackRequest):
     """Receive a lab decision (validate/reject) and retrain if ready."""
+    feedback_total.labels(label="correct" if req.label == 1 else "incorrect").inc()
     sample = {
         "scoreNom": req.scoreNom,
         "scoreDateNaissance": req.scoreDateNaissance,
@@ -849,9 +880,10 @@ def retrain():
 
 @app.post("/match")
 def match(req: MatchRequest):
-    import traceback
+    import traceback, time
     from fastapi import HTTPException
     try:
+        _t0 = time.perf_counter()
         decl = req.declaration
         decl_full_name = f"{decl.prenom or ''} {decl.nom or ''}".strip()
         model_used = "learned" if CLASSIFIER else "weighted"
@@ -892,6 +924,11 @@ def match(req: MatchRequest):
         top = [r for r in results if r.overall >= 20][:10]
         if len(top) < min(3, len(results)):
             top = results[:3]
+
+        _duration = time.perf_counter() - _t0
+        matching_duration.observe(_duration)
+        conf = confidence_label(best_score)
+        matching_requests.labels(confidence_level=conf).inc()
 
         return MatchResponse(
             bestScore=best_score,

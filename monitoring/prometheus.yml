@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+
+  - job_name: 'headsapp-backend'
+    scheme: https
+    static_configs:
+      - targets: ['headsapp-backend-dcbph4fmbrcjgfek.francecentral-01.azurewebsites.net']
+    metrics_path: /metrics
+
+  - job_name: 'headsapp-python-ia'
+    scheme: https
+    static_configs:
+      - targets: ['headsapp-matching2-dfesemazdyhafraq.francecentral-01.azurewebsites.net']
+    metrics_path: /metrics
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

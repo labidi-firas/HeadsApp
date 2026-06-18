@@ -1,0 +1,220 @@
+{
+  "title": "HeadsApp — Monitoring Dashboard",
+  "uid": "headsapp-main",
+  "schemaVersion": 36,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "tags": ["headsapp", "medical", "ai"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Request Rate — Node.js API (req/s)",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 7 },
+      "targets": [{
+        "expr": "rate(http_requests_total{app=\"headsapp-backend\"}[1m])",
+        "legendFormat": "{{method}} {{route}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "reqps", "color": { "mode": "palette-classic" } } }
+    },
+    {
+      "id": 2,
+      "title": "Response Time p95 — Node.js (ms)",
+      "type": "timeseries",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 7 },
+      "targets": [{
+        "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{app=\"headsapp-backend\"}[5m])) * 1000",
+        "legendFormat": "p95"
+      },{
+        "expr": "histogram_quantile(0.50, rate(http_request_duration_seconds_bucket{app=\"headsapp-backend\"}[5m])) * 1000",
+        "legendFormat": "p50"
+      }],
+      "fieldConfig": { "defaults": { "unit": "ms", "thresholds": { "steps": [
+        { "color": "green", "value": 0 },
+        { "color": "yellow", "value": 200 },
+        { "color": "red", "value": 500 }
+      ]}}}
+    },
+    {
+      "id": 3,
+      "title": "Error Rate (4xx + 5xx)",
+      "type": "timeseries",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 7 },
+      "targets": [{
+        "expr": "rate(http_requests_total{app=\"headsapp-backend\",status_code=~\"4..|5..\"}[1m])",
+        "legendFormat": "{{status_code}} errors"
+      }],
+      "fieldConfig": { "defaults": { "unit": "reqps", "color": { "fixedColor": "red", "mode": "fixed" } } }
+    },
+    {
+      "id": 4,
+      "title": "QR Check-in Scans",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 7, "w": 4, "h": 5 },
+      "targets": [{
+        "expr": "sum(headsapp_qr_scans_total)",
+        "legendFormat": "Total Scans"
+      }],
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "teal", "mode": "fixed" }, "unit": "short" } }
+    },
+    {
+      "id": 5,
+      "title": "Certificates Generated",
+      "type": "stat",
+      "gridPos": { "x": 4, "y": 7, "w": 4, "h": 5 },
+      "targets": [{
+        "expr": "sum(headsapp_certificates_generated_total)",
+        "legendFormat": "Total Certs"
+      }],
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "gold", "mode": "fixed" }, "unit": "short" } }
+    },
+    {
+      "id": 6,
+      "title": "AI Matching Requests",
+      "type": "stat",
+      "gridPos": { "x": 8, "y": 7, "w": 4, "h": 5 },
+      "targets": [{
+        "expr": "sum(headsapp_ai_matching_requests_total)",
+        "legendFormat": "AI Requests"
+      }],
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "blue", "mode": "fixed" }, "unit": "short" } }
+    },
+    {
+      "id": 7,
+      "title": "User Logins (success vs failed)",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 7, "w": 12, "h": 5 },
+      "targets": [{
+        "expr": "rate(headsapp_user_logins_total[5m])",
+        "legendFormat": "{{method}} — {{status}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
+    },
+    {
+      "id": 8,
+      "title": "AI Matching — Request Rate (Python FastAPI)",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 12, "w": 8, "h": 7 },
+      "targets": [{
+        "expr": "rate(http_requests_total{job=\"headsapp-python-ia\"}[1m])",
+        "legendFormat": "{{handler}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "reqps", "color": { "fixedColor": "purple", "mode": "fixed" } } }
+    },
+    {
+      "id": 9,
+      "title": "AI Matching Duration p50/p95 (ms)",
+      "type": "timeseries",
+      "gridPos": { "x": 8, "y": 12, "w": 8, "h": 7 },
+      "targets": [{
+        "expr": "histogram_quantile(0.95, rate(headsapp_matching_duration_seconds_bucket[5m])) * 1000",
+        "legendFormat": "p95"
+      },{
+        "expr": "histogram_quantile(0.50, rate(headsapp_matching_duration_seconds_bucket[5m])) * 1000",
+        "legendFormat": "p50"
+      }],
+      "fieldConfig": { "defaults": { "unit": "ms", "thresholds": { "steps": [
+        { "color": "green", "value": 0 },
+        { "color": "yellow", "value": 300 },
+        { "color": "red", "value": 1000 }
+      ]}}}
+    },
+    {
+      "id": 10,
+      "title": "Model Accuracy",
+      "type": "gauge",
+      "gridPos": { "x": 16, "y": 12, "w": 8, "h": 7 },
+      "targets": [{
+        "expr": "headsapp_model_accuracy * 100",
+        "legendFormat": "Accuracy %"
+      }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "minVizWidth": 75, "minVizHeight": 75 },
+      "fieldConfig": { "defaults": {
+        "unit": "percent",
+        "min": 0, "max": 100,
+        "thresholds": { "steps": [
+          { "color": "red", "value": 0 },
+          { "color": "yellow", "value": 60 },
+          { "color": "green", "value": 85 }
+        ]}
+      }}
+    },
+    {
+      "id": 11,
+      "title": "Matching — Confidence Level Distribution",
+      "type": "piechart",
+      "gridPos": { "x": 0, "y": 19, "w": 8, "h": 7 },
+      "targets": [{
+        "expr": "sum by(confidence_level) (headsapp_matching_requests_total)",
+        "legendFormat": "{{confidence_level}}"
+      }],
+      "options": { "pieType": "donut", "displayLabels": ["name", "percent"] }
+    },
+    {
+      "id": 12,
+      "title": "Node.js Heap Memory Used (MB)",
+      "type": "timeseries",
+      "gridPos": { "x": 8, "y": 19, "w": 8, "h": 7 },
+      "targets": [{
+        "expr": "nodejs_heap_size_used_bytes{app=\"headsapp-backend\"} / 1024 / 1024",
+        "legendFormat": "Heap Used MB"
+      },{
+        "expr": "nodejs_heap_size_total_bytes{app=\"headsapp-backend\"} / 1024 / 1024",
+        "legendFormat": "Heap Total MB"
+      }],
+      "fieldConfig": { "defaults": { "unit": "megabytes" } }
+    },
+    {
+      "id": 13,
+      "title": "Node.js Event Loop Lag (ms)",
+      "type": "timeseries",
+      "gridPos": { "x": 16, "y": 19, "w": 8, "h": 7 },
+      "targets": [{
+        "expr": "nodejs_eventloop_lag_seconds{app=\"headsapp-backend\"} * 1000",
+        "legendFormat": "Event Loop Lag"
+      }],
+      "fieldConfig": { "defaults": { "unit": "ms", "thresholds": { "steps": [
+        { "color": "green", "value": 0 },
+        { "color": "yellow", "value": 100 },
+        { "color": "red", "value": 500 }
+      ]}}}
+    },
+    {
+      "id": 14,
+      "title": "Active HTTP Connections",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 26, "w": 6, "h": 4 },
+      "targets": [{
+        "expr": "sum(http_requests_total{app=\"headsapp-backend\",status_code!~\"5..\"})",
+        "legendFormat": "Total Successful"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "fixedColor": "green", "mode": "fixed" } } }
+    },
+    {
+      "id": 15,
+      "title": "QR Scans / min",
+      "type": "timeseries",
+      "gridPos": { "x": 6, "y": 26, "w": 9, "h": 4 },
+      "targets": [{
+        "expr": "rate(headsapp_qr_scans_total[1m]) * 60",
+        "legendFormat": "{{status}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short" } }
+    },
+    {
+      "id": 16,
+      "title": "Certificates / hour",
+      "type": "timeseries",
+      "gridPos": { "x": 15, "y": 26, "w": 9, "h": 4 },
+      "targets": [{
+        "expr": "rate(headsapp_certificates_generated_total[1h]) * 3600",
+        "legendFormat": "{{template}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short" } }
+    }
+  ]
+}

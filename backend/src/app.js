@@ -18,6 +18,7 @@ const officialAttendeeRoutes = require('./routes/officialAttendeeRoutes');
 const certificateRoutes = require('./routes/certificateRoutes');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 const { startReminderScheduler } = require('./schedulers/reminderScheduler');
+const { register, metricsMiddleware } = require('./middleware/metrics');
 // Initialiser la connexion MongoDB via Prisma
 require('./config/database');
 // Admin seeding
@@ -48,6 +49,13 @@ app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 app.use(cookieParser());
 app.use(morgan('dev'));
+app.use(metricsMiddleware);
+
+// Prometheus metrics endpoint
+app.get('/metrics', async (req, res) => {
+  res.set('Content-Type', register.contentType);
+  res.end(await register.metrics());
+});
 
 // Initialize Passport
 app.use(passport.initialize());

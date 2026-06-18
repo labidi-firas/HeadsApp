@@ -1,11 +1,15 @@
 const prisma = require('../config/database');
 const jwt = require('jsonwebtoken');
+const { metrics } = require('../middleware/metrics');
 
 // POST /api/attendance/check-in
 async function checkIn(req, res) {
   try {
     const { token } = req.body;
-    if (!token) return res.status(400).json({ success: false, message: 'QR token is required' });
+    if (!token) {
+      metrics.qrScans.inc({ status: 'failed' });
+      return res.status(400).json({ success: false, message: 'QR token is required' });
+    }
 
     // Debug: log first 80 chars so we can see what the QR actually contains
     console.log('[checkIn] token received:', token.slice(0, 80));
@@ -35,6 +39,7 @@ async function checkIn(req, res) {
         payload = { bid: legacyBadge.badgeId, eid: legacyBadge.eventId, type: 'checkin' };
       } else {
         console.log('[checkIn] no badge found — token rejected');
+        metrics.qrScans.inc({ status: 'failed' });
         return res.status(400).json({ success: false, message: 'Invalid or expired QR token' });
       }
     }
@@ -59,6 +64,7 @@ async function checkIn(req, res) {
       where: { badgeId, eventId },
     });
     if (existing) {
+      metrics.qrScans.inc({ status: 'duplicate' });
       return res.status(409).json({
         success: false,
         message: 'Participant already checked in',
@@ -103,6 +109,7 @@ async function checkIn(req, res) {
       },
     });
 
+    metrics.qrScans.inc({ status: 'success' });
     res.status(201).json({
       success: true,
       message: 'Check-in successful',

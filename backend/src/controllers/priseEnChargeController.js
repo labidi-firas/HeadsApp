@@ -4,6 +4,7 @@ const { sendBadgeEmail } = require('../config/email');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const fetch = require('node-fetch');
+const { metrics } = require('../middleware/metrics');
 const {
   normalizeName,
   normalizeEmail,
@@ -899,6 +900,7 @@ exports.importParticipants = async (req, res) => {
           })),
         };
 
+        metrics.aiMatchingRequests.inc();
         const pyRes = await fetch(`${PYTHON_URL}/match`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -1641,6 +1643,7 @@ exports.bulkRunAIMatching = async (req, res) => {
           })),
         };
 
+        metrics.aiMatchingRequests.inc();
         const pyRes = await fetch(`${PYTHON_URL}/match`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -1768,6 +1771,7 @@ exports.runAIMatching = async (req, res) => {
     };
 
 
+    metrics.aiMatchingRequests.inc();
     const pyRes = await fetch(`${PYTHON_URL}/match`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { generateCertificate, getTemplates } = require('../services/certificateService');
 const { anchorCertificate, verifyCertificate } = require('../services/blockchainService');
 const { sendEmail } = require('../config/email');
+const { metrics } = require('../middleware/metrics');
 
 function makeCertId() {
   return 'CERT-' + new Date().getFullYear() + '-' + crypto.randomBytes(4).toString('hex').toUpperCase();
@@ -104,6 +105,7 @@ async function generateBatch(req, res) {
           data: { certificateGenerated: true },
         });
 
+        metrics.certificatesGenerated.inc({ template: templateId });
         results.push({ certificateId: cert.id, recipientName: attendee.fullName, status: 'generated' });
       } catch (err) {
         results.push({ recipientName: attendee.fullName, status: 'error', error: err.message });
