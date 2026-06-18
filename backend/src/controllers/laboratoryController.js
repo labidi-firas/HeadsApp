@@ -155,19 +155,31 @@ exports.getAllLaboratories = async (req, res) => {
  */
 exports.getPublicLaboratories = async (req, res) => {
   try {
-    const laboratories = await prisma.laboratoire.findMany({
+    // 1) Labs that have a Laboratoire entity
+    const withEntity = await prisma.laboratoire.findMany({
       orderBy: { nomLaboratoire: 'asc' },
-      select: {
-        id: true,
-        nomLaboratoire: true,
-        contactEmail: true,
-      },
+      select: { id: true, nomLaboratoire: true, contactEmail: true, userId: true },
     });
 
-    res.json({
-      success: true,
-      data: laboratories,
+    const linkedUserIds = new Set(withEntity.map(l => l.userId));
+
+    // 2) ACTIVE LABORATORY users without a Laboratoire entity — use their nom as display name
+    const withoutEntity = await prisma.user.findMany({
+      where: {
+        role: 'LABORATORY',
+        statut: 'ACTIVE',
+        id: { notIn: [...linkedUserIds] },
+      },
+      select: { id: true, nom: true, email: true },
+      orderBy: { nom: 'asc' },
     });
+
+    const data = [
+      ...withEntity.map(l => ({ id: l.id, nomLaboratoire: l.nomLaboratoire, contactEmail: l.contactEmail })),
+      ...withoutEntity.map(u => ({ id: u.id, nomLaboratoire: u.nom, contactEmail: u.email })),
+    ].sort((a, b) => a.nomLaboratoire.localeCompare(b.nomLaboratoire));
+
+    res.json({ success: true, data });
   } catch (error) {
     console.error('Error fetching public laboratories:', error);
     res.status(500).json({

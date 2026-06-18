@@ -298,6 +298,7 @@ export default function EventRegister() {
         }
         break;
       case 'requestedLaboratoryId':
+        if (!value || !value.trim()) return 'Please select a laboratory for sponsorship';
         break;
       case 'customLaboratoryName':
         if (formData.requestedLaboratoryId === 'other_laboratory') {
@@ -346,7 +347,7 @@ export default function EventRegister() {
   const validateForm = (): boolean => {
     const errors: FieldErrors = {};
     let isValid = true;
-    const requiredFields = ['prenom', 'nom', 'email', 'phone', 'specialty', 'fonction', 'institution'];
+    const requiredFields = ['prenom', 'nom', 'email', 'phone', 'specialty', 'fonction', 'institution', 'requestedLaboratoryId'];
     requiredFields.forEach((field) => {
       const error = validateField(field, formData[field as keyof typeof formData]);
       if (error) { errors[field as keyof FieldErrors] = error; isValid = false; }
@@ -790,9 +791,9 @@ export default function EventRegister() {
                     </FieldSection>
                   )}
 
-                  <FieldSection icon={<Building2 className="h-4 w-4 text-cyan-700" />} title="Sponsorship request (optional)">
+                  <FieldSection icon={<Building2 className="h-4 w-4 text-cyan-700" />} title="Sponsorship request *">
                     <div className="space-y-3">
-                      <Label className="text-xs font-medium text-slate-700">Request sponsorship from a laboratory</Label>
+                      <Label className="text-xs font-medium text-slate-700">Select a laboratory for your sponsorship *</Label>
                       <div className="space-y-2">
                         <div className="relative">
                           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
