@@ -1,21 +1,26 @@
 /**
  * Blockchain Certificate Anchoring Service
  *
- * Architecture:
- *   - Generates SHA256 hash of certificate PDF
- *   - Stores hash + metadata on Polygon (simulated in development)
- *   - Returns immutable transaction reference
+ * When POLYGON_PRIVATE_KEY is set in .env:
+ *   → Sends a real 0-value transaction to Polygon Amoy testnet
+ *   → Certificate hash is embedded in the tx data field
+ *   → Transaction is visible on amoy.polygonscan.com
  *
- * To connect to real Polygon mainnet/testnet:
- *   1. npm install ethers
- *   2. Deploy the CertificateRegistry contract (see /contracts/CertificateRegistry.sol)
- *   3. Set POLYGON_RPC_URL, POLYGON_PRIVATE_KEY, CONTRACT_ADDRESS in .env
- *   4. Replace simulateTransaction() with realTransaction()
+ * When POLYGON_PRIVATE_KEY is not set (or Amoy unreachable):
+ *   → Falls back to local SHA256 simulation
+ *
+ * Setup:
+ *   1. Create a wallet (MetaMask → export private key)
+ *   2. Get free test MATIC: https://www.alchemy.com/faucets/polygon-amoy
+ *   3. Add to backend/.env:
+ *        POLYGON_PRIVATE_KEY=0x<your_private_key>
+ *        POLYGON_RPC_URL=https://rpc-amoy.polygon.technology
  */
 
 const crypto = require('crypto');
 
-const SIMULATED_BLOCK_OFFSET = 42_000_000; // realistic Polygon block range
+const AMOY_RPC = 'https://rpc-amoy.polygon.technology';
+const SIMULATED_BLOCK_OFFSET = 42_000_000;
 
 function generateTxHash(seed) {
   return '0x' + crypto.createHash('sha256').update(seed + Date.now().toString()).digest('hex');
@@ -25,18 +30,12 @@ function generateBlockNumber() {
   return SIMULATED_BLOCK_OFFSET + Math.floor(Math.random() * 2_000_000);
 }
 
-/**
- * Anchor a certificate hash to the blockchain.
- * @param {Object} opts
- * @param {string} opts.certificateId
- * @param {string} opts.pdfHash - SHA256 of PDF content
- * @param {string} opts.recipientName
- * @param {string} opts.eventName
- * @param {string} opts.issuedAt - ISO date string
- * @returns {Promise<{ txHash, blockNumber, network, anchoredAt, data }>}
- */
-async function anchorCertificate({ certificateId, pdfHash, recipientName, eventName, issuedAt }) {
-  // Metadata committed on-chain (lightweight — no PII)
+async function anchorOnAmoy({ certificateId, pdfHash, eventName, issuedAt }) {
+  const { ethers } = require('ethers');
+
+  const rpcUrl = process.env.POLYGON_RPC_URL || AMOY_RPC;
+  const privateKey = process.env.POLYGON_PRIVATE_KEY;
+
   const onChainMetadata = {
     v: 1,
     id: certificateId,
@@ -45,11 +44,66 @@ async function anchorCertificate({ certificateId, pdfHash, recipientName, eventN
     ts: new Date(issuedAt).getTime(),
   };
 
+  const provider = new ethers.JsonRpcProvider(rpcUrl);
+  const wallet = new ethers.Wallet(privateKey, provider);
+  const dataHex = ethers.hexlify(ethers.toUtf8Bytes(JSON.stringify(onChainMetadata)));
+
+  const tx = await wallet.sendTransaction({
+    to: wallet.address,
+    value: 0n,
+    data: dataHex,
+  });
+
+  const receipt = await tx.wait(1);
+
+  return {
+    txHash: receipt.hash,
+    blockNumber: receipt.blockNumber,
+    network: 'polygon-amoy',
+    anchoredAt: new Date().toISOString(),
+    data: {
+      ...onChainMetadata,
+      txHash: receipt.hash,
+      blockNumber: receipt.blockNumber,
+      isSimulated: false,
+    },
+  };
+}
+
+/**
+ * Anchor a certificate hash to the blockchain.
+ * @param {Object} opts
+ * @param {string} opts.certificateId
+ * @param {string} opts.pdfHash        - SHA256 of PDF content
+ * @param {string} opts.recipientName
+ * @param {string} opts.eventName
+ * @param {string} opts.issuedAt       - ISO date string
+ * @returns {Promise<{ txHash, blockNumber, network, anchoredAt, data }>}
+ */
+async function anchorCertificate({ certificateId, pdfHash, recipientName, eventName, issuedAt }) {
+  const onChainMetadata = {
+    v: 1,
+    id: certificateId,
+    hash: pdfHash,
+    event: eventName,
+    ts: new Date(issuedAt).getTime(),
+  };
+
+  if (process.env.POLYGON_PRIVATE_KEY) {
+    try {
+      const result = await anchorOnAmoy({ certificateId, pdfHash, eventName, issuedAt });
+      console.log(`[Blockchain] Anchored on Amoy: ${result.txHash}`);
+      return result;
+    } catch (err) {
+      console.error('[Blockchain] Amoy anchoring failed, falling back to simulation:', err.message);
+    }
+  }
+
+  // Simulation fallback
   const metadataJson = JSON.stringify(onChainMetadata);
   const txHash = generateTxHash(metadataJson + certificateId);
   const blockNumber = generateBlockNumber();
 
-  // Simulate network latency
   await new Promise(r => setTimeout(r, 120));
 
   return {
@@ -62,18 +116,13 @@ async function anchorCertificate({ certificateId, pdfHash, recipientName, eventN
       txHash,
       blockNumber,
       isSimulated: true,
-      note: 'Connect POLYGON_RPC_URL and CONTRACT_ADDRESS to use real Polygon network',
+      note: 'Set POLYGON_PRIVATE_KEY in backend/.env to use real Polygon Amoy network',
     },
   };
 }
 
 /**
  * Verify a certificate against its anchored blockchain record.
- * @param {Object} opts
- * @param {string} opts.pdfHash  - SHA256 of the current PDF
- * @param {string} opts.storedHash - SHA256 stored at issuance time
- * @param {string} opts.txHash  - Blockchain transaction hash
- * @returns {{ valid: boolean, tampered: boolean, reason: string }}
  */
 function verifyCertificate({ pdfHash, storedHash, txHash }) {
   const hashMatch = pdfHash === storedHash;

@@ -12,6 +12,8 @@ scrape_configs:
 
   - job_name: 'headsapp-python-ia'
     scheme: https
+    scrape_timeout: 30s
+    scrape_interval: 30s
     static_configs:
       - targets: ['headsapp-matching2-dfesemazdyhafraq.francecentral-01.azurewebsites.net']
     metrics_path: /metrics

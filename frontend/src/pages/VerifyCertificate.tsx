@@ -18,9 +18,11 @@ export default function VerifyCertificate() {
   }, [token]);
 
   const cert = result?.certificate;
-  const polygonExplorer = cert?.blockchainTxHash
-    ? `https://mumbai.polygonscan.com/tx/${cert.blockchainTxHash}`
-    : null;
+  const isSimulated = cert?.blockchainNetwork === 'polygon-simulated';
+  const polygonExplorer =
+    cert?.blockchainTxHash && !isSimulated
+      ? `https://amoy.polygonscan.com/tx/${cert.blockchainTxHash}`
+      : null;
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', padding: '40px 16px' }}>
@@ -164,6 +166,11 @@ export default function VerifyCertificate() {
                     <a href={polygonExplorer} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 10, color: '#16a34a', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}>
                       <ExternalLink style={{ width: 12, height: 12 }} /> View on PolygonScan
                     </a>
+                  )}
+                  {isSimulated && cert?.blockchainTxHash && (
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 10, background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: 8, padding: '4px 10px' }}>
+                      <span style={{ fontSize: 11, color: '#92400e', fontWeight: 600 }}>⚠ Ancrage blockchain simulé — intégration Polygon en cours</span>
+                    </div>
                   )}
                 </div>
 
