@@ -66,3 +66,8 @@ frontend/.vite/
 *.test.log
 test-results/
 .vercel
+
+# Documentation and diagram files
+*.md
+*.xml
+*.csv
