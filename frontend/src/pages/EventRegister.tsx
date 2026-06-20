@@ -16,6 +16,8 @@ interface FieldErrors {
   nom?: string;
   email?: string;
   phone?: string;
+  dateNaissance?: string;
+  carteIdentite?: string;
   specialty?: string;
   fonction?: string;
   institution?: string;
@@ -292,6 +294,25 @@ export default function EventRegister() {
         if (value.trim().length > 150) return 'Institution cannot exceed 150 characters';
         if (!/^[a-zA-ZÀ-ÿ0-9\s\-,.'/()&]+$/.test(value)) return 'Institution contains invalid characters';
         break;
+      case 'dateNaissance': {
+        if (value) {
+          const dob = new Date(value);
+          const today = new Date();
+          if (isNaN(dob.getTime())) return 'Invalid date format';
+          if (dob > today) return 'Date of birth cannot be in the future';
+          const age = today.getFullYear() - dob.getFullYear() - (today < new Date(today.getFullYear(), dob.getMonth(), dob.getDate()) ? 1 : 0);
+          if (age < 15) return 'Age must be at least 15 years';
+          if (age > 100) return 'Please enter a valid date of birth';
+        }
+        break;
+      }
+      case 'carteIdentite': {
+        if (value.trim()) {
+          const cinClean = value.trim().replace(/\s/g, '');
+          if (!/^\d{8}$/.test(cinClean)) return 'CIN must contain exactly 8 digits';
+        }
+        break;
+      }
       case 'motivation':
         if (value.trim()) {
           if (value.trim().length > 500) return 'Motivation cannot exceed 500 characters';
@@ -737,8 +758,8 @@ export default function EventRegister() {
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <FormField label="Email *" id="email" type="email" placeholder="john.doe@example.com" value={formData.email} onChange={v => handleChange('email', v)} onBlur={() => handleBlur('email')} error={fieldErrors.email} touched={touched.email} />
                       <FormField label="Phone *" id="phone" type="tel" placeholder="+216 XX XXX XXX" value={formData.phone} onChange={v => handleChange('phone', v)} onBlur={() => handleBlur('phone')} error={fieldErrors.phone} touched={touched.phone} />
-                      <FormField label="Date of birth" id="dateNaissance" type="date" value={formData.dateNaissance} onChange={v => handleChange('dateNaissance', v)} onBlur={() => handleBlur('dateNaissance')} />
-                      <FormField label="Identity card (CIN)" id="carteIdentite" placeholder="e.g., 12345678" value={formData.carteIdentite} onChange={v => handleChange('carteIdentite', v)} onBlur={() => handleBlur('carteIdentite')} />
+                      <FormField label="Date of birth" id="dateNaissance" type="date" value={formData.dateNaissance} onChange={v => handleChange('dateNaissance', v)} onBlur={() => handleBlur('dateNaissance')} error={fieldErrors.dateNaissance} touched={touched.dateNaissance} />
+                      <FormField label="Identity card (CIN)" id="carteIdentite" placeholder="e.g., 12345678" value={formData.carteIdentite} onChange={v => handleChange('carteIdentite', v)} onBlur={() => handleBlur('carteIdentite')} error={fieldErrors.carteIdentite} touched={touched.carteIdentite} />
                     </div>
                   </FieldSection>
 
