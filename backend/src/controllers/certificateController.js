@@ -52,9 +52,24 @@ async function generateBatch(req, res) {
     const event = await prisma.event.findUnique({ where: { id: eventId } });
     if (!event) return res.status(404).json({ success: false, message: 'Event not found' });
 
-    const attendees = await prisma.officialAttendee.findMany({
-      where: { eventId, certificateGenerated: false },
+    // Get all attendees for this event
+    const allAttendees = await prisma.officialAttendee.findMany({ where: { eventId } });
+
+    // Also check which ones actually have a Certificate record (guards against partial failures)
+    const existingCerts = await prisma.certificate.findMany({
+      where: { eventId },
+      select: { officialAttendeeId: true },
     });
+    const certifiedIds = new Set(existingCerts.map(c => c.officialAttendeeId).filter(Boolean));
+
+    const attendees = allAttendees.filter(a => !a.certificateGenerated || !certifiedIds.has(a.id));
+
+    // Fix stale certificateGenerated flags (marked true but no certificate exists)
+    for (const a of attendees) {
+      if (a.certificateGenerated && !certifiedIds.has(a.id)) {
+        await prisma.officialAttendee.update({ where: { id: a.id }, data: { certificateGenerated: false } });
+      }
+    }
 
     if (attendees.length === 0) {
       return res.json({ success: true, message: 'No eligible attendees (all already have certificates)', created: 0 });
